@@ -7,6 +7,7 @@
 #include "lexer.hpp"
 #include "parser.hpp"
 #include "checker.hpp"
+#include "codegen.hpp"
 using namespace std;
 
 // reads the whole file at path into text, gives back false if the file can't be opened
@@ -150,6 +151,20 @@ int main(int argc, char **argv) {
     check(program, errors);
     if (errors.size() > 0) {
         print_stage_errors(path, errors, "checker");
+        return 1;
+    }
+
+    //step 7, write the assembly file
+    //it gets the same name as the source with .s where .lang was
+    string out_path = path;
+    if (out_path.size() > 5 && out_path.substr(out_path.size() - 5) == ".lang") {
+        //cut the .lang off
+        out_path = out_path.substr(0, out_path.size() - 5);
+    }
+    out_path = out_path + ".s";
+    bool written = generate(program, out_path);
+    if (written == false) {
+        cerr << "langc: can't write " << out_path << endl;
         return 1;
     }
     return 0;
