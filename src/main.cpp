@@ -79,19 +79,114 @@ void print_tokens(const vector<Token> &tokens) {
 }
 
 
+// included files
+
+// one included file that was already read
+struct LoadedFile {
+    string name;
+    Node* program;
+};
+
+// every included file read so far so a file included twice is only read once
+vector<LoadedFile> loaded_files;
+
+// the folders langc looks in for files like console when theyre not next to the program
+// in the order they were given with --lib
+vector<string> lib_folders;
+
+// the folder part of a path like programs/ from programs/game.lang
+string folder_of(const string &path) {
+    size_t slash = path.find_last_of("/\\");
+    if (slash == string::npos) {
+        return "";
+    }
+    return path.substr(0, slash + 1);
+}
+
+// reads every file the program includes and hangs each files tree on the left of its Include node
+// folder is where the program itself is
+// gives back false if a file is missing or has mistakes
+bool load_includes(Node* program, const string &folder) {
+    for (size_t i = 0; i < program->children.size(); i = i + 1) {
+        Node* include = program->children[i];
+        if (include->kind != NodeKind::Include) {
+            continue;
+        }
+
+        //already read so use the same tree again
+        bool found = false;
+        for (size_t f = 0; f < loaded_files.size(); f = f + 1) {
+            if (loaded_files[f].name == include->text) {
+                include->left = loaded_files[f].program;
+                found = true;
+            }
+        }
+        if (found == true) {
+            continue;
+        }
+
+        //look next to the program first and then in each lib folder
+        string file_path = folder + include->text + ".lang";
+        string source;
+        bool opened = read_file(file_path, source);
+        for (size_t f = 0; f < lib_folders.size() && opened == false; f = f + 1) {
+            file_path = lib_folders[f] + "/" + include->text + ".lang";
+            opened = read_file(file_path, source);
+        }
+        if (opened == false) {
+            cerr << "langc: line " << include->line << ": can't find " << include->text << ".lang for include " << include->text << endl;
+            return false;
+        }
+
+        //the same steps the main file goes through
+        vector<Token> tokens = lex(source);
+        if (has_error(tokens) == true) {
+            print_errors(file_path, tokens);
+            return false;
+        }
+        vector<Node*> errors;
+        Node* file_program = parse(tokens, errors);
+        if (errors.size() > 0) {
+            print_stage_errors(file_path, errors, "parser");
+            return false;
+        }
+
+        //remember it before reading what it includes so two files that include each other dont go forever
+        LoadedFile loaded;
+        loaded.name = include->text;
+        loaded.program = file_program;
+        loaded_files.push_back(loaded);
+        include->left = file_program;
+
+        //the files it includes
+        if (load_includes(file_program, folder_of(file_path)) == false) {
+            return false;
+        }
+
+        //check it on its own
+        check(file_program, errors);
+        if (errors.size() > 0) {
+            print_stage_errors(file_path, errors, "checker");
+            return false;
+        }
+    }
+    return true;
+}
+
+
 // the compiler
 
 int main(int argc, char **argv) {
     //langc [options] FILE.lang, the file is always the last word, the options go in between
     if (argc < 2) {
-        cerr << "usage: langc [--tokens] [--ast] FILE.lang" << endl;
+        cerr << "usage: langc [--tokens] [--ast] [--lib FOLDER] FILE.lang" << endl;
         return 1;
     }
 
     //the last word is the file
     string path = argv[argc - 1];
     if (path.substr(0, 2) == "--") {
-        cerr << "usage: langc [--tokens] [--ast] FILE.lang" << endl;
+        cerr << "usage: langc [--tokens] [--ast] [--lib FOLDER] FILE.lang" << endl;
         return 1;
     }
 
@@ -106,6 +201,10 @@ int main(int argc, char **argv) {
             show_tokens = true;
         } else if (option == "--ast") {
             show_tree = true;
+        } else if (option == "--lib" && i + 1 < argc - 1) {
+            //the word after --lib is the folder
+            lib_folders.push_back(argv[i + 1]);
+            i++;
         } else {
             cerr << "langc: unknown option " << option << endl;
             return 1;
@@ -139,6 +238,11 @@ int main(int argc, char **argv) {
     Node* program = parse(tokens, errors);
     if (errors.size() > 0) {
         print_stage_errors(path, errors, "parser");
+        return 1;
+    }
+
+    //step 4b, read the files it includes
+    if (load_includes(program, folder_of(path)) == false) {
         return 1;
     }
 

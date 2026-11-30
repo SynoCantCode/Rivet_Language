@@ -79,6 +79,9 @@ string node_kind_name(NodeKind kind) {
         case NodeKind::Undefined: return "Undefined";
         case NodeKind::Cast:    return "Cast";
         case NodeKind::Choice:  return "Choice";
+        case NodeKind::Include: return "Include";
+        case NodeKind::Load:    return "Load";
+        case NodeKind::Store:   return "Store";
 
     }
     return "?";
@@ -107,3 +110,16 @@ void print_tree(Node* node, int depth, string label) {
 
 }
 
+// is this function an extern one
+// an extern function has no lines inside because its code is written somewhere else
+// the parser marks it with a Modifier called extern on its return type
+bool is_extern(Node* function) {
+    Node* type = function->left;
+    for (size_t i = 0; i < type->children.size(); i = i + 1) {
+        Node* child = type->children[i];
+        if (child->kind == NodeKind::Modifier && child->text == "extern") {
+            return true;
+        }
+    }
+    return false;
+}

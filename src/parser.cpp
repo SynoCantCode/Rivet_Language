@@ -90,10 +90,18 @@ Node* expect_line_end(string line_end) {
 
 
 
+// promise bc read_single_value uses it and its written further down
+Node* read_load();
+
 // reads a value thats just one token like 2 or hp or "hi" or 'a' or true
 Node* read_single_value() {
     //look at the token we're up to
     Token token = current_token();
+
+    // load char from UART is a value that takes more than one token
+    if (is_keyword(KeywordKind::Load) == true) {
+        return read_load();
+    }
 
     if (token.kind == TokenKind::Number) {
         //step past it
@@ -921,6 +929,142 @@ Node* read_class() {
     return class_node;
 }
 
+// reads a load like load char from UART
+// its a value so it can go anywhere a value can
+Node* read_load() {
+    // the load word
+    Token load_word = take();
+
+    // the type says how many bytes to read
+    Node* type = read_type();
+    if (type->kind == NodeKind::Error) {
+        return type;
+    }
+
+    // then the from word
+    if (is_keyword(KeywordKind::From) == false) {
+        return make_node(NodeKind::Error, "expected from after the type", load_word.line);
+    }
+    take();
+
+    // the address after from can have math in it like UART + 5
+    // it stops at a compare or and or or so load char from UART == 5 compares what was loaded
+    Node* address = read_expression(3);
+    if (address->kind == NodeKind::Error) {
+        return address;
+    }
+
+    // the Load node with the address on its left and the type on its right
+    Node* load_node = make_node(NodeKind::Load, "load", load_word.line);
+    load_node->left = address;
+    load_node->right = type;
+    return load_node;
+}
+
+// reads one store line like store 'A' to UART
+Node* read_store() {
+    // the store word
+    Token store_word = take();
+
+    // the value to write
+    Node* value = read_expression(0);
+    if (value->kind == NodeKind::Error) {
+        return value;
+    }
+
+    // then the to word
+    if (is_keyword(KeywordKind::To) == false) {
+        return make_node(NodeKind::Error, "expected to after the value", store_word.line);
+    }
+    take();
+
+    // everything after to is the address
+    Node* address = read_expression(0);
+    if (address->kind == NodeKind::Error) {
+        return address;
+    }
+    Node* problem = expect_newline();
+    if (problem != nullptr) {
+        return problem;
+    }
+
+    // the Store node with the value on its left and the address on its right
+    Node* store_node = make_node(NodeKind::Store, "store", store_word.line);
+    store_node->left = value;
+    store_node->right = address;
+    return store_node;
+}
+
+// reads one include line like include console
+Node* read_include() {
+    // the include word
+    Token include_word = take();
+
+    // the name of the file without .lang
+    Token name = current_token();
+    if (name.kind != TokenKind::Name) {
+        return make_node(NodeKind::Error, "expected a file name after include", name.line);
+    }
+    take();
+
+    Node* problem = expect_newline();
+    if (problem != nullptr) {
+        return problem;
+    }
+    // the files own tree gets hung on the left later when the file is read
+    return make_node(NodeKind::Include, name.text, include_word.line);
+}
+
+// reads one extern line like extern fn void print(str text)
+// its a function with no lines inside because its code is written somewhere else
+Node* read_extern() {
+    // the extern word
+    Token extern_word = take();
+
+    // then the fn word
+    if (is_keyword(KeywordKind::Fn) == false) {
+        return make_node(NodeKind::Error, "expected fn after extern", extern_word.line);
+    }
+    take();
+
+    // the type it gives back like int or void
+    Node* return_type = read_type();
+    if (return_type->kind == NodeKind::Error) {
+        return return_type;
+    }
+
+    // the functions name
+    Token name = current_token();
+    if (name.kind != TokenKind::Name) {
+        return make_node(NodeKind::Error, "expected a name", name.line);
+    }
+    take();
+
+    // the inputs in brackets
+    Node* problem = expect_symbol("(");
+    if (problem != nullptr) {
+        return problem;
+    }
+    Node* inputs = read_inputs();
+    if (inputs->kind == NodeKind::Error) {
+        return inputs;
+    }
+    problem = expect_newline();
+    if (problem != nullptr) {
+        return problem;
+    }
+
+    // the mark that says this function has no lines
+    Node* mark = make_node(NodeKind::Modifier, "extern", extern_word.line);
+    return_type->children.push_back(mark);
+
+    // a Function node like any other just with no children
+    Node* function_node = make_node(NodeKind::Function, name.text, extern_word.line);
+    function_node->left = return_type;
+    function_node->right = inputs;
+    return function_node;
+}
+
 // the boss, looks at the first token of a line and hands the line to the right worker
 Node* read_statement() {
     Token token = current_token();
@@ -942,6 +1086,12 @@ Node* read_statement() {
         statement = read_class();
     } else if (is_keyword(KeywordKind::Fn) == true) {
         statement = read_function();
+    } else if (is_keyword(KeywordKind::Extern) == true) {
+        statement = read_extern();
+    } else if (is_keyword(KeywordKind::Store) == true) {
+        statement = read_store();
+    } else if (is_keyword(KeywordKind::Include) == true) {
+        statement = read_include();
     } else if (is_keyword(KeywordKind::Return) == true) {
         statement = read_return();
     } else if (is_keyword(KeywordKind::Break) == true || is_keyword(KeywordKind::Continue) == true) {

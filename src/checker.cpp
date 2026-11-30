@@ -240,6 +240,7 @@ Node* declared_type(Node* declare) {
 
 // promise bc type_of and type_of_binary call each other
 Node* type_of(Node* node);
+Node* work_out_type(Node* node);
 
 // AI generated
 // works out the type of a value with a front symbol like -hp or not alive or &hp
@@ -353,6 +354,11 @@ Node* type_of_field(Node* node) {
             add_error("an enum's choice is written " + named->text + "::" + node->text, node->line);
             return nullptr;
         }
+        // only functions can be used from an included file for now
+        if (named != nullptr && named->kind == NodeKind::Include) {
+            add_error(node->text + " is not a function in " + named->text + " and only functions can be used from an included file", node->line);
+            return nullptr;
+        }
     }
 
     Node* owner_type = type_of(node->left);
@@ -409,6 +415,30 @@ Node* type_of_field(Node* node) {
     }
     add_error(struct_node->text + " has no field called " + node->text, node->line);
     return nullptr;
+}
+
+// can a value of this type be used as an address for load and store
+bool is_address_type(Node* type) {
+    // a whole number like 0x10000000 or a pointer
+    return is_whole_number_type(type) == true || type->text == "^";
+}
+
+// works out the type of a load like load char from UART
+Node* type_of_load(Node* node) {
+    // the address after from
+    Node* address_type = type_of(node->left);
+    if (address_type != nullptr && is_address_type(address_type) == false) {
+        add_error("the address after from has to be a whole number or a pointer but its " + type_name(address_type), node->line);
+    }
+
+    // if the type after load isnt real thats the mistake to report
+    size_t mistakes_before = checker_errors.size();
+    check_type(node->right);
+    if (checker_errors.size() > mistakes_before) {
+        return nullptr;
+    }
+    // a load gives what its type says
+    return node->right;
 }
 
 // can this type be turned into another one with as
@@ -531,7 +561,24 @@ Node* check_call_inputs(Node* function, Node* call, string name, vector<Node*> &
     return function->left;
 }
 
-// works out the type of a call like add(1, 2) or enemy.hit(3)
+// looks for a function inside an included file
+// include is the Include node and the files tree hangs on its left
+// gives back the Function node or nullptr if the file has no function with that name
+Node* find_in_file(Node* include, string name) {
+    Node* file = include->left;
+    if (file == nullptr) {
+        return nullptr;
+    }
+    for (size_t i = 0; i < file->children.size(); i = i + 1) {
+        Node* line = file->children[i];
+        if (line->kind == NodeKind::Function && line->text == name) {
+            return line;
+        }
+    }
+    return nullptr;
+}
+
+// works out the type of a call like add(1, 2) or enemy.hit(3) or console.print("hi")
 Node* type_of_call(Node* node) {
     // every input gets its own type worked out first which also catches mistakes inside the inputs
     vector<Node*> input_types;
@@ -540,6 +587,19 @@ Node* type_of_call(Node* node) {
     }
 
     Node* called = node->left;
+
+    // console.print("hi") calls a function that lives in an included file
+    if (called->kind == NodeKind::Field && called->left->kind == NodeKind::Name) {
+        Node* named = find_name(called->left->text);
+        if (named != nullptr && named->kind == NodeKind::Include) {
+            Node* function = find_in_file(named, called->text);
+            if (function == nullptr) {
+                add_error(named->text + " has no function called " + called->text, node->line);
+                return nullptr;
+            }
+            return check_call_inputs(function, node, named->text + "." + called->text, input_types);
+        }
+    }
 
     // enemy.hit(3) calls a function that belongs to a class
     if (called->kind == NodeKind::Field) {
@@ -631,9 +691,17 @@ Node* type_of_binary(Node* node) {
     return shared;
 }
 
+// gives back the type of one value and writes it on the node
+// the code generator reads it from the node later
+Node* type_of(Node* node) {
+    Node* type = work_out_type(node);
+    node->type = type;
+    return type;
+}
+
 // works out the type of one value and gives back nullptr if it cant be known
 // when its handed a name it calls find_name to look it up in the list
-Node* type_of(Node* node) {
+Node* work_out_type(Node* node) {
     if (node->kind == NodeKind::Number) {
         // a dot means its a decimal number
         if (node->text.find('.') != string::npos) {
@@ -651,6 +719,11 @@ Node* type_of(Node* node) {
         // a struct or enum or class name is a type not a value
         if (found->kind == NodeKind::Struct || found->kind == NodeKind::Enum || found->kind == NodeKind::Class) {
             add_error(node->text + " is a type not a value", node->line);
+            return nullptr;
+        }
+        // an included files name by itself isnt a value
+        if (found->kind == NodeKind::Include) {
+            add_error(node->text + " is an included file so write " + node->text + ". and a name from it", node->line);
             return nullptr;
         }
         // a functions name by itself isnt a value
@@ -707,6 +780,10 @@ Node* type_of(Node* node) {
 
     if (node->kind == NodeKind::Cast) {
         return type_of_cast(node);
+    }
+
+    if (node->kind == NodeKind::Load) {
+        return type_of_load(node);
     }
 
     // this is a pointer to the object the function was called on
@@ -1121,6 +1198,16 @@ void check_function(Node* node) {
         add_error("a function can't be inside another function or block", node->line);
     }
 
+    // an extern function has no lines so only its first line gets checked
+    if (is_extern(node) == true) {
+        check_type(node->left);
+        Node* extern_inputs = node->right;
+        for (size_t i = 0; i < extern_inputs->children.size(); i = i + 1) {
+            check_type(extern_inputs->children[i]->left);
+        }
+        return;
+    }
+
     // the return lines inside need to know which function theyre in
     current_function = node;
     open_level();
@@ -1189,9 +1276,27 @@ void check_return(Node* node) {
     }
 }
 
+// checks a store line like store 'A' to UART
+void check_store(Node* node) {
+    // the value has to be something with a size we know
+    Node* value_type = type_of(node->left);
+    if (value_type != nullptr && can_convert(value_type) == false) {
+        add_error("can't store " + type_name(value_type) + " because only numbers and pointers and true or false can be stored", node->line);
+    }
+
+    // the address after to
+    Node* address_type = type_of(node->right);
+    if (address_type != nullptr && is_address_type(address_type) == false) {
+        add_error("the address after to has to be a whole number or a pointer but its " + type_name(address_type), node->line);
+    }
+}
+
 // checks one line by handing it to the right worker
 void check_statement(Node* node) {
     switch (node->kind) {
+        case NodeKind::Store:
+            check_store(node);
+            break;
         case NodeKind::Declare:
             check_declare(node);
             break;
@@ -1256,7 +1361,8 @@ void check(Node* program, vector<Node*> &errors) {
     // first pass: every function and struct name goes in the list so they can be used from anywhere in the file
     for (size_t i = 0; i < program->children.size(); i = i + 1) {
         Node* line = program->children[i];
-        if (line->kind == NodeKind::Function || line->kind == NodeKind::Struct || line->kind == NodeKind::Enum || line->kind == NodeKind::Class) {
+        // an included files name goes in the list too so console.print can find it
+        if (line->kind == NodeKind::Function || line->kind == NodeKind::Struct || line->kind == NodeKind::Enum || line->kind == NodeKind::Class || line->kind == NodeKind::Include) {
             Node* problem = declare_name(line->text, line);
             if (problem != nullptr) {
                 checker_errors.push_back(problem);
@@ -1270,7 +1376,8 @@ void check(Node* program, vector<Node*> &errors) {
         // outside every function only declarations are allowed
         NodeKind k = line->kind;
         bool is_declaration = k == NodeKind::Declare || k == NodeKind::Function || k == NodeKind::Struct ||
-                              k == NodeKind::Enum || k == NodeKind::Class || k == NodeKind::Blank;
+                              k == NodeKind::Enum || k == NodeKind::Class || k == NodeKind::Blank ||
+                              k == NodeKind::Include;
         if (is_declaration == false) {
             add_error("this line has to go inside a function because only declarations can be outside", line->line);
             continue;

@@ -26,6 +26,7 @@ const vector<KeywordEntry> KEYWORDS = {
     { "double", KeywordKind::Double }, { "bool", KeywordKind::Bool }, { "unsigned", KeywordKind::Unsigned },
     // other
     { "const", KeywordKind::Const }, { "include", KeywordKind::Include }, { "as", KeywordKind::As }, { "undefined", KeywordKind::Undefined },
+    { "extern", KeywordKind::Extern },
     // hardware
     { "load", KeywordKind::Load }, { "store", KeywordKind::Store }, { "from", KeywordKind::From }, { "to", KeywordKind::To },
     // game
