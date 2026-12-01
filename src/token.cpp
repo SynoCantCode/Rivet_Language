@@ -20,6 +20,9 @@ const vector<KeywordEntry> KEYWORDS = {
     // logic
     { "not", KeywordKind::Not }, { "and", KeywordKind::And }, { "or", KeywordKind::Or },
     { "true", KeywordKind::True }, { "false", KeywordKind::False },
+    // AI gen bit operators
+    { "NOT", KeywordKind::BitNot }, { "AND", KeywordKind::BitAnd }, { "OR", KeywordKind::BitOr },
+    { "XOR", KeywordKind::BitXor }, { "SHL", KeywordKind::ShiftLeft }, { "SHR", KeywordKind::ShiftRight },
     // types
     { "void", KeywordKind::Void }, { "char", KeywordKind::Char }, { "short", KeywordKind::Short },
     { "int", KeywordKind::Int }, { "long", KeywordKind::Long }, { "float", KeywordKind::Float },

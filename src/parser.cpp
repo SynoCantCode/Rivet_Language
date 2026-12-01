@@ -155,7 +155,20 @@ int operator_strength(Token token) {
     }
     // as is the strongest so a + b as float means a + (b as float)
     if (token.kind == TokenKind::Keyword && token.keyword == KeywordKind::As) {
-        return 6;
+        return 9;
+    }
+    // AI gen bit operators
+    // OR and XOR are just above the compares so flags AND 4 != 0 checks the bit first
+    if (token.kind == TokenKind::Keyword && (token.keyword == KeywordKind::BitOr || token.keyword == KeywordKind::BitXor)) {
+        return 4;
+    }
+    // AND is stronger than OR like * is stronger than +
+    if (token.kind == TokenKind::Keyword && token.keyword == KeywordKind::BitAnd) {
+        return 5;
+    }
+    // the shifts are stronger than + and - so color SHR 5 AND 63 shifts first
+    if (token.kind == TokenKind::Keyword && (token.keyword == KeywordKind::ShiftLeft || token.keyword == KeywordKind::ShiftRight)) {
+        return 7;
     }
     if (token.kind != TokenKind::Symbol) {
         //a name, number, newline and so on, not an operator
@@ -167,10 +180,10 @@ int operator_strength(Token token) {
         return 3;
     }
     if (s == "+" || s == "-") {
-        return 4;
+        return 6;
     }
     if (s == "*" || s == "/" || s == "%") {
-        return 5;
+        return 8;
     }
     //a symbol, but not an operator, like ) or =
     return 0;
@@ -1234,6 +1247,11 @@ Node* read_value_endings(Node* value) {
 Node* read_NNV() { //name number value it stands for bc its too long to type
     // before: a front symbol goes on the next value
     if (is_symbol("-") == true || is_symbol("&") == true || is_keyword(KeywordKind::Not) == true) {
+        return read_value_front();
+    }
+    // AI gen bit operators
+    // NOT goes in front of a value too
+    if (is_keyword(KeywordKind::BitNot) == true) {
         return read_value_front();
     }
 

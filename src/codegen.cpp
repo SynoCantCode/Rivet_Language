@@ -22,6 +22,11 @@ vector<Unit> units;
 //what goes in front of every label of the file we are writing
 //"" for the main file and console. for the file console
 string unit_prefix;
+//where a function that gives a struct keeps the address its answer goes to
+int return_spot = 0;
+//the tree of the file we are writing
+//find_struct looks through it
+Node* program_now = nullptr;
 
 //one string written in the program
 struct Text {
@@ -102,7 +107,35 @@ void gen_load(Node* node);
 void gen_store(Node* node);
 int letter_number(string text);
 void gen_assign_follow(Node* node);
+// AI gen arrays
+void gen_address(Node* node);
+void gen_index(Node* node);
+void gen_assign_index(Node* node);
+void gen_declare_array(Node* node);
+void gen_global_array(Node* declare);
+void gen_len(Node* node);
+// this one is in checker.cpp
+Node* declared_type(Node* declare);
 void gen_globals(Node* program);
+Node* find_struct(string name);
+Node* find_enum(string name);
+void gen_choice(Node* node);
+int line_up_of(Node* type);
+int field_spot(Node* struct_node, string field_name);
+int struct_size(Node* struct_node);
+int field_place(Node* node);
+void gen_field(Node* node);
+void gen_assign_field(Node* node);
+void gen_copy_struct(Node* from, int size);
+void gen_global_struct(Node* declare);
+bool is_struct_type(Node* type);
+void gen_copy_bytes(string from, int size);
+bool has_defaults(Node* struct_node);
+void gen_field_defaults(Node* struct_node, int offset);
+void write_struct(Node* struct_node);
+unsigned long long constant_of(Node* value);
+int take_array_bytes(int size, int item_size);
+void gen_zero_bytes(int offset, int size, string name);
 void add_unit(string name, Node* program);
 void gen_unit(Unit unit);
 void gen_texts();
@@ -173,6 +206,9 @@ void gen_unit(Unit unit) {
     if (unit.name != "") {
         unit_prefix = unit.name + ".";
     }
+
+    //find_struct looks through this files tree
+    program_now = unit.program;
 
     //the globals go first in their own part of the file
     out << endl;
@@ -304,6 +340,22 @@ int count_bytes(Node* node) {
         if (size_of(node->left) == 8) {
             total = total + 8;
         }
+        //a struct is all of its fields plus a gap
+        if (find_struct(node->left->text) != nullptr) {
+            total = total + size_of(node->left) + 8;
+            //a copy keeps an address in a spare slot
+            total = total + 4;
+        }
+        //AI gen arrays
+        //an array is all of its items plus a gap
+        if (node->children.size() > 0) {
+            total = total + size_of(declared_type(node)) + 8;
+        }
+    }
+    //AI gen arrays
+    //an item like scores[2] keeps where the array starts in a spare slot
+    if (node->kind == NodeKind::Index) {
+        total = total + 4;
     }
     //writing through a pointer keeps the address in a spare slot
     //and so does a store
@@ -319,6 +371,10 @@ int count_bytes(Node* node) {
     //8 bytes each so there is room for both halves of a long
     if (node->kind == NodeKind::Call) {
         total = total + 8 * node->children.size();
+        //a call that gives a struct needs room for the answer
+        if (is_struct_type(node->type) == true) {
+            total = total + size_of(node->type) + 8;
+        }
     }
     //look under it on every side
     total = total + count_bytes(node->left);
@@ -332,6 +388,15 @@ int count_bytes(Node* node) {
 // gives back how many bytes a type is
 // the node is a Type node like char or int
 int size_of(Node* type) {
+    //AI gen arrays
+    //an array is how many items times the size of one
+    if (type->text == "[]") {
+        int amount = 1;
+        if (type->right != nullptr && type->right->kind == NodeKind::Number) {
+            amount = number_from_text(type->right->text);
+        }
+        return amount * size_of(type->left);
+    }
     if (type->text == "char" || type->text == "bool") {
         return 1;
     }
@@ -344,6 +409,11 @@ int size_of(Node* type) {
     //a str is an address and a length
     if (type->text == "str") {
         return 8;
+    }
+    //a struct is all of its fields
+    Node* struct_node = find_struct(type->text);
+    if (struct_node != nullptr) {
+        return struct_size(struct_node);
     }
     //int and everything not built yet
     return 4;
@@ -391,7 +461,9 @@ int add_slot(string name, Node* type) {
     int size = size_of(type);
     Slot slot;
     slot.name = name;
-    slot.offset = take_bytes(size);
+    //a struct starts on a multiple of its biggest field and not of its whole size
+    //for every other type line_up_of is the same number as the size
+    slot.offset = take_array_bytes(size, line_up_of(type));
     slot.level = slot_level;
     slot.size = size;
     slot.is_unsigned = type_is_unsigned(type);
@@ -439,6 +511,16 @@ void gen_globals(Node* program) {
         Node* declare = program->children[i];
         //only the variables at the top of the program
         if (declare->kind != NodeKind::Declare) {
+            continue;
+        }
+        //AI gen arrays
+        if (declare->children.size() > 0) {
+            gen_global_array(declare);
+            continue;
+        }
+        //a struct variable at the top of the program
+        if (find_struct(declare->left->text) != nullptr) {
+            gen_global_struct(declare);
             continue;
         }
 
@@ -551,7 +633,8 @@ void gen_function(Node* node) {
 
     //how many bytes of stack this function takes
     //its variables plus 4 for ra
-    int chunk = count_bytes(node) + 4;
+    //and 4 more for where a struct answer goes
+    int chunk = count_bytes(node) + 8;
     //round up to a multiple of 16
     while (chunk % 16 != 0) {
         chunk = chunk + 4;
@@ -571,13 +654,26 @@ void gen_function(Node* node) {
     Node* inputs = node->right;
     //which a register the next input is in
     int reg = 0;
+    //a function that gives a struct gets the address its answer goes to in a0
+    //so the inputs start at a1
+    if (is_struct_type(node->left) == true) {
+        return_spot = take_bytes(4);
+        print_line("sw   a0, " + to_string(return_spot) + "(sp)", "gen_function: keep where the answer goes");
+        reg = 1;
+    }
     for (size_t i = 0; i < inputs->children.size(); i = i + 1) {
         Node* input = inputs->children[i];
         //an input is a variable like any other
         int size = size_of(input->left);
         int offset = add_slot(input->text, input->left);
 
-        if (size == 8) {
+        if (is_struct_type(input->left) == true) {
+            //a struct comes in as its address
+            //copy it so changing the input doesnt change the callers struct
+            print_line("addi t0, sp, " + to_string(offset), "gen_function: where the input " + input->text + " goes");
+            gen_copy_bytes("a" + to_string(reg), size);
+            reg = reg + 1;
+        } else if (size == 8) {
             //a long comes in two registers
             //the pair always starts on an even one like a0 or a2
             if (reg % 2 != 0) {
@@ -611,7 +707,14 @@ void gen_return(Node* node) {
     //it ends up in a0
     //a function that gives a long gets both halves in a0 and a1
     if (node->left != nullptr) {
-        if (size_of(function_now->left) == 8) {
+        if (is_struct_type(function_now->left) == true) {
+            //a struct answer is copied to the address the caller gave
+            gen_address(node->left);
+            print_line("lw   t0, " + to_string(return_spot) + "(sp)", "gen_return: where the answer goes into t0");
+            gen_copy_bytes("a0", size_of(function_now->left));
+            //the caller finds the answer by its address
+            print_line("lw   a0, " + to_string(return_spot) + "(sp)", "gen_return: the address of the answer");
+        } else if (size_of(function_now->left) == 8) {
             gen_wide_value(node->left);
         } else {
             gen_value(node->left);
@@ -623,6 +726,28 @@ void gen_return(Node* node) {
 
 // writes one line that makes a variable like int x = 5
 void gen_declare(Node* node) {
+    //AI gen arrays
+    if (node->children.size() > 0) {
+        gen_declare_array(node);
+        return;
+    }
+
+    //a struct variable like Player hero
+    if (find_struct(node->left->text) != nullptr) {
+        int offset = add_slot(node->text, node->left);
+        //every field starts at 0 unless it says = undefined
+        if (node->right == nullptr) {
+            gen_zero_bytes(offset, size_of(node->left), node->text);
+            //then the starting values written in the struct like int hp = 100
+            gen_field_defaults(find_struct(node->left->text), offset);
+        } else if (node->right->kind != NodeKind::Undefined) {
+            //Player b = a copies every byte of a
+            print_line("addi a0, sp, " + to_string(offset), "gen_declare: where " + node->text + " starts");
+            gen_copy_struct(node->right, size_of(node->left));
+        }
+        return;
+    }
+
     //work out the starting value if there is one
     //it ends up in a0
     bool has_value = node->right != nullptr && node->right->kind != NodeKind::Undefined;
@@ -654,9 +779,26 @@ void gen_declare(Node* node) {
 
 // writes one line that changes a variable like x = x + 1
 void gen_assign(Node* node) {
+    //hero = enemy copies a whole struct
+    if (node->left->type != nullptr && find_struct(node->left->type->text) != nullptr) {
+        gen_address(node->left);
+        gen_copy_struct(node->right, size_of(node->left->type));
+        return;
+    }
     //p^ = 5 writes through a pointer
     if (node->left->kind == NodeKind::Follow) {
         gen_assign_follow(node);
+        return;
+    }
+    //hero.y = 40 writes one field
+    if (node->left->kind == NodeKind::Field) {
+        gen_assign_field(node);
+        return;
+    }
+    //AI gen arrays
+    //scores[2] = 5 writes one item
+    if (node->left->kind == NodeKind::Index) {
+        gen_assign_index(node);
         return;
     }
     //only plain variables and pointers for now
@@ -901,6 +1043,16 @@ void gen_value(Node* node) {
         case NodeKind::Load:
             gen_load(node);
             break;
+        //AI gen arrays
+        case NodeKind::Index:
+            gen_index(node);
+            break;
+        case NodeKind::Field:
+            gen_field(node);
+            break;
+        case NodeKind::Choice:
+            gen_choice(node);
+            break;
         default:
             //not built yet
             break;
@@ -975,6 +1127,23 @@ void gen_binary(Node* node) {
         print_line("and  a0, t0, a0", "gen_binary: 1 if both are 1");
     } else if (node->text == "or") {
         print_line("or   a0, t0, a0", "gen_binary: 1 if either is 1");
+    } else if (node->text == "AND") {
+        //AI gen bit operators
+        print_line("and  a0, t0, a0", "gen_binary: keep the bits that are 1 in both");
+    } else if (node->text == "OR") {
+        print_line("or   a0, t0, a0", "gen_binary: keep the bits that are 1 in either");
+    } else if (node->text == "XOR") {
+        print_line("xor  a0, t0, a0", "gen_binary: keep the bits that are different");
+    } else if (node->text == "SHL") {
+        print_line("sll  a0, t0, a0", "gen_binary: move the bits of left up by right places");
+    } else if (node->text == "SHR") {
+        if (is_unsigned == true) {
+            //zeros come in at the top
+            print_line("srl  a0, t0, a0", "gen_binary: move the bits of left down by right places");
+        } else {
+            //copies of the sign bit come in at the top so a negative stays negative
+            print_line("sra  a0, t0, a0", "gen_binary: move the bits of left down and keep the sign");
+        }
     }
 }
 
@@ -993,6 +1162,10 @@ void gen_unary(Node* node) {
                 //a local is some bytes above sp
                 print_line("addi a0, sp, " + to_string(slot.offset), "gen_unary: the address of " + slot.name);
             }
+        } else {
+            //AI gen arrays
+            //the address of an item like &scores[2]
+            gen_address(node->left);
         }
         return;
     }
@@ -1004,6 +1177,9 @@ void gen_unary(Node* node) {
     } else if (node->text == "not") {
         //seqz gives 1 when a0 is 0 and gives 0 for anything else
         print_line("seqz a0, a0", "gen_unary: not so 0 becomes 1 and 1 becomes 0");
+    } else if (node->text == "NOT") {
+        //AI gen bit operators
+        print_line("not  a0, a0", "gen_unary: flip every bit");
     }
 }
 
@@ -1034,13 +1210,22 @@ void gen_call(Node* node) {
     //work out every input and keep it in a spare slot
     for (size_t i = 0; i < node->children.size(); i = i + 1) {
         bool wide = false;
+        //a struct input is handed over as its address
+        bool is_struct = false;
         if (function != nullptr) {
             Node* input = function->right->children[i];
-            wide = size_of(input->left) == 8;
+            is_struct = is_struct_type(input->left);
+            wide = size_of(input->left) == 8 && is_struct == false;
         }
         wides.push_back(wide);
 
-        if (wide == true) {
+        if (is_struct == true) {
+            //where the struct is into a0
+            gen_address(node->children[i]);
+            int spare = take_bytes(4);
+            spares.push_back(spare);
+            print_line("sw   a0, " + to_string(spare) + "(sp)", "gen_call: keep where input " + to_string(i + 1) + " is");
+        } else if (wide == true) {
             //the input into a0 and a1
             gen_wide_value(node->children[i]);
             int spare_low = take_bytes(4);
@@ -1061,6 +1246,13 @@ void gen_call(Node* node) {
     //input 1 in a0 and input 2 in a1 and so on
     //which a register the next input goes in
     int reg = 0;
+    //a function that gives a struct wants the address its answer goes to in a0
+    //so the inputs start at a1
+    if (function != nullptr && is_struct_type(function->left) == true) {
+        int room = take_array_bytes(size_of(function->left), line_up_of(function->left));
+        print_line("addi a0, sp, " + to_string(room), "gen_call: where the answer goes into a0");
+        reg = 1;
+    }
     for (size_t i = 0; i < node->children.size(); i = i + 1) {
         if (wides[i] == true) {
             //a long takes two registers
@@ -1171,6 +1363,13 @@ void gen_wide_value(Node* node) {
         case NodeKind::Load:
             gen_load(node);
             break;
+        //AI gen arrays
+        case NodeKind::Index:
+            gen_index(node);
+            break;
+        case NodeKind::Field:
+            gen_field(node);
+            break;
         default:
             //not built yet
             break;
@@ -1234,6 +1433,30 @@ void gen_wide_binary(Node* node) {
         print_line("mv   a0, t0", "gen_wide_binary: the low half of the left side into a0");
         print_line("mv   a1, t1", "gen_wide_binary: the high half of the left side into a1");
         print_line("call " + helper, "gen_wide_binary: the answer comes back in a0 and a1");
+    } else if (node->text == "AND") {
+        //AI gen bit operators
+        print_line("and  a0, t0, a0", "gen_wide_binary: the low halves");
+        print_line("and  a1, t1, a1", "gen_wide_binary: the high halves");
+    } else if (node->text == "OR") {
+        print_line("or   a0, t0, a0", "gen_wide_binary: the low halves");
+        print_line("or   a1, t1, a1", "gen_wide_binary: the high halves");
+    } else if (node->text == "XOR") {
+        print_line("xor  a0, t0, a0", "gen_wide_binary: the low halves");
+        print_line("xor  a1, t1, a1", "gen_wide_binary: the high halves");
+    } else if (node->text == "SHL" || node->text == "SHR") {
+        //bits cross from one half to the other so it lives in lib.s and we call it
+        string helper = "long_shift_left";
+        if (node->text == "SHR") {
+            helper = "long_shift_right";
+            if (type_is_unsigned(node->left->type) == true) {
+                helper = helper + "_unsigned";
+            }
+        }
+        //the helper wants left in a0 a1 and how many places in a2
+        print_line("mv   a2, a0", "gen_wide_binary: how many places into a2");
+        print_line("mv   a0, t0", "gen_wide_binary: the low half of the left side into a0");
+        print_line("mv   a1, t1", "gen_wide_binary: the high half of the left side into a1");
+        print_line("call " + helper, "gen_wide_binary: the answer comes back in a0 and a1");
     }
 }
 
@@ -1241,6 +1464,10 @@ void gen_wide_binary(Node* node) {
 // the checker wrote the type on the node
 bool is_wide(Node* node) {
     if (node->type == nullptr) {
+        return false;
+    }
+    //a struct or an array can be 8 bytes too but its not a long
+    if (node->type->text == "[]" || is_struct_type(node->type) == true) {
         return false;
     }
     return size_of(node->type) == 8;
@@ -1320,6 +1547,10 @@ void gen_wide_unary(Node* node) {
         print_line("neg  a0, a0", "gen_wide_unary: flip the sign of the low half");
         print_line("neg  a1, a1", "gen_wide_unary: flip the sign of the high half");
         print_line("sub  a1, a1, t0", "gen_wide_unary: subtract the borrow");
+    } else if (node->text == "NOT") {
+        //AI gen bit operators
+        print_line("not  a0, a0", "gen_wide_unary: flip every bit of the low half");
+        print_line("not  a1, a1", "gen_wide_unary: flip every bit of the high half");
     }
 }
 
@@ -1476,4 +1707,769 @@ void gen_store(Node* node) {
     gen_value(node->left);
     print_line("lw   t0, " + to_string(spare) + "(sp)", "gen_store: the address back into t0");
     print_line(store_word(size) + " a0, 0(t0)", "gen_store: store it at the address");
+}
+
+// AI gen arrays
+// everything from here down is for arrays
+
+// gives back the type of one item at the very bottom
+// for int grid[3][4] thats int
+Node* innermost_type(Node* type) {
+    while (type->text == "[]") {
+        type = type->left;
+    }
+    return type;
+}
+
+// can this value have items picked out of it
+// only an array or a pointer or a str
+bool has_items(Node* node) {
+    if (node->type == nullptr) {
+        return false;
+    }
+    string text = node->type->text;
+    return text == "[]" || text == "^" || text == "str";
+}
+
+// hands out the bytes for a whole array
+// the array starts at a multiple of the size of one item
+int take_array_bytes(int size, int item_size) {
+    while (next_offset % item_size != 0) {
+        next_offset = next_offset + 1;
+    }
+    int offset = next_offset;
+    next_offset = next_offset + size;
+    return offset;
+}
+
+// gives back the number a starting value of a global stands for
+// only plain numbers and true and negative numbers
+unsigned long long constant_of(Node* value) {
+    if (value->kind == NodeKind::Number) {
+        return number_from_text(value->text);
+    }
+    if (value->kind == NodeKind::Bool && value->text == "true") {
+        return 1;
+    }
+    if (value->kind == NodeKind::Character) {
+        return letter_number(value->text);
+    }
+    if (value->kind == NodeKind::Unary && value->text == "-" && value->left->kind == NodeKind::Number) {
+        return 0 - number_from_text(value->left->text);
+    }
+    return 0;
+}
+
+// writes the instructions that work out where something is
+// the address ends up in a0
+void gen_address(Node* node) {
+    if (node->kind == NodeKind::Name) {
+        Slot slot = find_slot(node->text);
+        if (slot.level == 0) {
+            //a global is found by its label
+            print_line("la   a0, " + unit_prefix + slot.name, "gen_address: the address of " + slot.name);
+        } else {
+            //a local is some bytes above sp
+            print_line("addi a0, sp, " + to_string(slot.offset), "gen_address: the address of " + slot.name);
+        }
+        return;
+    }
+
+    if (node->kind == NodeKind::Follow) {
+        //p^ is at the address p holds
+        gen_value(node->left);
+        return;
+    }
+
+    if (node->kind == NodeKind::Call) {
+        //a function that gives a struct leaves the address of its answer in a0
+        gen_call(node);
+        return;
+    }
+
+    if (node->kind == NodeKind::Field) {
+        Node* owner = node->left;
+        Node* struct_type = owner->type;
+        if (struct_type->text == "^") {
+            //p.hp so the struct is at the address p holds
+            gen_value(owner);
+            struct_type = struct_type->left;
+        } else {
+            //hero.hp or enemies[2].hp so the struct is where the owner is
+            gen_address(owner);
+        }
+        //plus how far into the struct the field is
+        Node* struct_node = find_struct(struct_type->text);
+        int spot = field_spot(struct_node, node->text);
+        print_line("addi a0, a0, " + to_string(spot), "gen_address: the field " + node->text + " is " + to_string(spot) + " bytes in");
+        return;
+    }
+
+    if (node->kind == NodeKind::Index) {
+        Node* owner = node->left;
+        //where item 0 is
+        if (owner->type != nullptr && owner->type->text == "[]") {
+            //an array so its where the array is
+            gen_address(owner);
+        } else if (owner->type != nullptr && owner->type->text == "str") {
+            //a str so its the address half
+            gen_wide_value(owner);
+        } else {
+            //a pointer so its the address it holds
+            gen_value(owner);
+        }
+        //keep it in a spare slot while the item number is worked out
+        int spare = take_bytes(4);
+        print_line("sw   a0, " + to_string(spare) + "(sp)", "gen_address: keep where item 0 is");
+
+        //the item number into a0
+        if (is_wide(node->right) == true) {
+            gen_wide_value(node->right);
+        } else {
+            gen_value(node->right);
+        }
+        //times the size of one item
+        int item_size = size_of(node->type);
+        print_line("li   t0, " + to_string(item_size), "gen_address: the size of one item");
+        print_line("mul  a0, a0, t0", "gen_address: the item number times the size");
+        print_line("lw   t0, " + to_string(spare) + "(sp)", "gen_address: where item 0 is back into t0");
+        print_line("add  a0, a0, t0", "gen_address: the address of the item");
+        return;
+    }
+}
+
+// writes a read of one item like scores[2]
+// the answer ends up in a0 and for a long in a0 and a1
+void gen_index(Node* node) {
+    //only arrays and pointers and strs have items
+    if (has_items(node->left) == false) {
+        return;
+    }
+    gen_address(node);
+
+    //one row of a bigger array like grid[2] is not loaded
+    //its address is the answer
+    if (node->type->text == "[]" || find_struct(node->type->text) != nullptr) {
+        return;
+    }
+    int size = size_of(node->type);
+    if (size == 8) {
+        print_line("mv   t0, a0", "gen_index: the address into t0");
+        print_line("lw   a0, 0(t0)", "gen_index: load the low half of the item");
+        print_line("lw   a1, 4(t0)", "gen_index: load the high half of the item");
+        return;
+    }
+    print_line(load_word(size, type_is_unsigned(node->type)) + " a0, 0(a0)", "gen_index: load the item");
+}
+
+// writes a line that changes one item like scores[2] = 5
+void gen_assign_index(Node* node) {
+    Node* item = node->left;
+    if (has_items(item->left) == false) {
+        return;
+    }
+
+    //the address of the item into a0
+    gen_address(item);
+    //keep it in a spare slot while the value is worked out
+    int spare = take_bytes(4);
+    print_line("sw   a0, " + to_string(spare) + "(sp)", "gen_assign_index: keep the address");
+
+    int size = size_of(item->type);
+    if (size == 8) {
+        gen_wide_value(node->right);
+        print_line("lw   t0, " + to_string(spare) + "(sp)", "gen_assign_index: the address back into t0");
+        print_line("sw   a0, 0(t0)", "gen_assign_index: store the low half in the item");
+        print_line("sw   a1, 4(t0)", "gen_assign_index: store the high half in the item");
+        return;
+    }
+    gen_value(node->right);
+    print_line("lw   t0, " + to_string(spare) + "(sp)", "gen_assign_index: the address back into t0");
+    print_line(store_word(size) + " a0, 0(t0)", "gen_assign_index: store it in the item");
+}
+
+// writes the starting values of a local array like [10, 20, 30]
+// offset is where the next item goes and it gives back the one after
+int store_list(Node* list, Node* item_type, int offset) {
+    int size = size_of(item_type);
+    for (size_t i = 0; i < list->children.size(); i = i + 1) {
+        Node* value = list->children[i];
+        //a list in a list is one row
+        if (value->kind == NodeKind::List) {
+            offset = store_list(value, item_type, offset);
+            continue;
+        }
+        if (size == 8) {
+            gen_wide_value(value);
+            print_line("sw   a0, " + to_string(offset) + "(sp)", "store_list: store the low half of an item");
+            print_line("sw   a1, " + to_string(offset + 4) + "(sp)", "store_list: store the high half of an item");
+        } else {
+            gen_value(value);
+            print_line(store_word(size) + " a0, " + to_string(offset) + "(sp)", "store_list: store an item");
+        }
+        offset = offset + size;
+    }
+    return offset;
+}
+
+// writes a loop that sets every byte of a local variable to 0
+// offset is where it starts and size is how many bytes it is
+void gen_zero_bytes(int offset, int size, string name) {
+    string label = new_label("zero");
+    print_line("addi t0, sp, " + to_string(offset), "gen_zero_bytes: where " + name + " starts");
+    print_line("li   t1, " + to_string(size), "gen_zero_bytes: how many bytes it is");
+    print_line("add  t1, t0, t1", "gen_zero_bytes: where it ends");
+    out << label << ":" << endl;
+    print_line("sb   zero, 0(t0)", "gen_zero_bytes: one byte to 0");
+    print_line("addi t0, t0, 1", "gen_zero_bytes: the next byte");
+    print_line("bltu t0, t1, " + label, "gen_zero_bytes: again until the end");
+}
+
+// writes one line that makes an array like int scores[3]
+void gen_declare_array(Node* node) {
+    Node* type = declared_type(node);
+    Node* item_type = innermost_type(type);
+    int size = size_of(type);
+
+    //the array gets its slot
+    Slot slot;
+    slot.name = node->text;
+    slot.offset = take_array_bytes(size, line_up_of(item_type));
+    slot.level = slot_level;
+    slot.size = size;
+    slot.is_unsigned = type_is_unsigned(item_type);
+    slots.push_back(slot);
+
+    //= undefined leaves the bytes how they are
+    if (node->right != nullptr && node->right->kind == NodeKind::Undefined) {
+        return;
+    }
+
+    //every byte starts at 0
+    gen_zero_bytes(slot.offset, size, node->text);
+
+    //then the starting values
+    if (node->right != nullptr && node->right->kind == NodeKind::List) {
+        store_list(node->right, item_type, slot.offset);
+    }
+
+    //an array of structs whose fields have starting values like int hp = 100
+    Node* struct_node = find_struct(item_type->text);
+    int item_size = size_of(item_type);
+    if (struct_node != nullptr && has_defaults(struct_node) == true) {
+        //set up item 0
+        gen_field_defaults(struct_node, slot.offset);
+        //then copy each item into the one after it
+        if (size > item_size) {
+            print_line("addi a0, sp, " + to_string(slot.offset), "gen_declare_array: where item 0 is");
+            print_line("addi t0, a0, " + to_string(item_size), "gen_declare_array: where item 1 is");
+            gen_copy_bytes("a0", size - item_size);
+        }
+    }
+}
+
+// writes the starting values of a global array into the file
+// gives back how many bytes it wrote
+int write_list(Node* list, int size) {
+    int written = 0;
+    for (size_t i = 0; i < list->children.size(); i = i + 1) {
+        Node* value = list->children[i];
+        if (value->kind == NodeKind::List) {
+            written = written + write_list(value, size);
+            continue;
+        }
+        unsigned long long number = constant_of(value);
+        unsigned long long low = number % 4294967296;
+        unsigned long long high = number / 4294967296;
+        if (size == 1) {
+            print_line(".byte " + to_string(low % 256), "write_list: an item");
+        } else if (size == 2) {
+            print_line(".half " + to_string(low % 65536), "write_list: an item");
+        } else if (size == 8) {
+            print_line(".word " + to_string(low), "write_list: the low half of an item");
+            print_line(".word " + to_string(high), "write_list: the high half of an item");
+        } else {
+            print_line(".word " + to_string(low), "write_list: an item");
+        }
+        written = written + size;
+    }
+    return written;
+}
+
+// writes one global array into the .data part and lists it
+void gen_global_array(Node* declare) {
+    Node* type = declared_type(declare);
+    Node* item_type = innermost_type(type);
+    int size = size_of(type);
+    int item_size = size_of(item_type);
+
+    //list it
+    Slot global;
+    global.name = declare->text;
+    global.offset = 0;
+    global.level = 0;
+    global.size = size;
+    global.is_unsigned = type_is_unsigned(item_type);
+    globals.push_back(global);
+
+    out << ".balign " << line_up_of(item_type) << endl;
+    out << unit_prefix << global.name << ":" << endl;
+
+    //an array of structs gets each ones starting values
+    Node* struct_node = find_struct(item_type->text);
+    if (struct_node != nullptr) {
+        for (int i = 0; i < size / item_size; i = i + 1) {
+            write_struct(struct_node);
+        }
+        return;
+    }
+
+    //the starting values then zeros for the rest
+    int written = 0;
+    if (declare->right != nullptr && declare->right->kind == NodeKind::List) {
+        written = write_list(declare->right, item_size);
+    }
+    if (written < size) {
+        print_line(".zero " + to_string(size - written), "gen_global_array: the rest of " + global.name + " is 0");
+    }
+}
+
+// writes how many items something has like scores.len
+// the answer ends up in a0
+void gen_len(Node* node) {
+    if (node->text != "len" || node->left->type == nullptr) {
+        return;
+    }
+    Node* owner_type = node->left->type;
+    //the dot works through a pointer too
+    if (owner_type->text == "^") {
+        owner_type = owner_type->left;
+    }
+    if (owner_type->text == "[]") {
+        //the amount is written in the code so its just a number
+        int amount = size_of(owner_type) / size_of(owner_type->left);
+        print_line("li   a0, " + to_string(amount), "gen_len: how many items it has");
+        return;
+    }
+    if (owner_type->text == "str") {
+        //the length is the second half of a str
+        gen_wide_value(node->left);
+        print_line("mv   a0, a1", "gen_len: the length half");
+    }
+}
+
+// structs
+
+// finds a struct by its name
+// gives back nullptr if there is no struct with that name
+Node* find_struct(string name) {
+    for (size_t i = 0; i < program_now->children.size(); i = i + 1) {
+        Node* child = program_now->children[i];
+        if (child->kind == NodeKind::Struct && child->text == name) {
+            return child;
+        }
+    }
+    return nullptr;
+}
+
+// gives back what a type has to start on a multiple of
+int line_up_of(Node* type) {
+    //an array lines up like one of its items
+    if (type->text == "[]") {
+        return line_up_of(type->left);
+    }
+    //a struct lines up like its biggest field
+    Node* struct_node = find_struct(type->text);
+    if (struct_node != nullptr) {
+        int biggest = 1;
+        for (size_t i = 0; i < struct_node->children.size(); i = i + 1) {
+            Node* field = struct_node->children[i];
+            if (field->kind != NodeKind::Declare) {
+                continue;
+            }
+            int line = line_up_of(declared_type(field));
+            if (line > biggest) {
+                biggest = line;
+            }
+        }
+        return biggest;
+    }
+    //everything else lines up on its own size
+    return size_of(type);
+}
+
+// gives back how many bytes into a struct a field is
+int field_spot(Node* struct_node, string field_name) {
+    int total = 0;
+    for (size_t i = 0; i < struct_node->children.size(); i = i + 1) {
+        Node* field = struct_node->children[i];
+        if (field->kind != NodeKind::Declare) {
+            continue;
+        }
+        //the full type so an array field counts all of its items
+        Node* type = declared_type(field);
+        int size = size_of(type);
+        int line = line_up_of(type);
+        //skip bytes until the field is on a multiple
+        while (total % line != 0) {
+            total = total + 1;
+        }
+        //this is the one we want so stop here
+        if (field->text == field_name) {
+            return total;
+        }
+        //the next field goes after it
+        total = total + size;
+    }
+    //the checker made sure the field exists
+    //so we never get here
+    return 0;
+}
+
+// gives back how many bytes a whole struct is
+int struct_size(Node* struct_node) {
+    int total = 0;
+    int biggest = 1;
+    for (size_t i = 0; i < struct_node->children.size(); i = i + 1) {
+        Node* field = struct_node->children[i];
+        if (field->kind != NodeKind::Declare) {
+            continue;
+        }
+        Node* type = declared_type(field);
+        int size = size_of(type);
+        int line = line_up_of(type);
+        //skip bytes until the field is on a multiple
+        while (total % line != 0) {
+            total = total + 1;
+        }
+        total = total + size;
+        //remember the biggest thing a field lines up on
+        if (line > biggest) {
+            biggest = line;
+        }
+    }
+    //round up so the next struct in an array starts on a multiple too
+    while (total % biggest != 0) {
+        total = total + 1;
+    }
+    return total;
+}
+
+// gives back how many bytes above sp a field like hero.y is
+// gives back -1 when that cant be known while compiling
+int field_place(Node* node) {
+    Node* owner = node->left;
+    //the owner has to be a struct
+    if (owner->type == nullptr) {
+        return -1;
+    }
+    Node* struct_node = find_struct(owner->type->text);
+    if (struct_node == nullptr) {
+        return -1;
+    }
+
+    //where the owner starts
+    int start = -1;
+    if (owner->kind == NodeKind::Name) {
+        Slot slot = find_slot(owner->text);
+        //a global is not above sp
+        if (slot.level != 0) {
+            start = slot.offset;
+        }
+    } else if (owner->kind == NodeKind::Field) {
+        //a field of a field like hero.pos.x
+        start = field_place(owner);
+    }
+    if (start == -1) {
+        return -1;
+    }
+    //plus how far into the struct the field is
+    return start + field_spot(struct_node, node->text);
+}
+
+// writes a read of a field like hero.y
+// the answer ends up in a0 and for a long in a0 and a1
+void gen_field(Node* node) {
+    //the owner is a struct or a pointer to one
+    Node* owner_type = node->left->type;
+    if (owner_type != nullptr && owner_type->text == "^") {
+        owner_type = owner_type->left;
+    }
+    //scores.len is not a field of a struct
+    if (owner_type == nullptr || find_struct(owner_type->text) == nullptr) {
+        gen_len(node);
+        return;
+    }
+    int place = field_place(node);
+    //the spot is only known when the program runs
+    //like p.hp or enemies[i].hp or a global
+    if (place == -1) {
+        //the address of the field into a0
+        gen_address(node);
+        //a field that is a whole struct or array is not loaded
+        //its address is the answer
+        if (node->type->text == "[]" || find_struct(node->type->text) != nullptr) {
+            return;
+        }
+        int size = size_of(node->type);
+        if (size == 8) {
+            print_line("mv   t0, a0", "gen_field: the address into t0");
+            print_line("lw   a0, 0(t0)", "gen_field: load the low half of the field " + node->text);
+            print_line("lw   a1, 4(t0)", "gen_field: load the high half of the field " + node->text);
+            return;
+        }
+        print_line(load_word(size, type_is_unsigned(node->type)) + " a0, 0(a0)", "gen_field: load the field " + node->text);
+        return;
+    }
+
+    //the checker wrote the fields type on the node
+    int size = size_of(node->type);
+    if (size == 8) {
+        print_line("lw   a0, " + to_string(place) + "(sp)", "gen_field: load the low half of the field " + node->text);
+        print_line("lw   a1, " + to_string(place + 4) + "(sp)", "gen_field: load the high half of the field " + node->text);
+        return;
+    }
+    print_line(load_word(size, type_is_unsigned(node->type)) + " a0, " + to_string(place) + "(sp)", "gen_field: load the field " + node->text);
+}
+
+// writes a line that changes a field like hero.y = 40
+void gen_assign_field(Node* node) {
+    Node* field = node->left;
+    int place = field_place(field);
+    //the spot is only known when the program runs
+    //like p.hp or enemies[i].hp or a global
+    if (place == -1) {
+        //the address of the field into a0
+        gen_address(field);
+        //keep it in a spare slot while the value is worked out
+        int spare = take_bytes(4);
+        print_line("sw   a0, " + to_string(spare) + "(sp)", "gen_assign_field: keep the address");
+
+        int size = size_of(field->type);
+        if (size == 8) {
+            gen_wide_value(node->right);
+            print_line("lw   t0, " + to_string(spare) + "(sp)", "gen_assign_field: the address back into t0");
+            print_line("sw   a0, 0(t0)", "gen_assign_field: store the low half in the field " + field->text);
+            print_line("sw   a1, 4(t0)", "gen_assign_field: store the high half in the field " + field->text);
+            return;
+        }
+        gen_value(node->right);
+        print_line("lw   t0, " + to_string(spare) + "(sp)", "gen_assign_field: the address back into t0");
+        print_line(store_word(size) + " a0, 0(t0)", "gen_assign_field: store it in the field " + field->text);
+        return;
+    }
+
+    //work out the new value then put it in the field
+    int size = size_of(field->type);
+    if (size == 8) {
+        gen_wide_value(node->right);
+        print_line("sw   a0, " + to_string(place) + "(sp)", "gen_assign_field: store the low half in the field " + field->text);
+        print_line("sw   a1, " + to_string(place + 4) + "(sp)", "gen_assign_field: store the high half in the field " + field->text);
+        return;
+    }
+    gen_value(node->right);
+    print_line(store_word(size) + " a0, " + to_string(place) + "(sp)", "gen_assign_field: store it in the field " + field->text);
+}
+
+// writes a loop that copies a whole struct
+// a0 already holds the address to copy to
+// from is the struct to copy and size is how many bytes it is
+void gen_copy_struct(Node* from, int size) {
+    //keep where it goes in a spare slot while the other address is worked out
+    int spare = take_bytes(4);
+    print_line("sw   a0, " + to_string(spare) + "(sp)", "gen_copy_struct: keep where it goes");
+    //the address to copy from into a0
+    gen_address(from);
+    print_line("lw   t0, " + to_string(spare) + "(sp)", "gen_copy_struct: where it goes back into t0");
+    gen_copy_bytes("a0", size);
+}
+
+// writes a loop that copies bytes from one address to another
+// from is the register holding the address to copy from
+// t0 already holds the address to copy to
+void gen_copy_bytes(string from, int size) {
+    print_line("li   t1, " + to_string(size), "gen_copy_bytes: how many bytes to copy");
+    print_line("add  t1, " + from + ", t1", "gen_copy_bytes: where the bytes to copy end");
+
+    string label = new_label("copy");
+    out << label << ":" << endl;
+    print_line("lbu  t2, 0(" + from + ")", "gen_copy_bytes: load one byte");
+    print_line("sb   t2, 0(t0)", "gen_copy_bytes: store it at the other address");
+    print_line("addi " + from + ", " + from + ", 1", "gen_copy_bytes: the next byte to copy");
+    print_line("addi t0, t0, 1", "gen_copy_bytes: the next byte to fill");
+    print_line("bltu " + from + ", t1, " + label, "gen_copy_bytes: again until the end");
+}
+
+// gives back true if a type is a struct
+bool is_struct_type(Node* type) {
+    if (type == nullptr) {
+        return false;
+    }
+    return find_struct(type->text) != nullptr;
+}
+
+// gives back true if any field of a struct has a starting value
+// it looks inside the structs in it too
+bool has_defaults(Node* struct_node) {
+    for (size_t i = 0; i < struct_node->children.size(); i = i + 1) {
+        Node* field = struct_node->children[i];
+        if (field->kind != NodeKind::Declare) {
+            continue;
+        }
+        if (field->right != nullptr && field->right->kind != NodeKind::Undefined) {
+            return true;
+        }
+        //a field that is a struct has its own starting values
+        Node* inner = find_struct(field->left->text);
+        if (field->children.size() == 0 && inner != nullptr && has_defaults(inner) == true) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// writes the starting values of a local struct like int hp = 100
+// offset is where the struct starts
+void gen_field_defaults(Node* struct_node, int offset) {
+    for (size_t i = 0; i < struct_node->children.size(); i = i + 1) {
+        Node* field = struct_node->children[i];
+        if (field->kind != NodeKind::Declare) {
+            continue;
+        }
+        int place = offset + field_spot(struct_node, field->text);
+
+        //a field that is a struct has its own starting values
+        Node* inner = find_struct(field->left->text);
+        if (field->children.size() == 0 && inner != nullptr) {
+            gen_field_defaults(inner, place);
+            continue;
+        }
+        //no starting value so it stays 0
+        if (field->right == nullptr || field->right->kind == NodeKind::Undefined || field->children.size() > 0) {
+            continue;
+        }
+
+        int size = size_of(field->left);
+        if (size == 8) {
+            gen_wide_value(field->right);
+            print_line("sw   a0, " + to_string(place) + "(sp)", "gen_field_defaults: the low half of the field " + field->text);
+            print_line("sw   a1, " + to_string(place + 4) + "(sp)", "gen_field_defaults: the high half of the field " + field->text);
+        } else {
+            gen_value(field->right);
+            print_line(store_word(size) + " a0, " + to_string(place) + "(sp)", "gen_field_defaults: the field " + field->text + " starts with its value");
+        }
+    }
+}
+
+// writes one whole struct into the .data part with its starting values
+void write_struct(Node* struct_node) {
+    int total = 0;
+    for (size_t i = 0; i < struct_node->children.size(); i = i + 1) {
+        Node* field = struct_node->children[i];
+        if (field->kind != NodeKind::Declare) {
+            continue;
+        }
+        Node* type = declared_type(field);
+        int size = size_of(type);
+        int line = line_up_of(type);
+        //the gap before the field
+        int gap = 0;
+        while ((total + gap) % line != 0) {
+            gap = gap + 1;
+        }
+        if (gap > 0) {
+            print_line(".zero " + to_string(gap), "write_struct: the gap before " + field->text);
+        }
+        total = total + gap + size;
+
+        Node* inner = find_struct(field->left->text);
+        if (field->children.size() > 0) {
+            //an array field starts as zeros
+            print_line(".zero " + to_string(size), "write_struct: the field " + field->text);
+        } else if (inner != nullptr) {
+            //a field that is a struct
+            write_struct(inner);
+        } else {
+            //a plain field with its starting value or 0
+            unsigned long long number = 0;
+            if (field->right != nullptr) {
+                number = constant_of(field->right);
+            }
+            unsigned long long low = number % 4294967296;
+            unsigned long long high = number / 4294967296;
+            if (size == 1) {
+                print_line(".byte " + to_string(low % 256), "write_struct: the field " + field->text);
+            } else if (size == 2) {
+                print_line(".half " + to_string(low % 65536), "write_struct: the field " + field->text);
+            } else if (size == 8) {
+                print_line(".word " + to_string(low), "write_struct: the low half of the field " + field->text);
+                print_line(".word " + to_string(high), "write_struct: the high half of the field " + field->text);
+            } else {
+                print_line(".word " + to_string(low), "write_struct: the field " + field->text);
+            }
+        }
+    }
+    //the gap at the end so the whole struct is its full size
+    int size = struct_size(struct_node);
+    if (total < size) {
+        print_line(".zero " + to_string(size - total), "write_struct: the gap at the end");
+    }
+}
+
+// writes one global struct variable into the .data part and lists it
+void gen_global_struct(Node* declare) {
+    int size = size_of(declare->left);
+
+    //list it
+    Slot global;
+    global.name = declare->text;
+    global.offset = 0;
+    global.level = 0;
+    global.size = size;
+    global.is_unsigned = false;
+    globals.push_back(global);
+
+    //it starts on a multiple of its biggest field
+    out << ".balign " << line_up_of(declare->left) << endl;
+    out << unit_prefix << global.name << ":" << endl;
+    //every field with its starting value or 0
+    write_struct(find_struct(declare->left->text));
+}
+
+// enums
+
+// finds an enum by its name
+// gives back nullptr if there is no enum with that name
+Node* find_enum(string name) {
+    for (size_t i = 0; i < program_now->children.size(); i = i + 1) {
+        Node* child = program_now->children[i];
+        if (child->kind == NodeKind::Enum && child->text == name) {
+            return child;
+        }
+    }
+    return nullptr;
+}
+
+// writes one enum choice like State::Jump
+// the number ends up in a0
+void gen_choice(Node* node) {
+    //the enum is named on the left of the node
+    Node* enum_node = find_enum(node->left->text);
+    if (enum_node == nullptr) {
+        return;
+    }
+    //the first choice is 0 and the next is 1 and so on
+    int count = 0;
+    for (size_t i = 0; i < enum_node->children.size(); i = i + 1) {
+        Node* child = enum_node->children[i];
+        //skip anything that isnt a choice like a blank line
+        if (child->kind != NodeKind::Name) {
+            continue;
+        }
+        if (child->text == node->text) {
+            print_line("li   a0, " + to_string(count), "gen_choice: " + node->left->text + "::" + node->text + " is " + to_string(count));
+            return;
+        }
+        count = count + 1;
+    }
 }

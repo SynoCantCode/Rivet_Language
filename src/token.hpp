@@ -31,6 +31,8 @@ enum class KeywordKind {
     Return, Break, Continue,
     // logic
     Not, And, Or, True, False,
+    // AI gen bit operators
+    BitNot, BitAnd, BitOr, BitXor, ShiftLeft, ShiftRight,
     // types
     Void, Char, Short, Int, Long, Float, Double, Bool, Unsigned,
     // other

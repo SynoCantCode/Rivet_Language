@@ -1,30 +1,6 @@
 #include "checker.hpp"
 #include <algorithm>
-// how the checker works
-//
-// the list
-//   one list of the names we can use right now. each one has a name and a level and a pointer to its node in the tree
-//   the tree holds all the details and never changes. the list only points into it
-//
-// two passes
-//   pass 1 adds the name of every function and struct and enum and class at the top of the file so their order doesnt matter
-//   pass 2 walks the file line by line and does the real checking
-//
-// lines and values
-//   check_ functions handle a line and give nothing back. check_statement is the boss that picks which one
-//   type_of functions handle a value and give back its type. type_of is the boss that picks which one
-//   a type_of that gives back nullptr means the type is unknown and the mistake is already recorded
-//
-// levels
-//   a block opens a level going in and closes it coming out which deletes the names made inside
-//
-// what the checker keeps track of as it walks
-//   checker_level is how deep we are
-//   current_function is the function were inside which return lines need
-//   current_class is the class were inside which this and private need
-//   loops_deep is how many loops were inside which break and continue need
-//im checking it...
-// the names the checker knows about
+
 
 // one name the checker knows about
 struct Symbol {
@@ -258,6 +234,16 @@ Node* type_of_unary(Node* node) {
         bool is_number = is_whole_number_type(side_type) == true || side_type->text == "float" || side_type->text == "double";
         if (is_number == false) {
             add_error("- needs a number", node->line);
+            return nullptr;
+        }
+        return side_type;
+    }
+
+    // AI gen bit operators
+    // NOT flips every bit so it needs a whole number and gives the same type
+    if (op == "NOT") {
+        if (is_whole_number_type(side_type) == false) {
+            add_error("NOT needs a whole number and for true or false its not", node->line);
             return nullptr;
         }
         return side_type;
@@ -667,6 +653,16 @@ Node* type_of_binary(Node* node) {
             return nullptr;
         }
         return bool_type;
+    }
+
+    // AI gen bit operators
+    // the bit words only work on whole numbers
+    bool is_bit_word = op == "AND" || op == "OR" || op == "XOR" || op == "SHL" || op == "SHR";
+    if (is_bit_word == true) {
+        if (is_whole_number_type(left_type) == false || is_whole_number_type(right_type) == false) {
+            add_error(op + " needs whole numbers on both sides", node->line);
+            return nullptr;
+        }
     }
 
     // every other operator needs one type both sides share
