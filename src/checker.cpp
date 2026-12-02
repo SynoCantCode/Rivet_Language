@@ -147,6 +147,11 @@ bool type_fits(Node* target, Node* value_type) {
     if (value_type == int_type && is_whole_number_type(target) == true) {
         return true;
     }
+    // AI gen floats
+    // a decimal number typed in the code like 2.5 fits double too
+    if (value_type == float_type && target->left == nullptr && target->text == "double") {
+        return true;
+    }
     return false;
 }
 
@@ -157,6 +162,14 @@ Node* shared_type(Node* left, Node* right) {
         return right;
     }
     if (right == int_type && is_whole_number_type(left) == true) {
+        return left;
+    }
+    // AI gen floats
+    // a decimal number typed in the code takes the other sides type when thats float or double
+    if (left == float_type && right->left == nullptr && (right->text == "float" || right->text == "double")) {
+        return right;
+    }
+    if (right == float_type && left->left == nullptr && (left->text == "float" || left->text == "double")) {
         return left;
     }
     if (same_type(left, right) == true) {
@@ -680,6 +693,13 @@ Node* type_of_binary(Node* node) {
     // math only works on numbers so not on bool or str or structs or enums
     if (is_number_type(shared) == false) {
         add_error("can't do math with " + type_name(shared), node->line);
+        return nullptr;
+    }
+
+    // AI gen floats
+    // what is left over after a divide only makes sense for whole numbers
+    if (op == "%" && is_whole_number_type(shared) == false) {
+        add_error("% needs whole numbers on both sides", node->line);
         return nullptr;
     }
 

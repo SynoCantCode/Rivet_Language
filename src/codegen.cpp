@@ -22,6 +22,19 @@ vector<Unit> units;
 //what goes in front of every label of the file we are writing
 //"" for the main file and console. for the file console
 string unit_prefix;
+//the class whose functions we are writing
+//nullptr when the function is not inside a class
+Node* class_now = nullptr;
+// AI gen floats
+// true while the starting values of a float or double array are written
+bool list_is_float = false;
+// one decimal number that gets written at the bottom of the file
+struct FloatText {
+    string label;
+    string text;
+    bool is_double;
+};
+vector<FloatText> float_texts;
 //where a function that gives a struct keeps the address its answer goes to
 int return_spot = 0;
 //the tree of the file we are writing
@@ -72,8 +85,16 @@ struct Loop {
 //the last one is the closest loop
 vector<Loop> loops;
 
+// AI gen big numbers
+// promise bc print_line uses it and its written further down
+bool print_far(string code, string comment);
+
 // writes one instruction line into the file with its comment lined up
 void print_line(string code, string comment) {
+    //a number too big to sit inside the instruction gets split into more lines
+    if (print_far(code, comment) == true) {
+        return;
+    }
     //four spaces then the instruction
     string line = "    " + code;
     //add spaces until the comment column
@@ -119,6 +140,34 @@ Node* declared_type(Node* declare);
 void gen_globals(Node* program);
 Node* find_struct(string name);
 Node* find_enum(string name);
+// AI gen inputs past the registers
+struct InputPlace {
+    //0 plain and 1 long and 2 float and 3 double and 4 struct
+    int kind;
+    //which register it travels in or -1 when none was left
+    int reg;
+    //where it sits in the callers chunk when no register was left
+    int stack;
+};
+vector<InputPlace> place_inputs(Node* function, int first_reg, int& stack_bytes);
+Node* called_function(Node* call, int& first_reg);
+int count_out_bytes(Node* node);
+int choice_number(Node* node);
+// AI gen floats
+bool is_float_type(Node* type);
+bool is_double_type(Node* type);
+string float_store(bool is_double);
+string float_load(bool is_double);
+string float_data_text(Node* value);
+void gen_float_texts();
+void gen_float_value(Node* node, bool is_double);
+void gen_float_compare(Node* node);
+void gen_float_cast(Node* node, bool is_double);
+void gen_cast_from_float(Node* node);
+void gen_assign_float(Node* node);
+vector<Node*> fields_of(Node* owner);
+Node* find_method(Node* class_node, string name);
+Node* class_of_method(Node* class_node, string name);
 void gen_choice(Node* node);
 int line_up_of(Node* type);
 int field_spot(Node* struct_node, string field_name);
@@ -162,6 +211,7 @@ bool generate(Node* program, string out_path) {
     //the program is the main file plus every file it includes
     units.clear();
     texts.clear();
+    float_texts.clear();
     add_unit("", program);
 
     //write them one after the other
@@ -171,6 +221,8 @@ bool generate(Node* program, string out_path) {
 
     //the strings go at the bottom
     gen_texts();
+    //and the decimal numbers
+    gen_float_texts();
 
     //done writing
     out.close();
@@ -234,6 +286,23 @@ void gen_unit(Unit unit) {
         if (is_extern(functions[i]) == false) {
             gen_function(functions[i]);
         }
+    }
+
+    //then the functions inside every class
+    for (size_t i = 0; i < unit.program->children.size(); i = i + 1) {
+        Node* child = unit.program->children[i];
+        if (child->kind != NodeKind::Class) {
+            continue;
+        }
+        class_now = child;
+        //each thing in a class hangs under an Access node
+        for (size_t j = 0; j < child->children.size(); j = j + 1) {
+            Node* member = child->children[j]->left;
+            if (member != nullptr && member->kind == NodeKind::Function) {
+                gen_function(member);
+            }
+        }
+        class_now = nullptr;
     }
 }
 
@@ -371,6 +440,8 @@ int count_bytes(Node* node) {
     //8 bytes each so there is room for both halves of a long
     if (node->kind == NodeKind::Call) {
         total = total + 8 * node->children.size();
+        //a call on an object like hero.heal(5) keeps the objects address too
+        total = total + 4;
         //a call that gives a struct needs room for the answer
         if (is_struct_type(node->type) == true) {
             total = total + size_of(node->type) + 8;
@@ -404,6 +475,11 @@ int size_of(Node* type) {
         return 2;
     }
     if (type->text == "long") {
+        return 8;
+    }
+    //AI gen floats
+    //float is 4 like everything not listed
+    if (type->text == "double" && type->left == nullptr) {
         return 8;
     }
     //a str is an address and a length
@@ -533,6 +609,19 @@ void gen_globals(Node* program) {
         global.is_unsigned = type_is_unsigned(declare->left);
         globals.push_back(global);
 
+        //AI gen floats
+        //the assembler turns a decimal number into its bits
+        if (is_float_type(declare->left) == true) {
+            out << ".balign " << global.size << endl;
+            out << unit_prefix << global.name << ":" << endl;
+            if (global.size == 8) {
+                print_line(".double " + float_data_text(declare->right), "gen_globals: " + global.name + " is a double");
+            } else {
+                print_line(".float " + float_data_text(declare->right), "gen_globals: " + global.name + " is a float");
+            }
+            continue;
+        }
+
         //work out the starting value
         //no value means 0
         unsigned long long number = 0;
@@ -544,6 +633,9 @@ void gen_globals(Node* program) {
         } else if (value != nullptr && value->kind == NodeKind::Unary && value->text == "-" && value->left->kind == NodeKind::Number) {
             //a negative number like -5
             number = 0 - number_from_text(value->left->text);
+        } else if (value != nullptr && value->kind == NodeKind::Choice) {
+            //an enum choice like State::Walk
+            number = choice_number(value);
         }
 
         //a value has to start at a multiple of its own size
@@ -623,6 +715,10 @@ string new_label(string word) {
 void gen_function(Node* node) {
     //an included files functions get the files name in front
     current_name = unit_prefix + node->text;
+    //a function inside a class gets the class name in front too like Player.heal
+    if (class_now != nullptr) {
+        current_name = unit_prefix + class_now->text + "." + node->text;
+    }
     function_now = node;
 
     //a new function starts with an empty list
@@ -634,7 +730,11 @@ void gen_function(Node* node) {
     //how many bytes of stack this function takes
     //its variables plus 4 for ra
     //and 4 more for where a struct answer goes
-    int chunk = count_bytes(node) + 8;
+    //and 4 more for this
+    //and room at the bottom for the inputs of calls that no register was left for
+    int out_bytes = count_out_bytes(node);
+    next_offset = out_bytes;
+    int chunk = count_bytes(node) + 12 + out_bytes;
     //round up to a multiple of 16
     while (chunk % 16 != 0) {
         chunk = chunk + 4;
@@ -661,30 +761,62 @@ void gen_function(Node* node) {
         print_line("sw   a0, " + to_string(return_spot) + "(sp)", "gen_function: keep where the answer goes");
         reg = 1;
     }
+    //a function inside a class gets the address of its object before the written inputs
+    //its a variable named this
+    if (class_now != nullptr) {
+        Slot slot;
+        slot.name = "this";
+        slot.offset = take_bytes(4);
+        slot.level = slot_level;
+        slot.size = 4;
+        slot.is_unsigned = true;
+        slots.push_back(slot);
+        print_line("sw   a" + to_string(reg) + ", " + to_string(slot.offset) + "(sp)", "gen_function: store the hidden input this");
+        reg = reg + 1;
+    }
+    //where each written input arrives
+    //float and double inputs come in their own registers fa0 fa1 and so on
+    int unused = 0;
+    vector<InputPlace> places = place_inputs(node, reg, unused);
     for (size_t i = 0; i < inputs->children.size(); i = i + 1) {
         Node* input = inputs->children[i];
+        InputPlace place = places[i];
         //an input is a variable like any other
         int size = size_of(input->left);
         int offset = add_slot(input->text, input->left);
 
-        if (is_struct_type(input->left) == true) {
+        if (place.reg == -1) {
+            //AI gen inputs past the registers
+            //no register was left so the caller put it at the bottom of its chunk
+            //and that is just above ours
+            int from = chunk + place.stack;
+            if (place.kind == 4) {
+                print_line("lw   t3, " + to_string(from) + "(sp)", "gen_function: the address of the input " + input->text + " from the callers chunk");
+                print_line("addi t0, sp, " + to_string(offset), "gen_function: where the input " + input->text + " goes");
+                gen_copy_bytes("t3", size);
+            } else {
+                print_line("lw   t0, " + to_string(from) + "(sp)", "gen_function: the input " + input->text + " from the callers chunk");
+                print_line(store_word(size) + " t0, " + to_string(offset) + "(sp)", "gen_function: store the input " + input->text);
+                if (size == 8) {
+                    print_line("lw   t0, " + to_string(from + 4) + "(sp)", "gen_function: the other half of the input " + input->text);
+                    print_line("sw   t0, " + to_string(offset + 4) + "(sp)", "gen_function: store the other half of the input " + input->text);
+                }
+            }
+        } else if (place.kind == 4) {
             //a struct comes in as its address
             //copy it so changing the input doesnt change the callers struct
             print_line("addi t0, sp, " + to_string(offset), "gen_function: where the input " + input->text + " goes");
-            gen_copy_bytes("a" + to_string(reg), size);
-            reg = reg + 1;
-        } else if (size == 8) {
+            gen_copy_bytes("a" + to_string(place.reg), size);
+        } else if (place.kind == 2 || place.kind == 3) {
+            //AI gen floats
+            print_line(float_store(size == 8) + " fa" + to_string(place.reg) + ", " + to_string(offset) + "(sp)", "gen_function: store the input " + input->text);
+        } else if (place.kind == 1) {
             //a long comes in two registers
             //the pair always starts on an even one like a0 or a2
-            if (reg % 2 != 0) {
-                reg = reg + 1;
-            }
-            print_line("sw   a" + to_string(reg) + ", " + to_string(offset) + "(sp)", "gen_function: store the low half of the input " + input->text);
-            print_line("sw   a" + to_string(reg + 1) + ", " + to_string(offset + 4) + "(sp)", "gen_function: store the high half of the input " + input->text);
-            reg = reg + 2;
+            print_line("sw   a" + to_string(place.reg) + ", " + to_string(offset) + "(sp)", "gen_function: store the low half of the input " + input->text);
+            print_line("sw   a" + to_string(place.reg + 1) + ", " + to_string(offset + 4) + "(sp)", "gen_function: store the high half of the input " + input->text);
         } else {
-            print_line(store_word(size) + " a" + to_string(reg) + ", " + to_string(offset) + "(sp)", "gen_function: store the input " + input->text);
-            reg = reg + 1;
+            print_line(store_word(size) + " a" + to_string(place.reg) + ", " + to_string(offset) + "(sp)", "gen_function: store the input " + input->text);
         }
     }
 
@@ -714,6 +846,10 @@ void gen_return(Node* node) {
             gen_copy_bytes("a0", size_of(function_now->left));
             //the caller finds the answer by its address
             print_line("lw   a0, " + to_string(return_spot) + "(sp)", "gen_return: the address of the answer");
+        } else if (is_float_type(function_now->left) == true) {
+            //AI gen floats
+            //a float or double answer goes back in fa0
+            gen_float_value(node->left, is_double_type(function_now->left));
         } else if (size_of(function_now->left) == 8) {
             gen_wide_value(node->left);
         } else {
@@ -748,6 +884,27 @@ void gen_declare(Node* node) {
         return;
     }
 
+    //AI gen floats
+    //a float or double is worked out into fa0
+    if (is_float_type(node->left) == true) {
+        bool is_double = is_double_type(node->left);
+        bool float_has_value = node->right != nullptr && node->right->kind != NodeKind::Undefined;
+        if (float_has_value == true) {
+            gen_float_value(node->right, is_double);
+        }
+        int offset = add_slot(node->text, node->left);
+        if (float_has_value == true) {
+            print_line(float_store(is_double) + " fa0, " + to_string(offset) + "(sp)", "gen_declare: store it in " + node->text);
+        } else if (node->right == nullptr) {
+            //no value so it starts at 0 and all zero bits is 0.0
+            print_line("sw   zero, " + to_string(offset) + "(sp)", "gen_declare: " + node->text + " starts at 0");
+            if (is_double == true) {
+                print_line("sw   zero, " + to_string(offset + 4) + "(sp)", "gen_declare: the other half of " + node->text + " starts at 0");
+            }
+        }
+        return;
+    }
+
     //work out the starting value if there is one
     //it ends up in a0
     bool has_value = node->right != nullptr && node->right->kind != NodeKind::Undefined;
@@ -762,6 +919,10 @@ void gen_declare(Node* node) {
         if (has_value == true) {
             print_line("sw   a0, " + to_string(offset) + "(sp)", "gen_declare: store the low half of " + node->text);
             print_line("sw   a1, " + to_string(offset + 4) + "(sp)", "gen_declare: store the high half of " + node->text);
+        } else if (node->right == nullptr) {
+            //no value so it starts at 0
+            print_line("sw   zero, " + to_string(offset) + "(sp)", "gen_declare: the low half of " + node->text + " starts at 0");
+            print_line("sw   zero, " + to_string(offset + 4) + "(sp)", "gen_declare: the high half of " + node->text + " starts at 0");
         }
         return;
     }
@@ -774,6 +935,10 @@ void gen_declare(Node* node) {
     //put the value in the slot
     if (has_value == true) {
         print_line(store_word(size) + " a0, " + to_string(offset) + "(sp)", "gen_declare: store it in " + node->text);
+    } else if (node->right == nullptr) {
+        //no value so it starts at 0
+        //= undefined skips this
+        print_line(store_word(size) + " zero, " + to_string(offset) + "(sp)", "gen_declare: " + node->text + " starts at 0");
     }
 }
 
@@ -783,6 +948,11 @@ void gen_assign(Node* node) {
     if (node->left->type != nullptr && find_struct(node->left->type->text) != nullptr) {
         gen_address(node->left);
         gen_copy_struct(node->right, size_of(node->left->type));
+        return;
+    }
+    //AI gen floats
+    if (is_float_type(node->left->type) == true) {
+        gen_assign_float(node);
         return;
     }
     //p^ = 5 writes through a pointer
@@ -1053,6 +1223,12 @@ void gen_value(Node* node) {
         case NodeKind::Choice:
             gen_choice(node);
             break;
+        case NodeKind::This: {
+            //this is a variable that holds the address of the object
+            Slot slot = find_slot("this");
+            print_line("lw   a0, " + to_string(slot.offset) + "(sp)", "gen_value: load this");
+            break;
+        }
         default:
             //not built yet
             break;
@@ -1062,6 +1238,30 @@ void gen_value(Node* node) {
 // writes math with two sides like x + y
 // the answer ends up in a0
 void gen_binary(Node* node) {
+    //AI gen floats
+    //a compare of two floats or doubles has its own function
+    if (is_float_type(node->left->type) == true || is_float_type(node->right->type) == true) {
+        gen_float_compare(node);
+        return;
+    }
+    //and / or stop early when the left side already decides the answer
+    if (node->text == "and" || node->text == "or") {
+        string label = new_label("skip");
+        //the left side into a0
+        gen_value(node->left);
+        if (node->text == "and") {
+            //false and anything is false and a0 already holds that 0
+            print_line("beqz a0, " + label, "gen_binary: left is false so the right side of and is skipped");
+        } else {
+            //true or anything is true and a0 already holds that 1
+            print_line("bnez a0, " + label, "gen_binary: left is true so the right side of or is skipped");
+        }
+        //the right side is the answer
+        gen_value(node->right);
+        out << label << ":" << endl;
+        return;
+    }
+
     //a compare of two longs has its own function
     if (is_wide(node->left) == true || is_wide(node->right) == true) {
         gen_wide_compare(node);
@@ -1123,10 +1323,6 @@ void gen_binary(Node* node) {
     } else if (node->text == "!=") {
         print_line("sub  a0, t0, a0", "gen_binary: left - right");
         print_line("snez a0, a0", "gen_binary: 1 if that was not 0 so left != right");
-    } else if (node->text == "and") {
-        print_line("and  a0, t0, a0", "gen_binary: 1 if both are 1");
-    } else if (node->text == "or") {
-        print_line("or   a0, t0, a0", "gen_binary: 1 if either is 1");
     } else if (node->text == "AND") {
         //AI gen bit operators
         print_line("and  a0, t0, a0", "gen_binary: keep the bits that are 1 in both");
@@ -1191,7 +1387,37 @@ void gen_call(Node* node) {
     Node* called = node->left;
     Node* function = nullptr;
     string label;
-    if (called->kind == NodeKind::Field && called->left->kind == NodeKind::Name) {
+    //hero.heal(5) calls a function of a class
+    //the object is hero or a pointer to one like this
+    Node* object = nullptr;
+    Node* object_class = nullptr;
+    if (called->kind == NodeKind::Field && called->left->type != nullptr) {
+        Node* object_type = called->left->type;
+        if (object_type->text == "^") {
+            object_type = object_type->left;
+        }
+        Node* found = find_struct(object_type->text);
+        if (found != nullptr && found->kind == NodeKind::Class) {
+            object = called->left;
+            object_class = found;
+        }
+    }
+
+    //where the address of the object waits
+    int object_spare = 0;
+    if (object != nullptr) {
+        function = find_method(object_class, called->text);
+        //the function can be in a parent class so the label has that classes name
+        label = unit_prefix + class_of_method(object_class, called->text)->text + "." + called->text;
+        if (object->type->text == "^") {
+            //a pointer already holds the address
+            gen_value(object);
+        } else {
+            gen_address(object);
+        }
+        object_spare = take_bytes(4);
+        print_line("sw   a0, " + to_string(object_spare) + "(sp)", "gen_call: keep the address of the object");
+    } else if (called->kind == NodeKind::Field && called->left->kind == NodeKind::Name) {
         //console.print is a function in another file
         function = find_unit_function(called->left->text, called->text);
         label = called->left->text + "." + called->text;
@@ -1206,20 +1432,38 @@ void gen_call(Node* node) {
     vector<int> spares;
     //which inputs are longs
     vector<bool> wides;
+    //which inputs are floats or doubles
+    vector<int> float_kinds;
 
     //work out every input and keep it in a spare slot
     for (size_t i = 0; i < node->children.size(); i = i + 1) {
         bool wide = false;
         //a struct input is handed over as its address
         bool is_struct = false;
+        //AI gen floats
+        //0 for not a float and 1 for float and 2 for double
+        int float_kind = 0;
         if (function != nullptr) {
             Node* input = function->right->children[i];
             is_struct = is_struct_type(input->left);
-            wide = size_of(input->left) == 8 && is_struct == false;
+            if (is_float_type(input->left) == true) {
+                float_kind = 1;
+                if (is_double_type(input->left) == true) {
+                    float_kind = 2;
+                }
+            }
+            wide = size_of(input->left) == 8 && is_struct == false && float_kind == 0;
         }
         wides.push_back(wide);
+        float_kinds.push_back(float_kind);
 
-        if (is_struct == true) {
+        if (float_kind != 0) {
+            //the input into fa0
+            gen_float_value(node->children[i], float_kind == 2);
+            int spare = take_bytes(8);
+            spares.push_back(spare);
+            print_line(float_store(float_kind == 2) + " fa0, " + to_string(spare) + "(sp)", "gen_call: keep input " + to_string(i + 1));
+        } else if (is_struct == true) {
             //where the struct is into a0
             gen_address(node->children[i]);
             int spare = take_bytes(4);
@@ -1253,19 +1497,47 @@ void gen_call(Node* node) {
         print_line("addi a0, sp, " + to_string(room), "gen_call: where the answer goes into a0");
         reg = 1;
     }
+    //the address of the object goes before the written inputs
+    if (object != nullptr) {
+        print_line("lw   a" + to_string(reg) + ", " + to_string(object_spare) + "(sp)", "gen_call: the address of the object into a" + to_string(reg));
+        reg = reg + 1;
+    }
+    //where each written input goes
+    //float and double inputs go in their own registers fa0 fa1 and so on
+    int unused = 0;
+    vector<InputPlace> places;
+    if (function != nullptr) {
+        places = place_inputs(function, reg, unused);
+    }
     for (size_t i = 0; i < node->children.size(); i = i + 1) {
-        if (wides[i] == true) {
+        //a function we know nothing about gets its inputs in a0 a1 and so on
+        InputPlace place;
+        place.kind = 0;
+        place.reg = reg + i;
+        place.stack = 0;
+        if (function != nullptr) {
+            place = places[i];
+        }
+
+        if (place.reg == -1) {
+            //AI gen inputs past the registers
+            //no register is left so it goes at the bottom of our chunk
+            //the function finds it just above its own chunk
+            print_line("lw   t0, " + to_string(spares[i]) + "(sp)", "gen_call: input " + to_string(i + 1) + " has no register left");
+            print_line("sw   t0, " + to_string(place.stack) + "(sp)", "gen_call: so it goes at the bottom of the chunk");
+            if (place.kind == 1 || place.kind == 3) {
+                print_line("lw   t0, " + to_string(spares[i] + 4) + "(sp)", "gen_call: the other half of input " + to_string(i + 1));
+                print_line("sw   t0, " + to_string(place.stack + 4) + "(sp)", "gen_call: goes right after it");
+            }
+        } else if (place.kind == 2 || place.kind == 3) {
+            print_line(float_load(place.kind == 3) + " fa" + to_string(place.reg) + ", " + to_string(spares[i]) + "(sp)", "gen_call: input " + to_string(i + 1) + " into fa" + to_string(place.reg));
+        } else if (place.kind == 1) {
             //a long takes two registers
             //the pair always starts on an even one like a0 or a2
-            if (reg % 2 != 0) {
-                reg = reg + 1;
-            }
-            print_line("lw   a" + to_string(reg) + ", " + to_string(spares[i]) + "(sp)", "gen_call: the low half of input " + to_string(i + 1) + " into a" + to_string(reg));
-            print_line("lw   a" + to_string(reg + 1) + ", " + to_string(spares[i] + 4) + "(sp)", "gen_call: the high half of input " + to_string(i + 1) + " into a" + to_string(reg + 1));
-            reg = reg + 2;
+            print_line("lw   a" + to_string(place.reg) + ", " + to_string(spares[i]) + "(sp)", "gen_call: the low half of input " + to_string(i + 1) + " into a" + to_string(place.reg));
+            print_line("lw   a" + to_string(place.reg + 1) + ", " + to_string(spares[i] + 4) + "(sp)", "gen_call: the high half of input " + to_string(i + 1) + " into a" + to_string(place.reg + 1));
         } else {
-            print_line("lw   a" + to_string(reg) + ", " + to_string(spares[i]) + "(sp)", "gen_call: input " + to_string(i + 1) + " into a" + to_string(reg));
-            reg = reg + 1;
+            print_line("lw   a" + to_string(place.reg) + ", " + to_string(spares[i]) + "(sp)", "gen_call: input " + to_string(i + 1) + " into a" + to_string(place.reg));
         }
     }
 
@@ -1417,7 +1689,7 @@ void gen_wide_binary(Node* node) {
         print_line("mul  a0, t0, a0", "gen_wide_binary: the low half is left low * right low");
         print_line("mv   a1, t2", "gen_wide_binary: the high half");
     } else if (node->text == "/" || node->text == "%") {
-        //dividing longs is a loop so it lives in lib.s and we call it
+        //dividing longs is a loop so it lives in long_math.s and we call it
         //pick which helper
         bool is_unsigned = type_is_unsigned(node->left->type) || type_is_unsigned(node->right->type);
         string helper = "long_divide";
@@ -1444,7 +1716,7 @@ void gen_wide_binary(Node* node) {
         print_line("xor  a0, t0, a0", "gen_wide_binary: the low halves");
         print_line("xor  a1, t1, a1", "gen_wide_binary: the high halves");
     } else if (node->text == "SHL" || node->text == "SHR") {
-        //bits cross from one half to the other so it lives in lib.s and we call it
+        //bits cross from one half to the other so it lives in long_math.s and we call it
         string helper = "long_shift_left";
         if (node->text == "SHR") {
             helper = "long_shift_right";
@@ -1468,6 +1740,10 @@ bool is_wide(Node* node) {
     }
     //a struct or an array can be 8 bytes too but its not a long
     if (node->type->text == "[]" || is_struct_type(node->type) == true) {
+        return false;
+    }
+    //and a double is 8 bytes but it lives in a float register
+    if (is_float_type(node->type) == true) {
         return false;
     }
     return size_of(node->type) == 8;
@@ -1563,7 +1839,13 @@ void gen_cast(Node* node) {
 
     //work out the value first
     bool from_wide = is_wide(value);
-    if (from_wide == true) {
+    if (is_float_type(value->type) == true) {
+        //AI gen floats
+        //a float or double becomes a whole number first
+        gen_cast_from_float(node);
+        //for a long both halves are done
+        from_wide = true;
+    } else if (from_wide == true) {
         gen_wide_value(value);
     } else {
         gen_value(value);
@@ -1691,6 +1973,15 @@ void gen_store(Node* node) {
     int spare = take_bytes(4);
     print_line("sw   a0, " + to_string(spare) + "(sp)", "gen_store: keep the address");
 
+    //AI gen floats
+    if (is_float_type(node->left->type) == true) {
+        bool is_double = is_double_type(node->left->type);
+        gen_float_value(node->left, is_double);
+        print_line("lw   t0, " + to_string(spare) + "(sp)", "gen_store: the address back into t0");
+        print_line(float_store(is_double) + " fa0, 0(t0)", "gen_store: store it at the address");
+        return;
+    }
+
     //the type of the value says how many bytes
     //a plain number with no type is 4
     int size = 4;
@@ -1753,6 +2044,9 @@ unsigned long long constant_of(Node* value) {
     }
     if (value->kind == NodeKind::Character) {
         return letter_number(value->text);
+    }
+    if (value->kind == NodeKind::Choice) {
+        return choice_number(value);
     }
     if (value->kind == NodeKind::Unary && value->text == "-" && value->left->kind == NodeKind::Number) {
         return 0 - number_from_text(value->left->text);
@@ -1899,7 +2193,11 @@ int store_list(Node* list, Node* item_type, int offset) {
             offset = store_list(value, item_type, offset);
             continue;
         }
-        if (size == 8) {
+        if (is_float_type(item_type) == true) {
+            //AI gen floats
+            gen_float_value(value, size == 8);
+            print_line(float_store(size == 8) + " fa0, " + to_string(offset) + "(sp)", "store_list: store an item");
+        } else if (size == 8) {
             gen_wide_value(value);
             print_line("sw   a0, " + to_string(offset) + "(sp)", "store_list: store the low half of an item");
             print_line("sw   a1, " + to_string(offset + 4) + "(sp)", "store_list: store the high half of an item");
@@ -1978,6 +2276,16 @@ int write_list(Node* list, int size) {
             written = written + write_list(value, size);
             continue;
         }
+        //AI gen floats
+        if (list_is_float == true) {
+            if (size == 8) {
+                print_line(".double " + float_data_text(value), "write_list: an item");
+            } else {
+                print_line(".float " + float_data_text(value), "write_list: an item");
+            }
+            written = written + size;
+            continue;
+        }
         unsigned long long number = constant_of(value);
         unsigned long long low = number % 4294967296;
         unsigned long long high = number / 4294967296;
@@ -2026,6 +2334,7 @@ void gen_global_array(Node* declare) {
 
     //the starting values then zeros for the rest
     int written = 0;
+    list_is_float = is_float_type(item_type);
     if (declare->right != nullptr && declare->right->kind == NodeKind::List) {
         written = write_list(declare->right, item_size);
     }
@@ -2068,6 +2377,10 @@ Node* find_struct(string name) {
         if (child->kind == NodeKind::Struct && child->text == name) {
             return child;
         }
+        //a class is laid out like a struct
+        if (child->kind == NodeKind::Class && child->text == name) {
+            return child;
+        }
     }
     return nullptr;
 }
@@ -2082,11 +2395,9 @@ int line_up_of(Node* type) {
     Node* struct_node = find_struct(type->text);
     if (struct_node != nullptr) {
         int biggest = 1;
-        for (size_t i = 0; i < struct_node->children.size(); i = i + 1) {
-            Node* field = struct_node->children[i];
-            if (field->kind != NodeKind::Declare) {
-                continue;
-            }
+        vector<Node*> fields = fields_of(struct_node);
+        for (size_t i = 0; i < fields.size(); i = i + 1) {
+            Node* field = fields[i];
             int line = line_up_of(declared_type(field));
             if (line > biggest) {
                 biggest = line;
@@ -2101,11 +2412,9 @@ int line_up_of(Node* type) {
 // gives back how many bytes into a struct a field is
 int field_spot(Node* struct_node, string field_name) {
     int total = 0;
-    for (size_t i = 0; i < struct_node->children.size(); i = i + 1) {
-        Node* field = struct_node->children[i];
-        if (field->kind != NodeKind::Declare) {
-            continue;
-        }
+    vector<Node*> fields = fields_of(struct_node);
+    for (size_t i = 0; i < fields.size(); i = i + 1) {
+        Node* field = fields[i];
         //the full type so an array field counts all of its items
         Node* type = declared_type(field);
         int size = size_of(type);
@@ -2130,11 +2439,9 @@ int field_spot(Node* struct_node, string field_name) {
 int struct_size(Node* struct_node) {
     int total = 0;
     int biggest = 1;
-    for (size_t i = 0; i < struct_node->children.size(); i = i + 1) {
-        Node* field = struct_node->children[i];
-        if (field->kind != NodeKind::Declare) {
-            continue;
-        }
+    vector<Node*> fields = fields_of(struct_node);
+    for (size_t i = 0; i < fields.size(); i = i + 1) {
+        Node* field = fields[i];
         Node* type = declared_type(field);
         int size = size_of(type);
         int line = line_up_of(type);
@@ -2311,11 +2618,9 @@ bool is_struct_type(Node* type) {
 // gives back true if any field of a struct has a starting value
 // it looks inside the structs in it too
 bool has_defaults(Node* struct_node) {
-    for (size_t i = 0; i < struct_node->children.size(); i = i + 1) {
-        Node* field = struct_node->children[i];
-        if (field->kind != NodeKind::Declare) {
-            continue;
-        }
+    vector<Node*> fields = fields_of(struct_node);
+    for (size_t i = 0; i < fields.size(); i = i + 1) {
+        Node* field = fields[i];
         if (field->right != nullptr && field->right->kind != NodeKind::Undefined) {
             return true;
         }
@@ -2331,11 +2636,9 @@ bool has_defaults(Node* struct_node) {
 // writes the starting values of a local struct like int hp = 100
 // offset is where the struct starts
 void gen_field_defaults(Node* struct_node, int offset) {
-    for (size_t i = 0; i < struct_node->children.size(); i = i + 1) {
-        Node* field = struct_node->children[i];
-        if (field->kind != NodeKind::Declare) {
-            continue;
-        }
+    vector<Node*> fields = fields_of(struct_node);
+    for (size_t i = 0; i < fields.size(); i = i + 1) {
+        Node* field = fields[i];
         int place = offset + field_spot(struct_node, field->text);
 
         //a field that is a struct has its own starting values
@@ -2350,7 +2653,11 @@ void gen_field_defaults(Node* struct_node, int offset) {
         }
 
         int size = size_of(field->left);
-        if (size == 8) {
+        if (is_float_type(field->left) == true) {
+            //AI gen floats
+            gen_float_value(field->right, size == 8);
+            print_line(float_store(size == 8) + " fa0, " + to_string(place) + "(sp)", "gen_field_defaults: the field " + field->text + " starts with its value");
+        } else if (size == 8) {
             gen_wide_value(field->right);
             print_line("sw   a0, " + to_string(place) + "(sp)", "gen_field_defaults: the low half of the field " + field->text);
             print_line("sw   a1, " + to_string(place + 4) + "(sp)", "gen_field_defaults: the high half of the field " + field->text);
@@ -2364,11 +2671,9 @@ void gen_field_defaults(Node* struct_node, int offset) {
 // writes one whole struct into the .data part with its starting values
 void write_struct(Node* struct_node) {
     int total = 0;
-    for (size_t i = 0; i < struct_node->children.size(); i = i + 1) {
-        Node* field = struct_node->children[i];
-        if (field->kind != NodeKind::Declare) {
-            continue;
-        }
+    vector<Node*> fields = fields_of(struct_node);
+    for (size_t i = 0; i < fields.size(); i = i + 1) {
+        Node* field = fields[i];
         Node* type = declared_type(field);
         int size = size_of(type);
         int line = line_up_of(type);
@@ -2389,6 +2694,13 @@ void write_struct(Node* struct_node) {
         } else if (inner != nullptr) {
             //a field that is a struct
             write_struct(inner);
+        } else if (is_float_type(field->left) == true) {
+            //AI gen floats
+            if (size == 8) {
+                print_line(".double " + float_data_text(field->right), "write_struct: the field " + field->text);
+            } else {
+                print_line(".float " + float_data_text(field->right), "write_struct: the field " + field->text);
+            }
         } else {
             //a plain field with its starting value or 0
             unsigned long long number = 0;
@@ -2472,4 +2784,630 @@ void gen_choice(Node* node) {
         }
         count = count + 1;
     }
+}
+
+// classes
+
+// gives back the fields of a struct or a class in order
+// for a class the parents fields come first and the functions are left out
+vector<Node*> fields_of(Node* owner) {
+    vector<Node*> fields;
+    if (owner->kind == NodeKind::Struct) {
+        for (size_t i = 0; i < owner->children.size(); i = i + 1) {
+            if (owner->children[i]->kind == NodeKind::Declare) {
+                fields.push_back(owner->children[i]);
+            }
+        }
+        return fields;
+    }
+
+    //class Enemy : Player has the name of its parent on its left
+    if (owner->left != nullptr) {
+        Node* parent = find_struct(owner->left->text);
+        if (parent != nullptr) {
+            fields = fields_of(parent);
+        }
+    }
+    //each thing in a class hangs under an Access node
+    for (size_t i = 0; i < owner->children.size(); i = i + 1) {
+        Node* member = owner->children[i]->left;
+        if (member != nullptr && member->kind == NodeKind::Declare) {
+            fields.push_back(member);
+        }
+    }
+    return fields;
+}
+
+// gives back the class that holds a function
+// it looks in the class first and then in its parents
+Node* class_of_method(Node* class_node, string name) {
+    //the steps limit stops two classes that name each other as parent from looping forever
+    for (int steps = 0; steps < 50 && class_node != nullptr; steps = steps + 1) {
+        for (size_t i = 0; i < class_node->children.size(); i = i + 1) {
+            Node* member = class_node->children[i]->left;
+            if (member != nullptr && member->kind == NodeKind::Function && member->text == name) {
+                return class_node;
+            }
+        }
+        //not in this class so try its parent
+        if (class_node->left == nullptr) {
+            break;
+        }
+        class_node = find_struct(class_node->left->text);
+    }
+    return nullptr;
+}
+
+// gives back the Function node of a function inside a class
+Node* find_method(Node* class_node, string name) {
+    Node* holder = class_of_method(class_node, name);
+    if (holder == nullptr) {
+        return nullptr;
+    }
+    for (size_t i = 0; i < holder->children.size(); i = i + 1) {
+        Node* member = holder->children[i]->left;
+        if (member != nullptr && member->kind == NodeKind::Function && member->text == name) {
+            return member;
+        }
+    }
+    return nullptr;
+}
+
+// AI gen floats
+// everything from here down is for float and double
+
+// AI gen floats
+// gives back true if a type is float or double
+bool is_float_type(Node* type) {
+    if (type == nullptr || type->left != nullptr) {
+        return false;
+    }
+    return type->text == "float" || type->text == "double";
+}
+
+// AI gen floats
+// gives back true if a type is double
+bool is_double_type(Node* type) {
+    return is_float_type(type) == true && type->text == "double";
+}
+
+// AI gen floats
+// gives back fsw or fsd and flw or fld
+// the s ones are 4 bytes for float and the d ones are 8 bytes for double
+string float_store(bool is_double) {
+    if (is_double == true) {
+        return "fsd ";
+    }
+    return "fsw ";
+}
+// AI gen floats
+string float_load(bool is_double) {
+    if (is_double == true) {
+        return "fld ";
+    }
+    return "flw ";
+}
+
+// AI gen floats
+// gives back the ending of a float instruction
+// fadd.s is for float and fadd.d is for double
+string float_end(bool is_double) {
+    if (is_double == true) {
+        return ".d";
+    }
+    return ".s";
+}
+
+// AI gen floats
+// gives back a decimal number the way the assembler wants it
+// only plain numbers and negative numbers
+string float_data_text(Node* value) {
+    string text = "0";
+    if (value != nullptr && value->kind == NodeKind::Number) {
+        text = value->text;
+    } else if (value != nullptr && value->kind == NodeKind::Unary && value->text == "-" && value->left->kind == NodeKind::Number) {
+        text = "-" + value->left->text;
+    }
+    //the assembler doesnt know the _ in 1_000.5
+    string clean;
+    for (size_t i = 0; i < text.size(); i = i + 1) {
+        if (text[i] != '_') {
+            clean = clean + text[i];
+        }
+    }
+    return clean;
+}
+
+// AI gen floats
+// lists a decimal number so it gets written at the bottom of the file
+// gives back the label it will have
+string float_label(string text, bool is_double) {
+    FloatText entry;
+    entry.label = new_label("float");
+    entry.text = text;
+    entry.is_double = is_double;
+    float_texts.push_back(entry);
+    return entry.label;
+}
+
+// AI gen floats
+// writes every decimal number of the program at the bottom of the file
+void gen_float_texts() {
+    if (float_texts.size() == 0) {
+        return;
+    }
+    out << endl;
+    out << ".section .rodata" << endl;
+    for (size_t i = 0; i < float_texts.size(); i = i + 1) {
+        if (float_texts[i].is_double == true) {
+            out << ".balign 8" << endl;
+            out << float_texts[i].label << ":" << endl;
+            out << "    .double " << float_texts[i].text << endl;
+        } else {
+            out << ".balign 4" << endl;
+            out << float_texts[i].label << ":" << endl;
+            out << "    .float " << float_texts[i].text << endl;
+        }
+    }
+}
+
+// AI gen floats
+// writes the instructions that work out a float or double value
+// the value always ends up in fa0
+// is_double says which of the two is wanted
+void gen_float_value(Node* node, bool is_double) {
+    string load = float_load(is_double);
+    string end = float_end(is_double);
+
+    switch (node->kind) {
+        case NodeKind::Number: {
+            //li cant load a decimal number so its bits wait at the bottom of the file
+            string label = float_label(float_data_text(node), is_double);
+            print_line("la   t0, " + label, "gen_float_value: where the number " + node->text + " is kept");
+            print_line(load + " fa0, 0(t0)", "gen_float_value: load the number " + node->text);
+            break;
+        }
+        case NodeKind::Name: {
+            Slot slot = find_slot(node->text);
+            if (slot.level == 0) {
+                //a global is found by its label
+                print_line("la   t0, " + unit_prefix + slot.name, "gen_float_value: the address of " + slot.name);
+                print_line(load + " fa0, 0(t0)", "gen_float_value: load " + node->text);
+            } else {
+                print_line(load + " fa0, " + to_string(slot.offset) + "(sp)", "gen_float_value: load " + node->text);
+            }
+            break;
+        }
+        case NodeKind::Follow:
+        case NodeKind::Load:
+            //the address into a0 then load from it
+            gen_value(node->left);
+            print_line(load + " fa0, 0(a0)", "gen_float_value: load from the address");
+            break;
+        case NodeKind::Index:
+        case NodeKind::Field:
+            //where the item or the field is into a0 then load from it
+            gen_address(node);
+            print_line(load + " fa0, 0(a0)", "gen_float_value: load from the address");
+            break;
+        case NodeKind::Call:
+            //a function that gives a float leaves it in fa0
+            gen_call(node);
+            break;
+        case NodeKind::Unary:
+            gen_float_value(node->left, is_double);
+            if (node->text == "-") {
+                print_line("fneg" + end + " fa0, fa0", "gen_float_value: flip the sign");
+            }
+            break;
+        case NodeKind::Binary: {
+            //the left side into fa0
+            gen_float_value(node->left, is_double);
+            //keep it in a spare slot while the right side is worked out
+            int spare = take_bytes(8);
+            print_line(float_store(is_double) + " fa0, " + to_string(spare) + "(sp)", "gen_float_value: keep the left side of " + node->text);
+            //the right side into fa0
+            gen_float_value(node->right, is_double);
+            print_line(load + " ft0, " + to_string(spare) + "(sp)", "gen_float_value: get the left side of " + node->text + " back");
+            //do the math with left in ft0 and right in fa0
+            if (node->text == "+") {
+                print_line("fadd" + end + " fa0, ft0, fa0", "gen_float_value: left + right");
+            } else if (node->text == "-") {
+                print_line("fsub" + end + " fa0, ft0, fa0", "gen_float_value: left - right");
+            } else if (node->text == "*") {
+                print_line("fmul" + end + " fa0, ft0, fa0", "gen_float_value: left * right");
+            } else if (node->text == "/") {
+                print_line("fdiv" + end + " fa0, ft0, fa0", "gen_float_value: left / right");
+            }
+            break;
+        }
+        case NodeKind::Cast:
+            gen_float_cast(node, is_double);
+            break;
+        default:
+            //not built yet
+            break;
+    }
+}
+
+// AI gen floats
+// writes a compare of two floats or doubles like speed > 2.5
+// the answer is 1 or 0 and ends up in a0
+void gen_float_compare(Node* node) {
+    bool is_double = is_double_type(node->left->type) || is_double_type(node->right->type);
+    string end = float_end(is_double);
+
+    //left into ft0 and right into fa0 like the math
+    gen_float_value(node->left, is_double);
+    int spare = take_bytes(8);
+    print_line(float_store(is_double) + " fa0, " + to_string(spare) + "(sp)", "gen_float_compare: keep the left side of " + node->text);
+    gen_float_value(node->right, is_double);
+    print_line(float_load(is_double) + " ft0, " + to_string(spare) + "(sp)", "gen_float_compare: get the left side of " + node->text + " back");
+
+    //the answer of a float compare goes in a normal register
+    if (node->text == "<") {
+        print_line("flt" + end + " a0, ft0, fa0", "gen_float_compare: 1 if left < right");
+    } else if (node->text == ">") {
+        print_line("flt" + end + " a0, fa0, ft0", "gen_float_compare: 1 if left > right");
+    } else if (node->text == "<=") {
+        print_line("fle" + end + " a0, ft0, fa0", "gen_float_compare: 1 if left <= right");
+    } else if (node->text == ">=") {
+        print_line("fle" + end + " a0, fa0, ft0", "gen_float_compare: 1 if left >= right");
+    } else if (node->text == "==") {
+        print_line("feq" + end + " a0, ft0, fa0", "gen_float_compare: 1 if left == right");
+    } else if (node->text == "!=") {
+        print_line("feq" + end + " a0, ft0, fa0", "gen_float_compare: 1 if left == right");
+        print_line("xori a0, a0, 1", "gen_float_compare: flip it so 1 if left != right");
+    }
+}
+
+// AI gen floats
+// writes an as that ends in a float or double like hits as float
+// the answer ends up in fa0
+void gen_float_cast(Node* node, bool is_double) {
+    Node* value = node->left;
+    string end = float_end(is_double);
+
+    //a decimal number typed in the code is loaded as what is wanted
+    if (value->kind == NodeKind::Number && is_float_type(value->type) == true) {
+        gen_float_value(value, is_double);
+        return;
+    }
+
+    //float to double or double to float
+    if (is_float_type(value->type) == true) {
+        bool from_double = is_double_type(value->type);
+        gen_float_value(value, from_double);
+        if (from_double == false && is_double == true) {
+            print_line("fcvt.d.s fa0, fa0", "gen_float_cast: float to double");
+        } else if (from_double == true && is_double == false) {
+            print_line("fcvt.s.d fa0, fa0", "gen_float_cast: double to float");
+        }
+        return;
+    }
+
+    bool from_unsigned = type_is_unsigned(value->type);
+    //a long is two halves so its built as high half times 4294967296 plus low half
+    if (is_wide(value) == true) {
+        gen_wide_value(value);
+        if (from_unsigned == true) {
+            print_line("fcvt.d.wu fa0, a1", "gen_float_cast: the high half as a double");
+        } else {
+            print_line("fcvt.d.w fa0, a1", "gen_float_cast: the high half as a double");
+        }
+        print_line("fcvt.d.wu ft0, a0", "gen_float_cast: the low half as a double");
+        string label = float_label("4294967296.0", true);
+        print_line("la   t0, " + label, "gen_float_cast: where 4294967296 is kept");
+        print_line("fld  ft1, 0(t0)", "gen_float_cast: load 4294967296");
+        print_line("fmul.d fa0, fa0, ft1", "gen_float_cast: the high half times 4294967296");
+        print_line("fadd.d fa0, fa0, ft0", "gen_float_cast: plus the low half");
+        if (is_double == false) {
+            print_line("fcvt.s.d fa0, fa0", "gen_float_cast: double to float");
+        }
+        return;
+    }
+
+    //a whole number of 4 bytes or less
+    gen_value(value);
+    if (from_unsigned == true) {
+        print_line("fcvt" + end + ".wu fa0, a0", "gen_float_cast: whole number to decimal");
+    } else {
+        print_line("fcvt" + end + ".w fa0, a0", "gen_float_cast: whole number to decimal");
+    }
+}
+
+// AI gen floats
+// writes the first half of an as that starts from a float or double like speed as int
+// the whole number ends up in a0 and for a long in a0 and a1
+// what is after the dot is dropped
+void gen_cast_from_float(Node* node) {
+    Node* value = node->left;
+    Node* target = node->right;
+    bool from_double = is_double_type(value->type);
+    gen_float_value(value, from_double);
+
+    if (size_of(target) == 8) {
+        //a long is worked out from the size without the sign and the sign goes back on after
+        if (from_double == false) {
+            print_line("fcvt.d.s fa0, fa0", "gen_cast_from_float: float to double");
+        }
+        string label = float_label("4294967296.0", true);
+        print_line("la   t0, " + label, "gen_cast_from_float: where 4294967296 is kept");
+        print_line("fld  ft0, 0(t0)", "gen_cast_from_float: load 4294967296");
+        print_line("fabs.d ft1, fa0", "gen_cast_from_float: the number without its sign");
+        print_line("fdiv.d ft2, ft1, ft0", "gen_cast_from_float: divide by 4294967296");
+        print_line("fcvt.wu.d a1, ft2, rtz", "gen_cast_from_float: the high half");
+        print_line("fcvt.d.wu ft2, a1", "gen_cast_from_float: the high half as a double");
+        print_line("fmul.d ft2, ft2, ft0", "gen_cast_from_float: times 4294967296");
+        print_line("fsub.d ft1, ft1, ft2", "gen_cast_from_float: what the high half doesnt cover");
+        print_line("fcvt.wu.d a0, ft1, rtz", "gen_cast_from_float: the low half");
+        //put the sign back if the number was negative
+        string label_done = new_label("cast");
+        print_line("fcvt.d.w ft2, zero", "gen_cast_from_float: 0.0");
+        print_line("flt.d t0, fa0, ft2", "gen_cast_from_float: 1 if the number is negative");
+        print_line("beqz t0, " + label_done, "gen_cast_from_float: not negative so done");
+        print_line("snez t1, a0", "gen_cast_from_float: 1 if the low half has to borrow");
+        print_line("neg  a0, a0", "gen_cast_from_float: flip the sign of the low half");
+        print_line("neg  a1, a1", "gen_cast_from_float: flip the sign of the high half");
+        print_line("sub  a1, a1, t1", "gen_cast_from_float: subtract the borrow");
+        out << label_done << ":" << endl;
+        return;
+    }
+
+    //rtz drops what is after the dot
+    string end = float_end(from_double);
+    if (type_is_unsigned(target) == true) {
+        print_line("fcvt.wu" + end + " a0, fa0, rtz", "gen_cast_from_float: decimal to whole number");
+    } else {
+        print_line("fcvt.w" + end + " a0, fa0, rtz", "gen_cast_from_float: decimal to whole number");
+    }
+}
+
+// AI gen floats
+// writes a line that changes a float or double like speed = speed * 2.0
+// the left side can be a variable or p^ or an item or a field
+void gen_assign_float(Node* node) {
+    Node* target = node->left;
+    bool is_double = is_double_type(target->type);
+
+    //a local variable is stored straight into its slot
+    if (target->kind == NodeKind::Name) {
+        Slot slot = find_slot(target->text);
+        if (slot.level != 0) {
+            gen_float_value(node->right, is_double);
+            print_line(float_store(is_double) + " fa0, " + to_string(slot.offset) + "(sp)", "gen_assign_float: store it in " + target->text);
+            return;
+        }
+    }
+
+    //everything else is stored through its address
+    if (target->kind == NodeKind::Follow) {
+        //p^ is at the address p holds
+        gen_value(target->left);
+    } else {
+        gen_address(target);
+    }
+    int spare = take_bytes(4);
+    print_line("sw   a0, " + to_string(spare) + "(sp)", "gen_assign_float: keep the address");
+    gen_float_value(node->right, is_double);
+    print_line("lw   t0, " + to_string(spare) + "(sp)", "gen_assign_float: the address back into t0");
+    print_line(float_store(is_double) + " fa0, 0(t0)", "gen_assign_float: store it at the address");
+}
+
+// AI gen big numbers
+// an instruction only has room for a number from -2048 to 2047
+// a function with a lot of variables has offsets bigger than that
+// so the number goes into t6 first and the instruction uses t6
+// gives back true if it wrote the lines and false if the number fits
+bool print_far(string code, string comment) {
+    //addi a0, sp, 4000 becomes li t6, 4000 and add a0, sp, t6
+    if (code.rfind("addi", 0) == 0) {
+        size_t last_comma = code.rfind(", ");
+        size_t first_comma = code.find(", ");
+        if (last_comma == string::npos || first_comma == last_comma) {
+            return false;
+        }
+        string number = code.substr(last_comma + 2);
+        if (number.find_first_not_of("-0123456789") != string::npos || number.size() > 10) {
+            return false;
+        }
+        long amount = stol(number);
+        if (amount >= -2048 && amount <= 2047) {
+            return false;
+        }
+        //addi then spaces then the register the answer goes in
+        string to = code.substr(4, first_comma - 4);
+        to = to.substr(to.find_first_not_of(' '));
+        string from = code.substr(first_comma + 2, last_comma - first_comma - 2);
+        print_line("li   t6, " + number, "print_far: " + number + " is too big to sit inside one instruction");
+        print_line("add  " + to + ", " + from + ", t6", comment);
+        return true;
+    }
+
+    //sw a0, 4000(sp) becomes li t6, 4000 and add t6, sp, t6 and sw a0, 0(t6)
+    size_t open = code.rfind('(');
+    size_t close = code.rfind(')');
+    size_t comma = code.rfind(", ");
+    if (open == string::npos || close != code.size() - 1 || comma == string::npos || comma > open) {
+        return false;
+    }
+    string number = code.substr(comma + 2, open - comma - 2);
+    if (number.size() == 0 || number.size() > 10 || number.find_first_not_of("-0123456789") != string::npos) {
+        return false;
+    }
+    long amount = stol(number);
+    if (amount >= -2048 && amount <= 2047) {
+        return false;
+    }
+    string base = code.substr(open + 1, close - open - 1);
+    string front = code.substr(0, comma + 2);
+    print_line("li   t6, " + number, "print_far: " + number + " is too big to sit inside one instruction");
+    print_line("add  t6, " + base + ", t6", "print_far: the address it means");
+    print_line(front + "0(t6)", comment);
+    return true;
+}
+
+// AI gen inputs past the registers
+// works out where each written input of a function travels
+// first_reg is the first a register thats free for them
+// stack_bytes comes back as how many bytes had no register left
+vector<InputPlace> place_inputs(Node* function, int first_reg, int& stack_bytes) {
+    vector<InputPlace> places;
+    int reg = first_reg;
+    int float_reg = 0;
+    int stack = 0;
+    Node* inputs = function->right;
+    for (size_t i = 0; i < inputs->children.size(); i = i + 1) {
+        Node* type = inputs->children[i]->left;
+        InputPlace place;
+        place.kind = 0;
+        place.reg = -1;
+        place.stack = 0;
+        //how many bytes it takes when it has to go on the stack
+        int bytes = 4;
+
+        if (is_struct_type(type) == true) {
+            //a struct travels as its address
+            place.kind = 4;
+            if (reg <= 7) {
+                place.reg = reg;
+                reg = reg + 1;
+            }
+        } else if (is_float_type(type) == true) {
+            place.kind = 2;
+            if (is_double_type(type) == true) {
+                place.kind = 3;
+                bytes = 8;
+            }
+            if (float_reg <= 7) {
+                place.reg = float_reg;
+                float_reg = float_reg + 1;
+            }
+        } else if (size_of(type) == 8) {
+            //a long takes a pair that starts on an even register
+            place.kind = 1;
+            bytes = 8;
+            if (reg % 2 != 0) {
+                reg = reg + 1;
+            }
+            if (reg + 1 <= 7) {
+                place.reg = reg;
+                reg = reg + 2;
+            } else {
+                //once one doesnt fit the ones after it dont use registers either
+                reg = 8;
+            }
+        } else {
+            if (reg <= 7) {
+                place.reg = reg;
+                reg = reg + 1;
+            }
+        }
+
+        //no register was left
+        if (place.reg == -1) {
+            //8 bytes start on a multiple of 8
+            while (stack % bytes != 0) {
+                stack = stack + 4;
+            }
+            place.stack = stack;
+            stack = stack + bytes;
+        }
+        places.push_back(place);
+    }
+    //keep the room a multiple of 8
+    while (stack % 8 != 0) {
+        stack = stack + 4;
+    }
+    stack_bytes = stack;
+    return places;
+}
+
+// AI gen inputs past the registers
+// gives back the Function node a call runs or nullptr if its not known
+// first_reg comes back as the first a register thats free for the written inputs
+Node* called_function(Node* call, int& first_reg) {
+    Node* called = call->left;
+    Node* function = nullptr;
+    first_reg = 0;
+
+    //hero.heal(5) calls a function of a class and the object takes a register
+    if (called->kind == NodeKind::Field && called->left->type != nullptr) {
+        Node* object_type = called->left->type;
+        if (object_type->text == "^") {
+            object_type = object_type->left;
+        }
+        Node* found = find_struct(object_type->text);
+        if (found != nullptr && found->kind == NodeKind::Class) {
+            function = find_method(found, called->text);
+            first_reg = first_reg + 1;
+        }
+    }
+    if (function == nullptr) {
+        if (called->kind == NodeKind::Field && called->left->kind == NodeKind::Name) {
+            //console.print is a function in another file
+            function = find_unit_function(called->left->text, called->text);
+        } else {
+            function = find_function(called->text);
+        }
+    }
+    //a struct answer takes a register for its address
+    if (function != nullptr && is_struct_type(function->left) == true) {
+        first_reg = first_reg + 1;
+    }
+    return function;
+}
+
+// AI gen inputs past the registers
+// gives back the most bytes any call under a node has to put on the stack
+int count_out_bytes(Node* node) {
+    if (node == nullptr) {
+        return 0;
+    }
+    int most = 0;
+    if (node->kind == NodeKind::Call) {
+        int first_reg = 0;
+        Node* function = called_function(node, first_reg);
+        if (function != nullptr && function->right != nullptr) {
+            place_inputs(function, first_reg, most);
+        }
+    }
+    //look under it on every side
+    int under = count_out_bytes(node->left);
+    if (under > most) {
+        most = under;
+    }
+    under = count_out_bytes(node->right);
+    if (under > most) {
+        most = under;
+    }
+    for (size_t i = 0; i < node->children.size(); i = i + 1) {
+        under = count_out_bytes(node->children[i]);
+        if (under > most) {
+            most = under;
+        }
+    }
+    return most;
+}
+
+// AI gen
+// gives back the number of an enum choice like State::Jump
+// the same counting gen_choice does but for a global where no instruction is written
+int choice_number(Node* node) {
+    Node* enum_node = find_enum(node->left->text);
+    if (enum_node == nullptr) {
+        return 0;
+    }
+    int count = 0;
+    for (size_t i = 0; i < enum_node->children.size(); i = i + 1) {
+        Node* child = enum_node->children[i];
+        if (child->kind != NodeKind::Name) {
+            continue;
+        }
+        if (child->text == node->text) {
+            return count;
+        }
+        count = count + 1;
+    }
+    return 0;
 }
