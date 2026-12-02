@@ -5,6 +5,10 @@ compiler is written in C++ and turns programs into RISC-V assembly.
 
 The language puts types first like C++, doesn't use semicolons, and closes every block with its own end word.
 
+## Progress reports
+
+- [Progress Report 1, early December 2026](docs/progress/progress-report-1.pdf) (PDF): the whole console project from 6 November to 2 December, including this language and its compiler
+
 ```
 fn int add(int a, int b)
     int total = a + b
