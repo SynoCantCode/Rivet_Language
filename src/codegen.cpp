@@ -253,7 +253,7 @@ void add_unit(string name, Node* program) {
 
 // writes one file of the program
 void gen_unit(Unit unit) {
-    //the labels of an included file get its name in front like console.print
+    //the labels of an included file get its name in front like print.print
     unit_prefix = "";
     if (unit.name != "") {
         unit_prefix = unit.name + ".";
@@ -1418,7 +1418,7 @@ void gen_call(Node* node) {
         object_spare = take_bytes(4);
         print_line("sw   a0, " + to_string(object_spare) + "(sp)", "gen_call: keep the address of the object");
     } else if (called->kind == NodeKind::Field && called->left->kind == NodeKind::Name) {
-        //console.print is a function in another file
+        //print.print is a function in another file
         function = find_unit_function(called->left->text, called->text);
         label = called->left->text + "." + called->text;
     } else {
@@ -3345,7 +3345,7 @@ Node* called_function(Node* call, int& first_reg) {
     }
     if (function == nullptr) {
         if (called->kind == NodeKind::Field && called->left->kind == NodeKind::Name) {
-            //console.print is a function in another file
+            //print.print is a function in another file
             function = find_unit_function(called->left->text, called->text);
         } else {
             function = find_function(called->text);

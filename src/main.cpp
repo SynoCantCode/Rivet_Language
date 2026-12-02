@@ -90,6 +90,11 @@ struct LoadedFile {
 // every included file read so far so a file included twice is only read once
 vector<LoadedFile> loaded_files;
 
+// AI gen library assembly
+// the assembly files of the included files like libraries/asm/console.s for console.lang
+// run.sh assembles and links these
+vector<string> asm_files;
+
 // the folders langc looks in for files like console when theyre not next to the program
 // in the order they were given with --lib
 vector<string> lib_folders;
@@ -157,6 +162,22 @@ bool load_includes(Node* program, const string &folder) {
         loaded.program = file_program;
         loaded_files.push_back(loaded);
         include->left = file_program;
+
+        //AI gen library assembly
+        //a file with extern functions has their code in an asm folder next to it in a file with the same name
+        //like print.lang and asm/print.s
+        bool has_extern = false;
+        for (size_t c = 0; c < file_program->children.size(); c = c + 1) {
+            Node* child = file_program->children[c];
+            if (child->kind == NodeKind::Function && is_extern(child) == true) {
+                has_extern = true;
+            }
+        }
+        string asm_path = folder_of(file_path) + "asm/" + include->text + ".s";
+        string asm_text;
+        if (has_extern == true && read_file(asm_path, asm_text) == true) {
+            asm_files.push_back(asm_path);
+        }
 
         //the files it includes
         if (load_includes(file_program, folder_of(file_path)) == false) {
@@ -270,6 +291,14 @@ int main(int argc, char **argv) {
     if (written == false) {
         cerr << "langc: can't write " << out_path << endl;
         return 1;
+    }
+
+    //AI gen library assembly
+    //one line at the bottom of the .s for each assembly file the program needs
+    //run.sh reads these lines and links those files too
+    ofstream links(out_path, ios::app);
+    for (size_t i = 0; i < asm_files.size(); i = i + 1) {
+        links << "# link: " << asm_files[i] << endl;
     }
     return 0;
 }

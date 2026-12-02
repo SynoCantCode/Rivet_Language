@@ -577,7 +577,7 @@ Node* find_in_file(Node* include, string name) {
     return nullptr;
 }
 
-// works out the type of a call like add(1, 2) or enemy.hit(3) or console.print("hi")
+// works out the type of a call like add(1, 2) or enemy.hit(3) or print.print("hi")
 Node* type_of_call(Node* node) {
     // every input gets its own type worked out first which also catches mistakes inside the inputs
     vector<Node*> input_types;
@@ -587,7 +587,7 @@ Node* type_of_call(Node* node) {
 
     Node* called = node->left;
 
-    // console.print("hi") calls a function that lives in an included file
+    // print.print("hi") calls a function that lives in an included file
     if (called->kind == NodeKind::Field && called->left->kind == NodeKind::Name) {
         Node* named = find_name(called->left->text);
         if (named != nullptr && named->kind == NodeKind::Include) {
@@ -1377,7 +1377,7 @@ void check(Node* program, vector<Node*> &errors) {
     // first pass: every function and struct name goes in the list so they can be used from anywhere in the file
     for (size_t i = 0; i < program->children.size(); i = i + 1) {
         Node* line = program->children[i];
-        // an included files name goes in the list too so console.print can find it
+        // an included files name goes in the list too so print.print can find it
         if (line->kind == NodeKind::Function || line->kind == NodeKind::Struct || line->kind == NodeKind::Enum || line->kind == NodeKind::Class || line->kind == NodeKind::Include) {
             Node* problem = declare_name(line->text, line);
             if (problem != nullptr) {

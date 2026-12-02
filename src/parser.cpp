@@ -1008,7 +1008,7 @@ Node* read_store() {
     return store_node;
 }
 
-// reads one include line like include console
+// reads one include line like include print
 Node* read_include() {
     // the include word
     Token include_word = take();
