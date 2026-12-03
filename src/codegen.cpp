@@ -737,7 +737,7 @@ void gen_function(Node* node) {
     int chunk = count_bytes(node) + 12 + out_bytes;
     //round up to a multiple of 16
     while (chunk % 16 != 0) {
-        chunk = chunk + 4;
+        chunk = chunk + 1;
     }
 //blank
     out << endl;

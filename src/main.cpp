@@ -130,16 +130,39 @@ bool load_includes(Node* program, const string &folder) {
             continue;
         }
 
-        //look next to the program first and then in each lib folder
-        string file_path = folder + include->text + ".lang";
-        string source;
-        bool opened = read_file(file_path, source);
-        for (size_t f = 0; f < lib_folders.size() && opened == false; f = f + 1) {
-            file_path = lib_folders[f] + "/" + include->text + ".lang";
-            opened = read_file(file_path, source);
+        //look next to the program and in each lib folder
+        //and keep every place the file is
+        vector<string> places;
+        places.push_back(folder + include->text + ".lang");
+        for (size_t f = 0; f < lib_folders.size(); f = f + 1) {
+            places.push_back(lib_folders[f] + "/" + include->text + ".lang");
         }
-        if (opened == false) {
+        vector<string> found_paths;
+        string file_path;
+        string source;
+        for (size_t p = 0; p < places.size(); p = p + 1) {
+            string text;
+            //the same path twice is the same file so count it once
+            bool seen = false;
+            for (size_t s = 0; s < found_paths.size(); s = s + 1) {
+                if (found_paths[s] == places[p]) {
+                    seen = true;
+                }
+            }
+            if (seen == false && read_file(places[p], text) == true) {
+                found_paths.push_back(places[p]);
+                file_path = places[p];
+                source = text;
+            }
+        }
+        if (found_paths.size() == 0) {
             cerr << "langc: line " << include->line << ": can't find " << include->text << ".lang for include " << include->text << endl;
+            return false;
+        }
+        //in two places we dont guess which one is meant
+        if (found_paths.size() > 1) {
+            cerr << "langc: line " << include->line << ": include " << include->text << " is in two places: ";
+            cerr << found_paths[0] << " and " << found_paths[1] << ". rename one" << endl;
             return false;
         }
 
