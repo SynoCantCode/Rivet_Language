@@ -1,0 +1,237 @@
+{
+    "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+    "name": "Console language",
+    "scopeName": "source.console-lang",
+    "comment": "Each group has its own scope, and each scope gets its own colour in Console/.vscode/settings.json. A block's opening and closing words share a scope, so they share a colour.",
+    "patterns": [
+        {
+            "include": "#comments"
+        },
+        {
+            "include": "#strings"
+        },
+        {
+            "include": "#declarations"
+        },
+        {
+            "include": "#keywords"
+        },
+        {
+            "include": "#types"
+        },
+        {
+            "include": "#constants"
+        },
+        {
+            "include": "#numbers"
+        },
+        {
+            "include": "#calls"
+        },
+        {
+            "include": "#variables"
+        },
+        {
+            "include": "#operators"
+        }
+    ],
+    "repository": {
+        "comments": {
+            "patterns": [
+                {
+                    "name": "comment.line.double-slash.console-lang",
+                    "match": "//.*$"
+                },
+                {
+                    "name": "comment.block.console-lang",
+                    "begin": "/\\*",
+                    "end": "\\*/"
+                }
+            ]
+        },
+        "strings": {
+            "patterns": [
+                {
+                    "name": "string.quoted.double.console-lang",
+                    "begin": "\"",
+                    "end": "\"",
+                    "patterns": [
+                        {
+                            "name": "constant.character.escape.console-lang",
+                            "match": "\\\\."
+                        }
+                    ]
+                },
+                {
+                    "name": "string.quoted.single.console-lang",
+                    "match": "'(\\\\.|[^'\\\\])'",
+                    "captures": {
+                        "0": {
+                            "patterns": [
+                                {
+                                    "name": "constant.character.escape.console-lang",
+                                    "match": "\\\\."
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        "declarations": {
+            "patterns": [
+                {
+                    "comment": "struct Name, class Name",
+                    "match": "\\b(struct|class)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+                    "captures": {
+                        "1": {
+                            "name": "keyword.block.struct.console-lang"
+                        },
+                        "2": {
+                            "name": "entity.name.type.console-lang"
+                        }
+                    }
+                },
+                {
+                    "comment": "import gpu",
+                    "match": "\\b(import)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+                    "captures": {
+                        "1": {
+                            "name": "keyword.import.console-lang"
+                        },
+                        "2": {
+                            "name": "entity.name.namespace.console-lang"
+                        }
+                    }
+                }
+            ]
+        },
+        "keywords": {
+            "patterns": [
+                {
+                    "comment": "fn ... endfn",
+                    "name": "keyword.block.function.console-lang",
+                    "match": "\\b(fn|endfn)\\b"
+                },
+                {
+                    "comment": "struct ... endstruct, class ... endclass, enum, bits ... endbits",
+                    "name": "keyword.block.struct.console-lang",
+                    "match": "\\b(struct|endstruct|class|endclass|enum|endenum|bits|endbits)\\b"
+                },
+                {
+                    "comment": "game features: asset, watch, budget",
+                    "name": "keyword.game.console-lang",
+                    "match": "\\b(asset|sprite|sound|watch|budget)\\b"
+                },
+                {
+                    "comment": "if (...) ... elif (...) ... else ... endif",
+                    "name": "keyword.block.if.console-lang",
+                    "match": "\\b(if|elif|else|endif)\\b"
+                },
+                {
+                    "comment": "loops",
+                    "name": "keyword.block.loop.console-lang",
+                    "match": "\\b(while|for|endwhile|endfor|break|continue)\\b"
+                },
+                {
+                    "comment": "return gets its own colour",
+                    "name": "keyword.return.console-lang",
+                    "match": "\\breturn\\b"
+                },
+                {
+                    "comment": "pausing and cleanup",
+                    "name": "keyword.flow.console-lang",
+                    "match": "\\b(yield|defer)\\b"
+                },
+                {
+                    "comment": "making variables",
+                    "name": "keyword.variable.console-lang",
+                    "match": "\\b(const|unsigned|auto|private)\\b"
+                },
+                {
+                    "comment": "hardware (OS only, not decided yet)",
+                    "name": "keyword.hardware.console-lang",
+                    "match": "\\b(load|store|from|to)\\b"
+                },
+                {
+                    "comment": "not / and / or / as",
+                    "name": "keyword.logic.console-lang",
+                    "match": "\\b(not|and|or|as)\\b"
+                }
+            ]
+        },
+        "types": {
+            "patterns": [
+                {
+                    "comment": "built-in types",
+                    "name": "support.type.builtin.console-lang",
+                    "match": "\\b(void|char|short|int|long|float|double|bool|fixed|str|vec2|vec3|vec4|mat4)\\b"
+                },
+                {
+                    "comment": "your own types: a name starting with a capital letter (Player, Coin)",
+                    "name": "entity.name.type.console-lang",
+                    "match": "\\b[A-Z][a-z0-9_][A-Za-z0-9_]*\\b"
+                }
+            ]
+        },
+        "constants": {
+            "patterns": [
+                {
+                    "name": "constant.language.console-lang",
+                    "match": "\\b(true|false|this|undefined)\\b"
+                },
+                {
+                    "comment": "ALL_CAPS names: constants (MAX_HP, SPEED)",
+                    "name": "constant.other.console-lang",
+                    "match": "\\b[A-Z][A-Z0-9_]*\\b"
+                }
+            ]
+        },
+        "numbers": {
+            "patterns": [
+                {
+                    "name": "constant.numeric.console-lang",
+                    "match": "\\b0x[0-9A-Fa-f_]+\\b"
+                },
+                {
+                    "name": "constant.numeric.console-lang",
+                    "match": "\\b0b[01_]+\\b"
+                },
+                {
+                    "name": "constant.numeric.console-lang",
+                    "match": "\\b[0-9][0-9_]*(\\.[0-9]+)?\\b"
+                }
+            ]
+        },
+        "calls": {
+            "patterns": [
+                {
+                    "comment": "a name right before ( is a function call: draw( ... )",
+                    "match": "\\b([a-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+                    "captures": {
+                        "1": {
+                            "name": "entity.name.function.console-lang"
+                        }
+                    }
+                }
+            ]
+        },
+        "variables": {
+            "patterns": [
+                {
+                    "comment": "every other lowercase name is a variable (or a field: hero.hp)",
+                    "name": "variable.other.console-lang",
+                    "match": "\\b[a-z_][A-Za-z0-9_]*\\b"
+                }
+            ]
+        },
+        "operators": {
+            "patterns": [
+                {
+                    "name": "keyword.operator.console-lang",
+                    "match": "\\+\\+|--|\\.\\.|\\^|&|==|!=|<=|>=|\\+=|-=|\\*=|/=|[-+*/%<>=]"
+                }
+            ]
+        }
+    }
+}

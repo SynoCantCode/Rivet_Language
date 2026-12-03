@@ -1,0 +1,5 @@
+// the screen
+// the code for these is assembly in libraries/asm/print.s
+
+extern fn void print(str text)
+extern fn void putc(char c)

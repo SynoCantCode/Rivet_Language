@@ -1,0 +1,14 @@
+// memory: filling and copying bytes
+// the code for these is assembly in libraries/asm/mem.s
+
+// set count bytes starting at start to value
+extern fn void fill(char^ start, int count, char value)
+
+// copy count bytes from source to dest
+extern fn void copy(char^ dest, int count, char^ source)
+
+// copy count bytes from source to dest, safe when the two overlap
+extern fn void move(char^ dest, int count, char^ source)
+
+// true if the count bytes at first and second are all the same
+extern fn bool equal(char^ first, int count, char^ second)

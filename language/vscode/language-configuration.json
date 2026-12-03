@@ -1,0 +1,78 @@
+{
+    "comments": {
+        "lineComment": "//",
+        "blockComment": [
+            "/*",
+            "*/"
+        ]
+    },
+    "brackets": [
+        [
+            "(",
+            ")"
+        ],
+        [
+            "[",
+            "]"
+        ]
+    ],
+    "autoClosingPairs": [
+        {
+            "open": "(",
+            "close": ")"
+        },
+        {
+            "open": "[",
+            "close": "]"
+        },
+        {
+            "open": "\"",
+            "close": "\"",
+            "notIn": [
+                "string",
+                "comment"
+            ]
+        },
+        {
+            "open": "'",
+            "close": "'",
+            "notIn": [
+                "string",
+                "comment"
+            ]
+        },
+        {
+            "open": "/*",
+            "close": " */"
+        }
+    ],
+    "surroundingPairs": [
+        [
+            "(",
+            ")"
+        ],
+        [
+            "[",
+            "]"
+        ],
+        [
+            "\"",
+            "\""
+        ],
+        [
+            "'",
+            "'"
+        ]
+    ],
+    "indentationRules": {
+        "increaseIndentPattern": "^\\s*(fn\\b.*|(if|elif|while|for)\\s*\\(.*\\)|else|struct\\s+\\w+|class\\s+\\w+.*|enum\\s+\\w+|bits\\s+.*)\\s*(//.*)?$",
+        "decreaseIndentPattern": "^\\s*(endfn|endstruct|endclass|endenum|endbits|endif|endwhile|endfor|elif\\b|else)\\b"
+    },
+    "folding": {
+        "markers": {
+            "start": "^\\s*(fn|struct|enum|bits)\\b|^\\s*(if|while|for)\\s*\\(",
+            "end": "^\\s*(endfn|endstruct|endclass|endenum|endbits|endif|endwhile|endfor)\\b"
+        }
+    },
+    "wordPattern": "[A-Za-z_][A-Za-z0-9_]*|-?\\d+(\\.\\d+)?"
+}

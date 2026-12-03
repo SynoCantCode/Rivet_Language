@@ -1,0 +1,38 @@
+// math: small number helpers for games
+// the code for these is assembly in libraries/asm/math.s
+
+// x without its minus sign
+extern fn int abs(int x)
+
+// the smaller of a and b
+extern fn int min(int a, int b)
+
+// the bigger of a and b
+extern fn int max(int a, int b)
+
+// x kept between low and high
+extern fn int clamp(int x, int low, int high)
+
+// -1 if x is below 0, 0 if it is 0, 1 if it is above 0
+extern fn int sign(int x)
+
+// a new random number every call
+extern fn int random()
+
+// a random number from low to high, both included
+extern fn int random_between(int low, int high)
+
+// the square root of x rounded down
+extern fn int sqrt(int x)
+
+// base multiplied by itself n times
+extern fn int pow(int base, int n)
+
+// angles: 256 steps is one full turn (64 = a quarter turn)
+// answers are scaled by 256: 256 means 1.0 and -256 means -1.0
+
+// sin of angle
+extern fn int sin(int angle)
+
+// cos of angle
+extern fn int cos(int angle)
