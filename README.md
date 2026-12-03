@@ -33,7 +33,7 @@ The code generator covers the whole language as it's designed today. `language/c
 | `language/libraries` | the libraries a program can `include` (`print`, `mem`, `math`): a `.riv` file of `extern` lines and the hand-written RISC-V assembly in `asm/` |
 | `language/runtime` | the start-up code and linker script that every program is built with |
 | `language/vscode` | a VS Code extension: colours for `.riv` files and hover help for RISC-V instructions in `.s` files |
-| `games` | where games written in the language will go |
+| `programs` | the console's software written in Rivet; `programs/games` is where its games will go |
 
 ## Building and running
 
