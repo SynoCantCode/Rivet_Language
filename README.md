@@ -5,8 +5,9 @@ compiler is written in C++ and turns programs into RISC-V assembly.
 
 The language puts types first like C++, doesn't use semicolons, and closes every block with its own end word.
 
-## Library manual
+## Documentation
 
+- [Compiler Information](docs/compiler-information.pdf) (PDF): how the compiler works, stage by stage (lexer, parser, checker, code generator), with real output, and how the assembly runs
 - [Library Manual](docs/library-manual.pdf) (PDF): every library function (`print`, `mem`, `math`), what it does, how it works, and its RISC-V assembly
 
 ## Progress reports
