@@ -1,0 +1,19 @@
+# rivet head from the front, one colour with a rim
+g = #AEB9C5
+#
+................
+.....gggggg.....
+...ggg....ggg...
+..gg..gggg..gg..
+..g..gggggg..g..
+.gg.gggggggg.gg.
+.g.gggggggggg.g.
+.g.gggggggggg.g.
+.g.gggggggggg.g.
+.g.gggggggggg.g.
+.gg.gggggggg.gg.
+..g..gggggg..g..
+..gg..gggg..gg..
+...ggg....ggg...
+.....gggggg.....
+................

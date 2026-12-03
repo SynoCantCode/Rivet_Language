@@ -1,7 +1,7 @@
 {
     "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
-    "name": "Console language",
-    "scopeName": "source.console-lang",
+    "name": "Rivet",
+    "scopeName": "source.rivet",
     "comment": "Each group has its own scope, and each scope gets its own colour in Console/.vscode/settings.json. A block's opening and closing words share a scope, so they share a colour.",
     "patterns": [
         {
@@ -39,11 +39,11 @@
         "comments": {
             "patterns": [
                 {
-                    "name": "comment.line.double-slash.console-lang",
+                    "name": "comment.line.double-slash.rivet",
                     "match": "//.*$"
                 },
                 {
-                    "name": "comment.block.console-lang",
+                    "name": "comment.block.rivet",
                     "begin": "/\\*",
                     "end": "\\*/"
                 }
@@ -52,24 +52,24 @@
         "strings": {
             "patterns": [
                 {
-                    "name": "string.quoted.double.console-lang",
+                    "name": "string.quoted.double.rivet",
                     "begin": "\"",
                     "end": "\"",
                     "patterns": [
                         {
-                            "name": "constant.character.escape.console-lang",
+                            "name": "constant.character.escape.rivet",
                             "match": "\\\\."
                         }
                     ]
                 },
                 {
-                    "name": "string.quoted.single.console-lang",
+                    "name": "string.quoted.single.rivet",
                     "match": "'(\\\\.|[^'\\\\])'",
                     "captures": {
                         "0": {
                             "patterns": [
                                 {
-                                    "name": "constant.character.escape.console-lang",
+                                    "name": "constant.character.escape.rivet",
                                     "match": "\\\\."
                                 }
                             ]
@@ -85,10 +85,10 @@
                     "match": "\\b(struct|class)\\s+([A-Za-z_][A-Za-z0-9_]*)",
                     "captures": {
                         "1": {
-                            "name": "keyword.block.struct.console-lang"
+                            "name": "keyword.block.struct.rivet"
                         },
                         "2": {
-                            "name": "entity.name.type.console-lang"
+                            "name": "entity.name.type.rivet"
                         }
                     }
                 },
@@ -97,10 +97,10 @@
                     "match": "\\b(import)\\s+([A-Za-z_][A-Za-z0-9_]*)",
                     "captures": {
                         "1": {
-                            "name": "keyword.import.console-lang"
+                            "name": "keyword.import.rivet"
                         },
                         "2": {
-                            "name": "entity.name.namespace.console-lang"
+                            "name": "entity.name.namespace.rivet"
                         }
                     }
                 }
@@ -110,52 +110,52 @@
             "patterns": [
                 {
                     "comment": "fn ... endfn",
-                    "name": "keyword.block.function.console-lang",
+                    "name": "keyword.block.function.rivet",
                     "match": "\\b(fn|endfn)\\b"
                 },
                 {
                     "comment": "struct ... endstruct, class ... endclass, enum, bits ... endbits",
-                    "name": "keyword.block.struct.console-lang",
+                    "name": "keyword.block.struct.rivet",
                     "match": "\\b(struct|endstruct|class|endclass|enum|endenum|bits|endbits)\\b"
                 },
                 {
                     "comment": "game features: asset, watch, budget",
-                    "name": "keyword.game.console-lang",
+                    "name": "keyword.game.rivet",
                     "match": "\\b(asset|sprite|sound|watch|budget)\\b"
                 },
                 {
                     "comment": "if (...) ... elif (...) ... else ... endif",
-                    "name": "keyword.block.if.console-lang",
+                    "name": "keyword.block.if.rivet",
                     "match": "\\b(if|elif|else|endif)\\b"
                 },
                 {
                     "comment": "loops",
-                    "name": "keyword.block.loop.console-lang",
+                    "name": "keyword.block.loop.rivet",
                     "match": "\\b(while|for|endwhile|endfor|break|continue)\\b"
                 },
                 {
                     "comment": "return gets its own colour",
-                    "name": "keyword.return.console-lang",
+                    "name": "keyword.return.rivet",
                     "match": "\\breturn\\b"
                 },
                 {
                     "comment": "pausing and cleanup",
-                    "name": "keyword.flow.console-lang",
+                    "name": "keyword.flow.rivet",
                     "match": "\\b(yield|defer)\\b"
                 },
                 {
                     "comment": "making variables",
-                    "name": "keyword.variable.console-lang",
+                    "name": "keyword.variable.rivet",
                     "match": "\\b(const|unsigned|auto|private)\\b"
                 },
                 {
                     "comment": "hardware (OS only, not decided yet)",
-                    "name": "keyword.hardware.console-lang",
+                    "name": "keyword.hardware.rivet",
                     "match": "\\b(load|store|from|to)\\b"
                 },
                 {
                     "comment": "not / and / or / as",
-                    "name": "keyword.logic.console-lang",
+                    "name": "keyword.logic.rivet",
                     "match": "\\b(not|and|or|as)\\b"
                 }
             ]
@@ -164,12 +164,12 @@
             "patterns": [
                 {
                     "comment": "built-in types",
-                    "name": "support.type.builtin.console-lang",
+                    "name": "support.type.builtin.rivet",
                     "match": "\\b(void|char|short|int|long|float|double|bool|fixed|str|vec2|vec3|vec4|mat4)\\b"
                 },
                 {
                     "comment": "your own types: a name starting with a capital letter (Player, Coin)",
-                    "name": "entity.name.type.console-lang",
+                    "name": "entity.name.type.rivet",
                     "match": "\\b[A-Z][a-z0-9_][A-Za-z0-9_]*\\b"
                 }
             ]
@@ -177,12 +177,12 @@
         "constants": {
             "patterns": [
                 {
-                    "name": "constant.language.console-lang",
+                    "name": "constant.language.rivet",
                     "match": "\\b(true|false|this|undefined)\\b"
                 },
                 {
                     "comment": "ALL_CAPS names: constants (MAX_HP, SPEED)",
-                    "name": "constant.other.console-lang",
+                    "name": "constant.other.rivet",
                     "match": "\\b[A-Z][A-Z0-9_]*\\b"
                 }
             ]
@@ -190,15 +190,15 @@
         "numbers": {
             "patterns": [
                 {
-                    "name": "constant.numeric.console-lang",
+                    "name": "constant.numeric.rivet",
                     "match": "\\b0x[0-9A-Fa-f_]+\\b"
                 },
                 {
-                    "name": "constant.numeric.console-lang",
+                    "name": "constant.numeric.rivet",
                     "match": "\\b0b[01_]+\\b"
                 },
                 {
-                    "name": "constant.numeric.console-lang",
+                    "name": "constant.numeric.rivet",
                     "match": "\\b[0-9][0-9_]*(\\.[0-9]+)?\\b"
                 }
             ]
@@ -210,7 +210,7 @@
                     "match": "\\b([a-z_][A-Za-z0-9_]*)\\s*(?=\\()",
                     "captures": {
                         "1": {
-                            "name": "entity.name.function.console-lang"
+                            "name": "entity.name.function.rivet"
                         }
                     }
                 }
@@ -220,7 +220,7 @@
             "patterns": [
                 {
                     "comment": "every other lowercase name is a variable (or a field: hero.hp)",
-                    "name": "variable.other.console-lang",
+                    "name": "variable.other.rivet",
                     "match": "\\b[a-z_][A-Za-z0-9_]*\\b"
                 }
             ]
@@ -228,7 +228,7 @@
         "operators": {
             "patterns": [
                 {
-                    "name": "keyword.operator.console-lang",
+                    "name": "keyword.operator.rivet",
                     "match": "\\+\\+|--|\\.\\.|\\^|&|==|!=|<=|>=|\\+=|-=|\\*=|/=|[-+*/%<>=]"
                 }
             ]

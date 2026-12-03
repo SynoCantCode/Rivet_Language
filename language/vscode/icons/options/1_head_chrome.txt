@@ -1,0 +1,23 @@
+# rivet head from the front, chrome dome
+w = #F4F7FA
+l = #C9D1DA
+s = #9AA5B1
+m = #6E7A87
+d = #4A5460
+#
+................
+.....llllss.....
+...lwwlllsssm...
+..lwwwwlllssmd..
+..wwwwlllsssmm..
+.lwwwwlllsssmmd.
+.llwllllsssmmdd.
+.lllllllsssmmdd.
+.lllllssssmmmdd.
+.sslsssssmmmddd.
+.sssssssmmmdddd.
+..ssssmmmmdddd..
+..mmmmmmmddddd..
+...dmmddddddd...
+.....dddddd.....
+................

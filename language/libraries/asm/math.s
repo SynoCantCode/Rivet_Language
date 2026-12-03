@@ -1,4 +1,4 @@
-# math.s: the code for the extern functions in libraries/math.lang.
+# math.s: the code for the extern functions in libraries/math.riv.
 
     .text
 

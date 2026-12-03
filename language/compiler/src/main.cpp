@@ -1,4 +1,4 @@
-// langc is the compiler for the console's language
+// rivetc is the compiler for the console's language
 
 #include <fstream>
 #include <iostream>
@@ -91,15 +91,15 @@ struct LoadedFile {
 vector<LoadedFile> loaded_files;
 
 // AI gen library assembly
-// the assembly files of the included files like libraries/asm/console.s for console.lang
+// the assembly files of the included files like libraries/asm/console.s for console.riv
 // run.sh assembles and links these
 vector<string> asm_files;
 
-// the folders langc looks in for files like console when theyre not next to the program
+// the folders rivetc looks in for files like console when theyre not next to the program
 // in the order they were given with --lib
 vector<string> lib_folders;
 
-// the folder part of a path like programs/ from programs/game.lang
+// the folder part of a path like programs/ from programs/game.riv
 string folder_of(const string &path) {
     size_t slash = path.find_last_of("/\\");
     if (slash == string::npos) {
@@ -133,9 +133,9 @@ bool load_includes(Node* program, const string &folder) {
         //look next to the program and in each lib folder
         //and keep every place the file is
         vector<string> places;
-        places.push_back(folder + include->text + ".lang");
+        places.push_back(folder + include->text + ".riv");
         for (size_t f = 0; f < lib_folders.size(); f = f + 1) {
-            places.push_back(lib_folders[f] + "/" + include->text + ".lang");
+            places.push_back(lib_folders[f] + "/" + include->text + ".riv");
         }
         vector<string> found_paths;
         string file_path;
@@ -156,12 +156,12 @@ bool load_includes(Node* program, const string &folder) {
             }
         }
         if (found_paths.size() == 0) {
-            cerr << "langc: line " << include->line << ": can't find " << include->text << ".lang for include " << include->text << endl;
+            cerr << "rivetc: line " << include->line << ": can't find " << include->text << ".riv for include " << include->text << endl;
             return false;
         }
         //in two places we dont guess which one is meant
         if (found_paths.size() > 1) {
-            cerr << "langc: line " << include->line << ": include " << include->text << " is in two places: ";
+            cerr << "rivetc: line " << include->line << ": include " << include->text << " is in two places: ";
             cerr << found_paths[0] << " and " << found_paths[1] << ". rename one" << endl;
             return false;
         }
@@ -188,7 +188,7 @@ bool load_includes(Node* program, const string &folder) {
 
         //AI gen library assembly
         //a file with extern functions has their code in an asm folder next to it in a file with the same name
-        //like print.lang and asm/print.s
+        //like print.riv and asm/print.s
         bool has_extern = false;
         for (size_t c = 0; c < file_program->children.size(); c = c + 1) {
             Node* child = file_program->children[c];
@@ -221,16 +221,16 @@ bool load_includes(Node* program, const string &folder) {
 // the compiler
 
 int main(int argc, char **argv) {
-    //langc [options] FILE.lang, the file is always the last word, the options go in between
+    //rivetc [options] FILE.riv, the file is always the last word, the options go in between
     if (argc < 2) {
-        cerr << "usage: langc [--tokens] [--ast] [--lib FOLDER] FILE.lang" << endl;
+        cerr << "usage: rivetc [--tokens] [--ast] [--lib FOLDER] FILE.riv" << endl;
         return 1;
     }
 
     //the last word is the file
     string path = argv[argc - 1];
     if (path.substr(0, 2) == "--") {
-        cerr << "usage: langc [--tokens] [--ast] [--lib FOLDER] FILE.lang" << endl;
+        cerr << "usage: rivetc [--tokens] [--ast] [--lib FOLDER] FILE.riv" << endl;
         return 1;
     }
 
@@ -250,7 +250,7 @@ int main(int argc, char **argv) {
             lib_folders.push_back(argv[i + 1]);
             i++;
         } else {
-            cerr << "langc: unknown option " << option << endl;
+            cerr << "rivetc: unknown option " << option << endl;
             return 1;
         }
     }
@@ -259,7 +259,7 @@ int main(int argc, char **argv) {
     //fills source with the file's text
     bool opened = read_file(path, source);
     if (opened == false) {
-        cerr << "langc: can't open " << path << endl;
+        cerr << "rivetc: can't open " << path << endl;
         return 1;
     }
 
@@ -303,16 +303,16 @@ int main(int argc, char **argv) {
     }
 
     //step 7, write the assembly file
-    //it gets the same name as the source with .s where .lang was
+    //it gets the same name as the source with .s where .riv was
     string out_path = path;
-    if (out_path.size() > 5 && out_path.substr(out_path.size() - 5) == ".lang") {
-        //cut the .lang off
-        out_path = out_path.substr(0, out_path.size() - 5);
+    if (out_path.size() > 4 && out_path.substr(out_path.size() - 4) == ".riv") {
+        //cut the .riv off
+        out_path = out_path.substr(0, out_path.size() - 4);
     }
     out_path = out_path + ".s";
     bool written = generate(program, out_path);
     if (written == false) {
-        cerr << "langc: can't write " << out_path << endl;
+        cerr << "rivetc: can't write " << out_path << endl;
         return 1;
     }
 

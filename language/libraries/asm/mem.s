@@ -1,4 +1,4 @@
-# mem.s: the code for the extern functions in libraries/mem.lang.
+# mem.s: the code for the extern functions in libraries/mem.riv.
 
     .text
 

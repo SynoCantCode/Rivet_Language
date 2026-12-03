@@ -1,4 +1,4 @@
-# print.s: the code for the extern functions in libraries/print.lang.
+# print.s: the code for the extern functions in libraries/print.riv.
 # It is linked only into programs that say include print.
 # These only use a0, a1 and t0-t1, and never touch ra.
 

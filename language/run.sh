@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
 # Compile, assemble, link and run a program in QEMU. Run it from the language folder.
-#   Usage: ./run.sh programs/game.lang       compile it with langc first, then run it
+#   Usage: ./run.sh programs/game.riv       compile it with rivetc first, then run it
 #          ./run.sh programs/game.s          run an assembly file
 #          add -d at the end to also print the disassembly
 set -e
 
 TC="${TC:-/c/drive/ucrt64/bin}"    # the RISC-V tools folder (full path on purpose: not on PATH); set TC to use another
 DIR="$(cd "$(dirname "$0")" && pwd)"
-LANGC="$DIR/compiler/build/langc.exe"
+RIVETC="$DIR/compiler/build/rivetc.exe"
 RT="$DIR/runtime"       # start.s, long_math.s and link.ld live here: part of every program
-LIBS="$DIR/libraries"   # the files a program asks for with include, like console.lang (their assembly is in libraries/asm)
+LIBS="$DIR/libraries"   # the files a program asks for with include, like console.riv (their assembly is in libraries/asm)
 if [ -z "$1" ]; then
-    echo "Usage: run.sh file.lang|file.s [-d]"
+    echo "Usage: run.sh file.riv|file.s [-d]"
     exit 1
 fi
 SRC="${1//\\//}"          # accept Windows paths: programs\game.s -> programs/game.s
 OUT="$DIR/build"
 mkdir -p "$OUT"
 
-# step 0 (only for a .lang file): our compiler turns game.lang into game.s
-if [ "${SRC%.lang}" != "$SRC" ]; then
-    "$LANGC" --lib "$RT" --lib "$LIBS" "$SRC"
-    SRC="${SRC%.lang}.s"
+# step 0 (only for a .riv file): our compiler turns game.riv into game.s
+if [ "${SRC%.riv}" != "$SRC" ]; then
+    "$RIVETC" --lib "$RT" --lib "$LIBS" "$SRC"
+    SRC="${SRC%.riv}.s"
 fi
 NAME="$(basename "${SRC%.s}")"
 

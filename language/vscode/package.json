@@ -1,8 +1,8 @@
 {
-    "name": "console-lang",
-    "displayName": "Console language",
-    "description": "Colours, comments and indenting for the console's own language (.lang files), and hover help for RISC-V .s files",
-    "version": "0.1.0",
+    "name": "rivet",
+    "displayName": "Rivet",
+    "description": "Colours, comments and indenting for Rivet, the console's own language (.riv files), and hover help for RISC-V .s files",
+    "version": "0.2.0",
     "publisher": "local",
     "engines": { "vscode": "^1.80.0" },
     "categories": ["Programming Languages"],
@@ -11,17 +11,18 @@
     "contributes": {
         "languages": [
             {
-                "id": "console-lang",
-                "aliases": ["Console language", "console-lang"],
-                "extensions": [".lang"],
-                "configuration": "./language-configuration.json"
+                "id": "rivet",
+                "aliases": ["Rivet", "rivet"],
+                "extensions": [".riv"],
+                "configuration": "./language-configuration.json",
+                "icon": { "light": "./icons/rivet.svg", "dark": "./icons/rivet.svg" }
             }
         ],
         "grammars": [
             {
-                "language": "console-lang",
-                "scopeName": "source.console-lang",
-                "path": "./syntaxes/console-lang.tmLanguage.json"
+                "language": "rivet",
+                "scopeName": "source.rivet",
+                "path": "./syntaxes/rivet.tmLanguage.json"
             }
         ]
     }

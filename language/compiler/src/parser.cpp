@@ -1013,7 +1013,7 @@ Node* read_include() {
     // the include word
     Token include_word = take();
 
-    // the name of the file without .lang
+    // the name of the file without .riv
     Token name = current_token();
     if (name.kind != TokenKind::Name) {
         return make_node(NodeKind::Error, "expected a file name after include", name.line);

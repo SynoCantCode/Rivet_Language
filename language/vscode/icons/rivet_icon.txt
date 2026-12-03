@@ -1,0 +1,28 @@
+# the .riv file icon in VS Code, 16 x 16 pixels (only for VS Code, not a logo)
+# each character below is one pixel, 16 per row, 16 rows
+# . = see-through, the other characters are colours from the list
+# after a change run: python make_icon.py
+#
+# colours
+w = #F4F7FA
+l = #C9D1DA
+s = #9AA5B1
+m = #6E7A87
+d = #4A5460
+#
+................
+.....llllss.....
+...lwwlllsssm...
+..lwwwwlllssmd..
+..wwwwlllsssmm..
+.lwwwwlllsssmmd.
+.llwllllsssmmdd.
+.lllllllsssmmdd.
+.lllllssssmmmdd.
+.sslsssssmmmddd.
+.sssssssmmmdddd.
+..ssssmmmmdddd..
+..mmmmmmmddddd..
+...dmmddddddd...
+.....dddddd.....
+................
