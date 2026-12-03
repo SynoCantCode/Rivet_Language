@@ -1,35 +1,38 @@
-# make_icon.py: turns rivet_icon.txt (16 x 16 characters) into rivet.svg for VS Code
+# make_icon.py: turns rivet_icon.txt (a square of characters) into rivet.svg for VS Code
 # and rivet_preview.png, a big copy so you can see the pixels
+# the square can be any size: VS Code scales the icon to fit, so an odd size like 15 keeps a
+# shape with a centre pixel exactly in the middle
 # run it from this folder: python make_icon.py
 
 import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SIZE = 16
 
 
 def read_icon(path):
-    # gives back the colour list and the 16 rows of pixels
+    # gives back the colour list and the rows of pixels
     colours = {}
     rows = []
     for line in open(path, encoding="utf-8"):
         line = line.rstrip("\r\n")
-        # a colour line like  # = #000000  or  @ = #FFFFFF
+        # a colour line like  g = #AEB9C5
         m = re.match(r"^(\S) = (#[0-9A-Fa-f]{6})$", line)
         if m:
             colours[m.group(1)] = m.group(2)
             continue
-        # a pixel row is exactly 16 characters and not a comment
-        if len(line) == SIZE and not line.startswith("# "):
+        # a pixel row has no spaces and is not a comment
+        if line != "" and not line.startswith("#") and " " not in line:
             rows.append(line)
     return colours, rows
 
 
 def check(colours, rows):
-    # stops with a clear message if the grid is wrong
-    if len(rows) != SIZE:
-        raise SystemExit("need 16 pixel rows of 16 characters, found %d" % len(rows))
+    # stops with a clear message if the grid is not a square
+    size = len(rows)
+    for y, row in enumerate(rows):
+        if len(row) != size:
+            raise SystemExit("row %d has %d characters but there are %d rows, it must be a square" % (y + 1, len(row), size))
     for y, row in enumerate(rows):
         for x, c in enumerate(row):
             if c != "." and c not in colours:
@@ -37,8 +40,9 @@ def check(colours, rows):
 
 
 def write_svg(colours, rows, path):
-    # one 1 x 1 square per pixel, so it stays sharp at 16 x 16
-    out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges">']
+    # one 1 x 1 square per pixel, and the picture is exactly the square's size
+    size = len(rows)
+    out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="16" height="16" shape-rendering="crispEdges">' % (size, size)]
     for y, row in enumerate(rows):
         for x, c in enumerate(row):
             if c != ".":
@@ -56,7 +60,8 @@ def write_preview(colours, rows, path):
         print("no Pillow, skipping the preview (pip install pillow)")
         return
     scale = 20
-    img = Image.new("RGB", (SIZE * scale, SIZE * scale))
+    size = len(rows)
+    img = Image.new("RGB", (size * scale, size * scale))
     for y, row in enumerate(rows):
         for x, c in enumerate(row):
             if c == ".":
