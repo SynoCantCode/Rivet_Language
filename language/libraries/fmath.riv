@@ -1,0 +1,36 @@
+// fmath: math helpers for floats (decimals)
+// the code for these is assembly in libraries/asm/fmath.s
+
+// random uses math.random underneath
+include math
+
+// x without its minus sign
+extern fn float abs(float x)
+
+// the smaller of a and b
+extern fn float min(float a, float b)
+
+// the bigger of a and b
+extern fn float max(float a, float b)
+
+// the square root of x (x must be 0.0 or more)
+extern fn float sqrt(float x)
+
+// x kept between low and high
+extern fn float clamp(float x, float low, float high)
+
+// -1.0 if x is below 0.0, 0.0 if it is 0.0, 1.0 if it is above 0.0
+extern fn float sign(float x)
+
+// base multiplied by itself n times
+extern fn float pow(float base, int n)
+
+// a random float from 0.0 up to (not including) 1.0
+extern fn float random()
+
+// sine of an angle in radians (a full turn is 6.2831853, about 2 pi)
+// answers go from -1.0 to 1.0
+extern fn float sin(float angle)
+
+// cosine of an angle in radians
+extern fn float cos(float angle)
