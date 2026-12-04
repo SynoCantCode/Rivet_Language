@@ -3,3 +3,12 @@
 
 extern fn void print(str text)
 extern fn void putc(char c)
+
+// print a whole number as its digits like 512 or -512
+extern fn void num(int x)
+
+// print a number in hex always as 8 digits like 0x0000001F
+extern fn void hex(int x)
+
+// print a float with places digits after the dot, rounded, like 3.14
+extern fn void fnum(float x, int places)
