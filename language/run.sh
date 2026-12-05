@@ -7,7 +7,9 @@
 #          -ast      print the tree (the parser's output), then stop
 #          -s        print the assembly rivetc wrote, then stop
 #          -d        print the disassembly of the finished program, then run it
+#          -norun    build the finished program (build/NAME.elf) but don't run it
 #   Example: ./run.sh tests/hello.riv -ast -s
+#            ./run.sh tests/hello.riv -d -norun
 set -e
 
 TC="${TC:-/c/drive/ucrt64/bin}"    # the RISC-V tools folder (full path on purpose: not on PATH); set TC to use another
@@ -16,7 +18,7 @@ RIVETC="$DIR/compiler/build/rivetc.exe"
 RT="$DIR/runtime"       # start.s, long_math.s and link.ld live here: part of every program
 LIBS="$DIR/libraries"   # the files a program asks for with include, like console.riv (their assembly is in libraries/asm)
 if [ -z "$1" ]; then
-    echo "Usage: run.sh file.riv|file.s [-tokens] [-ast] [-s] [-d]"
+    echo "Usage: run.sh file.riv|file.s [-tokens] [-ast] [-s] [-d] [-norun]"
     exit 1
 fi
 SRC="${1//\\//}"          # accept Windows paths: programs\game.s -> programs/game.s
@@ -27,6 +29,7 @@ mkdir -p "$OUT"
 RIVET_OPTIONS=""          # passed on to rivetc
 SHOW_ASM=no
 SHOW_DISASM=no
+RUN_IT=yes
 STOP_AFTER_COMPILE=no     # -tokens, -ast and -s only print, they don't run the program
 for FLAG in "${@:2}"; do
     case "$FLAG" in
@@ -34,7 +37,8 @@ for FLAG in "${@:2}"; do
         -ast)    RIVET_OPTIONS="$RIVET_OPTIONS --ast";    STOP_AFTER_COMPILE=yes ;;
         -s)      SHOW_ASM=yes;                            STOP_AFTER_COMPILE=yes ;;
         -d)      SHOW_DISASM=yes ;;
-        *)       echo "run.sh: unknown flag $FLAG (use -tokens, -ast, -s or -d)"; exit 1 ;;
+        -norun)  RUN_IT=no ;;
+        *)       echo "run.sh: unknown flag $FLAG (use -tokens, -ast, -s, -d or -norun)"; exit 1 ;;
     esac
 done
 
@@ -81,6 +85,14 @@ END_OF_LINKS
 
 if [ "$SHOW_DISASM" = yes ]; then
     "$TC/riscv64-unknown-elf-objdump" -d "$OUT/$NAME.elf"
+fi
+
+# -norun: stop here, the finished program is in build/
+if [ "$RUN_IT" = no ]; then
+    echo "[built $OUT/$NAME.elf, not run]"
+    exit 0
+fi
+if [ "$SHOW_DISASM" = yes ]; then
     echo "----- running -----"
 fi
 
