@@ -383,6 +383,13 @@ vector<Token> lex(const string &source) {
         }
     }
 
+    //the last line might have no new line after it
+    //add one so every line ends the same way
+    if (tokens.size() > 0 && tokens.back().kind != TokenKind::Newline) {
+        Token newline = { TokenKind::Newline, "", line };
+        tokens.push_back(newline);
+    }
+
     Token end = { TokenKind::End, "", line };
     tokens.push_back(end);
     return tokens;

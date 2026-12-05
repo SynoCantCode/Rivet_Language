@@ -61,12 +61,12 @@ AS="$TC/riscv64-unknown-elf-as -march=rv32imfd -mabi=ilp32"   # f and d: the flo
 
 # step 1: assemble each file alone, one .o each
 $AS -o "$OUT/$NAME.o" "$SRC"                  # the program
-OBJECTS="$OUT/$NAME.o"
+OBJECTS=("$OUT/$NAME.o")    # a list, so a folder name with a space stays one path
 # every .s file in runtime, and in runtime/qemu (the parts only QEMU needs, like exit)
 for FILE in "$RT"/*.s "$RT"/qemu/*.s; do
     PART="$OUT/rt_$(basename "${FILE%.s}").o"
     $AS -o "$PART" "$FILE"
-    OBJECTS="$OBJECTS $PART"
+    OBJECTS+=("$PART")
 done
 # the assembly of each library the program included: the compiler lists them at the bottom of the .s as "# link: FILE"
 LINKS="$(sed -n 's/^# link: //p' "$SRC" | tr -d '\r')"
@@ -74,14 +74,14 @@ while IFS= read -r FILE; do
     if [ -z "$FILE" ]; then continue; fi
     PART="$OUT/lib_$(basename "${FILE%.s}").o"
     $AS -o "$PART" "$FILE"
-    OBJECTS="$OBJECTS $PART"
+    OBJECTS+=("$PART")
 done <<END_OF_LINKS
 $LINKS
 END_OF_LINKS
 
 # step 2: link all the .o files into one finished program (link.ld says where things go)
 "$TC/riscv64-unknown-elf-ld" -m elf32lriscv --no-warn-rwx-segments -T "$RT/link.ld" \
-    -o "$OUT/$NAME.elf" $OBJECTS
+    -o "$OUT/$NAME.elf" "${OBJECTS[@]}"
 
 if [ "$SHOW_DISASM" = yes ]; then
     "$TC/riscv64-unknown-elf-objdump" -d "$OUT/$NAME.elf"
