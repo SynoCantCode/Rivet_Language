@@ -8,7 +8,7 @@ The language puts types first like C++, doesn't use semicolons, and closes every
 ## Documentation
 
 - [Compiler Information](docs/compiler-information.pdf) (PDF): how the compiler works, stage by stage (lexer, parser, checker, code generator), with real output, and how the assembly runs
-- [Library Manual](docs/library-manual.pdf) (PDF): every library function (`print`, `mem`, `math`), what it does, how it works, and its RISC-V assembly
+- [Library Manual](docs/library-manual.pdf) (PDF): how to run a program and every flag of `run.sh`, then every library function (`print`, `mem`, `math`, `fmath`, `string`, `cpu`, `trap`, `os`): what it does, how it works, and its RISC-V assembly
 
 ## Progress reports
 
@@ -30,10 +30,10 @@ The code generator covers the whole language as it's designed today. `language/c
 | Folder | What's in it |
 |---|---|
 | `language/compiler` | the compiler: `src/` (C++) and its `Makefile` |
-| `language/libraries` | the libraries a program can `include` (`print`, `mem`, `math`): a `.riv` file of `extern` lines and the hand-written RISC-V assembly in `asm/` |
+| `language/libraries` | the libraries a program can `include` (`print`, `mem`, `math`, `fmath`, `string`, and for the operating system `cpu`, `trap`, `os`): a `.riv` file of `extern` lines and the hand-written RISC-V assembly in `asm/` |
 | `language/runtime` | the start-up code and linker script that every program is built with |
 | `language/vscode` | a VS Code extension: colours for `.riv` files and hover help for RISC-V instructions in `.s` files |
-| `programs` | the console's software written in Rivet; `programs/games` is where its games will go |
+| `programs` | the console's software written in Rivet: `programs/os` is the operating system's kernel, `programs/games` is where its games will go |
 
 ## Building and running
 
