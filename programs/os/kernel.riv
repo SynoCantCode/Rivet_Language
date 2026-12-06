@@ -5,6 +5,7 @@ include trap
 include os
 include sleep
 include exit
+include timer
 include kernel_constants
 include timer_constants
 
@@ -13,25 +14,6 @@ enum Syscall
     Sleep
     Exit
 endenum
-
-//how many ticks so far
-int ticks = 0
-
-//alarm one tick from now
-fn void set_alarm()
-    int now = load int from timer_constants.MTIME
-    store 0 to timer_constants.MTIMECMP_HIGH
-    store now + timer_constants.ONE_TICK to timer_constants.MTIMECMP
-endfn
-
-//the timer went off
-fn void handle_timer()
-    ticks = ticks + 1
-    print.print("kernel: tick ")
-    print.num(ticks)
-    print.nl()
-    set_alarm()
-endfn
 
 //sleep syscall
 fn void sys_sleep(int ms)
@@ -81,7 +63,7 @@ fn void handle_trap(int cause, int address, int^ saved)
     if (cause == kernel_constants.ECALL)
         handle_syscall(address, saved)
     elif (cause == kernel_constants.TIMER as int)
-        handle_timer()
+        timer.handler()
     else
         handle_crash(cause, address)
     endif

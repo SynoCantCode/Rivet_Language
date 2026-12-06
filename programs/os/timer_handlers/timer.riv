@@ -1,0 +1,22 @@
+//the timer interrupt
+include print
+include timer_constants
+
+//how many ticks so far
+int ticks = 0
+
+//alarm one tick from now
+fn void set_alarm()
+    int now = load int from timer_constants.MTIME
+    store 0 to timer_constants.MTIMECMP_HIGH
+    store now + timer_constants.ONE_TICK to timer_constants.MTIMECMP
+endfn
+
+//the timer went off
+fn void handler()
+    ticks = ticks + 1
+    print.print("timer: tick ")
+    print.num(ticks)
+    print.nl()
+    set_alarm()
+endfn

@@ -4,7 +4,7 @@ The console's software, written in Rivet: what goes on the micro SD card and run
 
 | Folder | What it is |
 |---|---|
-| `os/` | the operating system. `kernel.riv` is its base layer: every trap lands there |
+| `os/` | the operating system |
 | `games/` | the console's games (empty for now) |
 
 Run the kernel in QEMU from `../language/`: `./run.sh ../programs/os/kernel.riv`.
