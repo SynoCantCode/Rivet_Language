@@ -1,0 +1,105 @@
+# cpu.s: the code for the extern functions in libraries/cpu.riv.
+# These use the CSR instructions: csrr reads a CSR, csrw writes one,
+# csrs turns bits on and csrc turns bits off (csrsi and csrci take the bits as a small number).
+
+    .text
+
+.globl cpu.interrupts_on
+.globl cpu.interrupts_off
+.globl cpu.timer_on
+.globl cpu.timer_off
+.globl cpu.cause
+.globl cpu.trap_address
+.globl cpu.set_trap_address
+.globl cpu.wait
+.globl cpu.syscall
+
+# cpu.interrupts_on: allow interrupts
+# takes nothing
+# gives back nothing
+# bit 3 of mstatus is MIE, the switch for all interrupts, and 8 is that bit
+
+cpu.interrupts_on:
+    csrsi mstatus, 8
+    ret
+
+# cpu.interrupts_off: block all interrupts
+# takes nothing
+# gives back nothing
+
+cpu.interrupts_off:
+    csrci mstatus, 8
+    ret
+
+# cpu.timer_on: allow the timer interrupt
+# takes nothing
+# gives back nothing
+# bit 7 of mie is MTIE, the switch for the timer only, and 128 is that bit
+# 128 is too big for csrsi so it goes through t0
+
+cpu.timer_on:
+    li t0, 128
+    csrs mie, t0
+    ret
+
+# cpu.timer_off: block the timer interrupt
+# takes nothing
+# gives back nothing
+
+cpu.timer_off:
+    li t0, 128
+    csrc mie, t0
+    ret
+
+# cpu.cause: why the last trap happened
+# takes nothing
+# gives back the number from mcause in a0
+
+cpu.cause:
+    csrr a0, mcause
+    ret
+
+# cpu.trap_address: where the program was when the last trap happened
+# takes nothing
+# gives back the address from mepc in a0
+
+cpu.trap_address:
+    csrr a0, mepc
+    ret
+
+# cpu.set_trap_address: change where the program carries on after a trap
+# a0 = the address
+# gives back nothing
+
+cpu.set_trap_address:
+    csrw mepc, a0
+    ret
+
+# cpu.wait: sleep until an interrupt is waiting
+# takes nothing
+# gives back nothing
+
+cpu.wait:
+    wfi
+    ret
+
+# cpu.syscall: ask the kernel for something
+# a0 = the number of the system call
+# a1 to a6 = its six inputs, 0 for the ones that system call does not use
+# gives back the kernel's answer in a0
+# the kernel expects the number in a7 and the inputs in a0 to a5
+# so the number goes to a7 first and then every input moves down one register
+# the order matters: each register is copied out before the next line writes over it
+# ecall causes a trap on purpose and the kernel's handle_trap does the work
+# the answer is in a0 when the program carries on after the ecall
+
+cpu.syscall:
+    mv a7, a0
+    mv a0, a1
+    mv a1, a2
+    mv a2, a3
+    mv a3, a4
+    mv a4, a5
+    mv a5, a6
+    ecall
+    ret

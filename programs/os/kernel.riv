@@ -1,0 +1,119 @@
+//the kernel
+include print
+include cpu
+include trap
+include os
+include sleep
+include exit
+include kernel_constants
+include timer_constants
+
+//the syscalls, same order as os.s
+enum Syscall
+    Sleep
+    Exit
+endenum
+
+//how many ticks so far
+int ticks = 0
+
+//alarm one tick from now
+fn void set_alarm()
+    int now = load int from timer_constants.MTIME
+    store 0 to timer_constants.MTIMECMP_HIGH
+    store now + timer_constants.ONE_TICK to timer_constants.MTIMECMP
+endfn
+
+//the timer went off
+fn void handle_timer()
+    ticks = ticks + 1
+    print.print("kernel: tick ")
+    print.num(ticks)
+    print.nl()
+    set_alarm()
+endfn
+
+//sleep syscall
+fn void sys_sleep(int ms)
+    print.print("kernel: sleep ")
+    print.num(ms)
+    print.nl()
+    sleep.handler(ms)
+endfn
+
+//exit syscall
+fn void sys_exit(int code)
+    print.print("kernel: game exited with code ")
+    print.num(code)
+    print.nl()
+    exit.handler(code)
+endfn
+
+//a game asked for something
+fn void handle_syscall(int address, int^ saved)
+    //which syscall
+    int number = saved[kernel_constants.A7]
+    if (number == Syscall::Sleep as int)
+        //how many ms
+        sys_sleep(saved[kernel_constants.A0])
+    elif (number == Syscall::Exit as int)
+        //the exit code
+        sys_exit(saved[kernel_constants.A0])
+    endif
+    //skip the ecall
+    cpu.set_trap_address(address + 4)
+endfn
+
+//something went wrong
+fn void handle_crash(int cause, int address)
+    print.print("kernel: unknown trap ")
+    print.hex(cause)
+    print.print(" at ")
+    print.hex(address)
+    print.nl()
+    //stop here
+    while (1 == 1)
+    endwhile
+endfn
+
+//runs on every trap, picks who handles it
+fn void handle_trap(int cause, int address, int^ saved)
+    if (cause == kernel_constants.ECALL)
+        handle_syscall(address, saved)
+    elif (cause == kernel_constants.TIMER as int)
+        handle_timer()
+    else
+        handle_crash(cause, address)
+    endif
+endfn
+
+fn int main()
+    print.print("kernel: starting\n")
+    trap.setup()
+
+    //test sleep, a few lengths
+    int waits[4] = [100, 250, 500, 0]
+    for (int i = 0; i < waits.len; i = i + 1)
+        int before = load int from timer_constants.MTIME
+        os.sleep(waits[i])
+        int after = load int from timer_constants.MTIME
+        print.print("kernel: asked ")
+        print.num(waits[i])
+        print.print(" ms, slept ")
+        print.num((after - before) / timer_constants.PER_MS)
+        print.print(" ms\n")
+    endfor
+
+    //test sleep, a countdown
+    for (int n = 3; n > 0; n = n - 1)
+        print.num(n)
+        print.nl()
+        os.sleep(300)
+    endfor
+    print.print("go!\n")
+
+    //test exit
+    os.exit(7)
+    print.print("kernel: never gets here\n")
+    return 0
+endfn

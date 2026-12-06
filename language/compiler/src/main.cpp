@@ -1,5 +1,6 @@
 // rivetc is the compiler for the console's language
 
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -99,6 +100,34 @@ vector<string> asm_files;
 // in the order they were given with --lib
 vector<string> lib_folders;
 
+// the folder the main program is in, includes are looked for here and in all its folders
+string program_folder;
+
+// looks for name.riv in folder and in every folder inside it
+// every path it finds goes into found
+void find_file(const string &folder, const string &name, vector<string> &found) {
+    string start = folder;
+    if (start == "") {
+        start = ".";
+    }
+    error_code problem;
+    filesystem::recursive_directory_iterator walk(start, filesystem::directory_options::skip_permission_denied, problem);
+    if (problem) {
+        return;
+    }
+    for (const filesystem::directory_entry &entry : walk) {
+        if (entry.is_regular_file() == true && entry.path().filename().string() == name + ".riv") {
+            found.push_back(entry.path().generic_string());
+        }
+    }
+}
+
+// true if two paths are the same file, like libraries/print.riv and ./libraries/print.riv
+bool same_file(const string &a, const string &b) {
+    error_code problem;
+    return filesystem::equivalent(a, b, problem);
+}
+
 // the folder part of a path like programs/ from programs/game.riv
 string folder_of(const string &path) {
     size_t slash = path.find_last_of("/\\");
@@ -109,9 +138,8 @@ string folder_of(const string &path) {
 }
 
 // reads every file the program includes and hangs each files tree on the left of its Include node
-// folder is where the program itself is
 // gives back false if a file is missing or has mistakes
-bool load_includes(Node* program, const string &folder) {
+bool load_includes(Node* program) {
     for (size_t i = 0; i < program->children.size(); i = i + 1) {
         Node* include = program->children[i];
         if (include->kind != NodeKind::Include) {
@@ -130,22 +158,22 @@ bool load_includes(Node* program, const string &folder) {
             continue;
         }
 
-        //look next to the program and in each lib folder
+        //look in the programs folder and each lib folder and all the folders inside them
         //and keep every place the file is
         vector<string> places;
-        places.push_back(folder + include->text + ".riv");
+        find_file(program_folder, include->text, places);
         for (size_t f = 0; f < lib_folders.size(); f = f + 1) {
-            places.push_back(lib_folders[f] + "/" + include->text + ".riv");
+            find_file(lib_folders[f], include->text, places);
         }
         vector<string> found_paths;
         string file_path;
         string source;
         for (size_t p = 0; p < places.size(); p = p + 1) {
             string text;
-            //the same path twice is the same file so count it once
+            //the same file found twice is counted once
             bool seen = false;
             for (size_t s = 0; s < found_paths.size(); s = s + 1) {
-                if (found_paths[s] == places[p]) {
+                if (same_file(found_paths[s], places[p]) == true) {
                     seen = true;
                 }
             }
@@ -203,7 +231,7 @@ bool load_includes(Node* program, const string &folder) {
         }
 
         //the files it includes
-        if (load_includes(file_program, folder_of(file_path)) == false) {
+        if (load_includes(file_program) == false) {
             return false;
         }
 
@@ -286,7 +314,9 @@ int main(int argc, char **argv) {
     }
 
     //step 4b, read the files it includes
-    if (load_includes(program, folder_of(path)) == false) {
+    //they are looked for in the programs folder and all the folders inside it
+    program_folder = folder_of(path);
+    if (load_includes(program) == false) {
         return 1;
     }
 

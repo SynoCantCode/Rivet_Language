@@ -4,6 +4,9 @@
 extern fn void print(str text)
 extern fn void putc(char c)
 
+// end the line
+extern fn void nl()
+
 // print a whole number as its digits like 512 or -512
 extern fn void num(int x)
 

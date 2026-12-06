@@ -1,0 +1,32 @@
+// cpu: the CPU's own controls, for the operating system
+// the code for these is assembly in libraries/asm/cpu.s
+// they reach the CSRs, the registers that control the CPU itself
+
+// allow interrupts
+extern fn void interrupts_on()
+
+// block all interrupts
+extern fn void interrupts_off()
+
+// allow the timer interrupt
+extern fn void timer_on()
+
+// block the timer interrupt
+extern fn void timer_off()
+
+// why the last trap happened
+extern fn int cause()
+
+// where the program was when the last trap happened
+extern fn int trap_address()
+
+// change where the program carries on after a trap
+extern fn void set_trap_address(int address)
+
+// sleep until an interrupt is waiting
+extern fn void wait()
+
+// ask the kernel for system call number, gives back the kernel's answer
+// a to f are its six inputs, pass 0 for the ones that system call does not use
+// the kernel's handle_trap finds the number in saved[17] and the inputs in saved[10] to saved[15]
+extern fn int syscall(int number, int a, int b, int c, int d, int e, int f)

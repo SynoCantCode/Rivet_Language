@@ -1,0 +1,14 @@
+//the exit syscall
+include exit_constants
+
+//the game is done, for now stop qemu with its code
+fn void handler(int code)
+    if (code == 0)
+        store 0x5555 to exit_constants.QEMU_STOP
+    else
+        store (code SHL 16) OR 0x3333 to exit_constants.QEMU_STOP
+    endif
+    //wait here until qemu stops
+    while (1 == 1)
+    endwhile
+endfn

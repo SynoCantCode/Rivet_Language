@@ -1,0 +1,10 @@
+//the kernel's constants
+
+//mcause for an ecall
+const int ECALL = 11
+//mcause for the timer
+const unsigned int TIMER = 0x80000007
+
+//saved register numbers
+const int A0 = 10
+const int A7 = 17

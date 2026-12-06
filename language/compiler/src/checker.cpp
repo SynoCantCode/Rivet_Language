@@ -1,4 +1,5 @@
 #include "checker.hpp"
+#include "global_math.hpp"
 #include <algorithm>
 
 
@@ -272,6 +273,14 @@ Node* type_of_unary(Node* node) {
     }
 
     // &hp is the address of hp so the side has to be something stored in memory
+    // the address of another file's variable would let it be changed from here
+    if (node->left->kind == NodeKind::Field && node->left->left->kind == NodeKind::Name) {
+        Node* owner = find_name(node->left->left->text);
+        if (owner != nullptr && owner->kind == NodeKind::Include) {
+            add_error("can't take the address of something in " + owner->text + ", only " + owner->text + " can change it", node->line);
+            return nullptr;
+        }
+    }
     NodeKind k = node->left->kind;
     if (k != NodeKind::Name && k != NodeKind::Field && k != NodeKind::Index && k != NodeKind::Follow) {
         add_error("& needs a variable", node->line);
@@ -344,6 +353,41 @@ Node* type_of_choice(Node* node) {
     return nullptr;
 }
 
+// finds a variable or const declared at the top of an included file
+// gives back the Declare node or nullptr if the file has none with that name
+Node* find_const_in_file(Node* include, string name) {
+    Node* file = include->left;
+    if (file == nullptr) {
+        return nullptr;
+    }
+    for (size_t i = 0; i < file->children.size(); i = i + 1) {
+        Node* line = file->children[i];
+        if (line->kind == NodeKind::Declare && line->text == name) {
+            return line;
+        }
+    }
+    return nullptr;
+}
+
+// works out the type of something like timer.MTIME, a variable or const from an included file
+// any of them can be read from here but only their own file can change them
+// numbers, bool, str and addresses can be shared, arrays and structs can't yet
+Node* type_of_file_const(Node* include, Node* node) {
+    Node* declared = find_const_in_file(include, node->text);
+    if (declared == nullptr) {
+        add_error(node->text + " is not a function or a variable in " + include->text, node->line);
+        return nullptr;
+    }
+    Node* type = declared->left;
+    bool can_share = is_number_type(type) == true || type->text == "bool" || type->text == "^" ||
+                     same_type(type, str_type) == true;
+    if (can_share == false) {
+        add_error(node->text + " in " + include->text + " is an array or a struct, those can't be shared yet", node->line);
+        return nullptr;
+    }
+    return type;
+}
+
 // works out the type of a field like hero.hp by looking inside the struct
 Node* type_of_field(Node* node) {
     // an enums choice is written with :: so a dot on an enums name is a mistake
@@ -353,10 +397,9 @@ Node* type_of_field(Node* node) {
             add_error("an enum's choice is written " + named->text + "::" + node->text, node->line);
             return nullptr;
         }
-        // only functions can be used from an included file for now
+        // from an included file you can use its functions and its whole number consts like timer.MTIME
         if (named != nullptr && named->kind == NodeKind::Include) {
-            add_error(node->text + " is not a function in " + named->text + " and only functions can be used from an included file", node->line);
-            return nullptr;
+            return type_of_file_const(named, node);
         }
     }
 
@@ -928,6 +971,38 @@ void check_range(Node* target, Node* value) {
     }
 }
 
+// checks the starting value of a variable outside every function
+// that value is written into the program file so the compiler has to work it out itself
+// numbers and math on numbers and earlier variables are fine, see global_math.cpp
+// anything that needs the program to be running like a function call is a mistake
+void check_global_value(Node* declare, Node* program) {
+    Node* value = declare->right;
+    //no starting value is fine and means 0
+    if (value == nullptr) {
+        return;
+    }
+    //an array has its own list of starting values
+    if (declare->children.size() > 0) {
+        return;
+    }
+    //a string is written as the address of its letters and how many there are
+    if (value->kind == NodeKind::String) {
+        return;
+    }
+    Node* type = declare->left;
+    bool worked = false;
+    if (type->left == nullptr && (type->text == "float" || type->text == "double")) {
+        double decimal = 0.0;
+        worked = work_out_float(value, program, declare->line, type->text == "double", decimal);
+    } else {
+        long long number = 0;
+        worked = work_out_int(value, program, declare->line, 4, false, number);
+    }
+    if (worked == false) {
+        add_error("the compiler can't work out this starting value, outside a function it can be numbers, math on numbers and variables from earlier lines", declare->line);
+    }
+}
+
 // checks a declaration like int hp = 10
 void check_declare(Node* node) {
     // the type written has to be a real typ
@@ -984,6 +1059,11 @@ void check_assign(Node* node) {
         Node* declared = find_name(target->text);
         if (declared != nullptr && declared->kind == NodeKind::Declare && has_const(declared->left) == true) {
             add_error(target->text + " is const so it can't be changed", node->line);
+            return;
+        }
+        //another file's variables can be read but only that file can change them
+        if (declared != nullptr && declared->kind == NodeKind::Include) {
+            add_error("can't change something in " + target->text + " from here, only " + target->text + " can change it", node->line);
             return;
         }
     }
@@ -1398,7 +1478,13 @@ void check(Node* program, vector<Node*> &errors) {
             add_error("this line has to go inside a function because only declarations can be outside", line->line);
             continue;
         }
+        size_t mistakes_before = checker_errors.size();
         check_statement(line);
+        //the compiler has to be able to work out the starting value of a variable out here
+        //a line that already has a mistake gets no second one on top
+        if (k == NodeKind::Declare && checker_errors.size() == mistakes_before) {
+            check_global_value(line, program);
+        }
     }
     // the first pass can find a mistake on a later line before the second pass finds an earlier one
     stable_sort(checker_errors.begin(), checker_errors.end(), earlier_line);

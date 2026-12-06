@@ -1,0 +1,11 @@
+// trap: catching interrupts, system calls and crashes, for the operating system
+// the code is assembly in libraries/asm/trap.s
+//
+// a program that includes trap has to have this function, the trap code calls it by name:
+//     fn void handle_trap(int cause, int address, int^ saved)
+// cause   = why it happened (the CPU's mcause)
+// address = where the program was (the CPU's mepc)
+// saved   = the program's saved registers, saved[10] is a0
+
+// tell the CPU to jump to the trap code when a trap happens, call it once at the start
+extern fn void setup()

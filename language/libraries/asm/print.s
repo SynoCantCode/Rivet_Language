@@ -7,6 +7,7 @@
 # let the other files see these labels
 .globl print.print
 .globl print.putc
+.globl print.nl
 .globl print.num
 .globl print.hex
 .globl print.fnum
@@ -27,6 +28,15 @@ print.putc:
     li   t0, 0x10000000
     sb   a0, 0(t0)
     ret
+
+# print.nl: end the line
+# takes nothing
+# gives back nothing
+# 10 is the new line letter
+
+print.nl:
+    li a0, 10
+    j print.putc
 
 # print.num: print a whole number as its digits like 512 or -512
 # a0 = the number

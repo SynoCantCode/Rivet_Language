@@ -1,4 +1,6 @@
 #include "codegen.hpp"
+#include "global_math.hpp"
+#include <sstream>
 #include <fstream>
 
 //the .s file we are writing
@@ -190,6 +192,7 @@ void gen_unit(Unit unit);
 void gen_texts();
 int count_letters(string letters);
 Node* find_unit_function(string unit_name, string name);
+bool is_unit_name(string name);
 Slot find_global(string name);
 bool type_is_unsigned(Node* type);
 Node* find_function(string name);
@@ -198,6 +201,7 @@ void gen_unary(Node* node);
 void gen_call(Node* node);
 int size_of(Node* type);
 unsigned long long number_from_text(string text);
+string new_label(string word);
 
 // writes the whole program as assembly into the file at out_path
 // gives back false if the file cant be made
@@ -332,6 +336,16 @@ int count_letters(string letters) {
         count = count + 1;
     }
     return count;
+}
+
+// true if name is the name of an included file like timer
+bool is_unit_name(string name) {
+    for (size_t u = 0; u < units.size(); u = u + 1) {
+        if (units[u].name != "" && units[u].name == name) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // gives back a function from another file of the program
@@ -614,11 +628,40 @@ void gen_globals(Node* program) {
         if (is_float_type(declare->left) == true) {
             out << ".balign " << global.size << endl;
             out << unit_prefix << global.name << ":" << endl;
-            if (global.size == 8) {
-                print_line(".double " + float_data_text(declare->right), "gen_globals: " + global.name + " is a double");
-            } else {
-                print_line(".float " + float_data_text(declare->right), "gen_globals: " + global.name + " is a float");
+            //a plain number is written as it is
+            string float_text = float_data_text(declare->right);
+            Node* float_value = declare->right;
+            bool is_plain = float_value == nullptr || float_value->kind == NodeKind::Number ||
+                            (float_value->kind == NodeKind::Unary && float_value->left->kind == NodeKind::Number);
+            if (is_plain == false) {
+                //math like 1.5 + 2.0 gets worked out here, the checker made sure it can be
+                double decimal = 0.0;
+                work_out_float(float_value, program, declare->line, global.size == 8, decimal);
+                //enough digits so the assembler gets back the exact same number
+                ostringstream digits;
+                digits.precision(17);
+                digits << decimal;
+                float_text = digits.str();
             }
+            if (global.size == 8) {
+                print_line(".double " + float_text, "gen_globals: " + global.name + " is a double");
+            } else {
+                print_line(".float " + float_text, "gen_globals: " + global.name + " is a float");
+            }
+            continue;
+        }
+
+        //a string is two words, the address of its letters and how many there are
+        //the letters go at the bottom of the file with the other strings
+        if (declare->right != nullptr && declare->right->kind == NodeKind::String) {
+            Text text;
+            text.label = new_label("str");
+            text.letters = declare->right->text;
+            texts.push_back(text);
+            out << ".balign 4" << endl;
+            out << unit_prefix << global.name << ":" << endl;
+            print_line(".word " + text.label, "gen_globals: the address of the letters of " + global.name);
+            print_line(".word " + to_string(count_letters(declare->right->text)), "gen_globals: how many letters " + global.name + " has");
             continue;
         }
 
@@ -636,6 +679,15 @@ void gen_globals(Node* program) {
         } else if (value != nullptr && value->kind == NodeKind::Choice) {
             //an enum choice like State::Walk
             number = choice_number(value);
+        } else if (value != nullptr && value->kind == NodeKind::Character) {
+            //a letter like 'q'
+            number = letter_number(value->text);
+        } else if (value != nullptr) {
+            //math like 2 + 3 or the name of an earlier variable gets worked out here
+            //the checker made sure it can be
+            long long worked_out = 0;
+            work_out_int(value, program, declare->line, global.size, global.is_unsigned, worked_out);
+            number = (unsigned long long) worked_out;
         }
 
         //a value has to start at a multiple of its own size
@@ -2083,6 +2135,12 @@ void gen_address(Node* node) {
 
     if (node->kind == NodeKind::Field) {
         Node* owner = node->left;
+        //a const from an included file like timer.MTIME is at its label
+        if (owner->kind == NodeKind::Name && is_unit_name(owner->text) == true) {
+            string label = owner->text + "." + node->text;
+            print_line("la   a0, " + label, "gen_address: the address of " + label);
+            return;
+        }
         Node* struct_type = owner->type;
         if (struct_type->text == "^") {
             //p.hp so the struct is at the address p holds
@@ -2497,6 +2555,20 @@ int field_place(Node* node) {
 // writes a read of a field like hero.y
 // the answer ends up in a0 and for a long in a0 and a1
 void gen_field(Node* node) {
+    //a const from an included file like timer.MTIME, found by its label
+    if (node->left->kind == NodeKind::Name && is_unit_name(node->left->text) == true) {
+        string label = node->left->text + "." + node->text;
+        print_line("la   t0, " + label, "gen_field: the address of " + label);
+        int size = size_of(node->type);
+        if (size == 8) {
+            print_line("lw   a0, 0(t0)", "gen_field: load the low half of " + label);
+            print_line("lw   a1, 4(t0)", "gen_field: load the high half of " + label);
+            return;
+        }
+        print_line(load_word(size, type_is_unsigned(node->type)) + " a0, 0(t0)", "gen_field: load " + label);
+        return;
+    }
+
     //the owner is a struct or a pointer to one
     Node* owner_type = node->left->type;
     if (owner_type != nullptr && owner_type->text == "^") {

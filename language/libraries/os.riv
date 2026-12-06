@@ -1,0 +1,9 @@
+// os: what a game can ask the operating system for
+// the code for these is assembly in libraries/asm/os.s
+// each one is a system call: it puts its number in a7 and does ecall, the kernel does the work
+
+// wait ms thousandths of a second, the CPU rests while it waits
+extern fn void sleep(int ms)
+
+// the game is done, code says how it ended (0 = fine)
+extern fn void exit(int code)
