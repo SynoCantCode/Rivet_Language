@@ -1,0 +1,25 @@
+// string: helpers for text (str values)
+// the code for these is assembly in libraries/asm/string.s
+
+// true if a and b have the same letters
+extern fn bool equal(str a, str b)
+
+// the number the letters spell, like "512" gives 512
+// a - in front makes it negative, and it stops at the first letter that is not a digit
+extern fn int to_int(str s)
+
+// true if s begins with the letters of front
+extern fn bool starts_with(str s, str front)
+
+// copies a's letters then b's letters into dest and gives back a string that points at them
+// room is how many bytes dest has, the copy stops there so nothing past dest is written
+extern fn str join(char^ dest, int room, str a, str b)
+
+// where the letter c first appears in s, the first letter is position 0
+// gives back -1 if c is not in s
+extern fn int find(str s, char c)
+
+// the part of s that begins at position start and is count letters long
+// no letters are copied: the answer points into s
+// a start or count past the end is cut back to fit
+extern fn str slice(str s, int start, int count)
