@@ -552,6 +552,43 @@ fn int write(int which, str path, unsigned char^ src, int size)
     return free_chain(which, old_first)
 endfn
 
+//remove the file at path and free its clusters
+//gives back OK, NOT_FOUND, NOT_A_FILE, a find_path error or a card error
+fn int delete(int which, str path)
+    int folder = 0
+    int name_start = 0
+    int result = parent_folder(which, path, &folder, &name_start)
+    if (result != card_constants.OK)
+        return result
+    endif
+    result = card_name(path, name_start, path.len, &wanted[0])
+    if (result != card_constants.OK)
+        return result
+    endif
+    int first = 0
+    int size = 0
+    int attributes = 0
+    result = find(which, folder, &wanted[0], &first, &size, &attributes)
+    if (result != card_constants.OK)
+        return result
+    endif
+    //folders later, they have to be empty first
+    if ((attributes AND fat32_constants.FOLDER_BIT) != 0)
+        return fat32_constants.NOT_A_FILE
+    endif
+    //mark the entry deleted first, then free the clusters
+    result = card.read_block(base_of(which), entry_block, &work[0])
+    if (result != card_constants.OK)
+        return result
+    endif
+    work[entry_at] = fat32_constants.DELETED as unsigned char
+    result = card.write_block(base_of(which), entry_block, &work[0])
+    if (result != card_constants.OK)
+        return result
+    endif
+    return free_chain(which, first)
+endfn
+
 //for testing, prints what start learned
 fn void print_layout(int which)
     print.print("fat32: partition ")

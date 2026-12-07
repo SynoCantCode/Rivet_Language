@@ -263,6 +263,37 @@ fn int main()
         print.num(write_result)
         print.nl()
     endfor
+    //delete hello.txt, it is on cluster 10 now
+    int delete_result = fat32.delete(fat32_constants.OS_CARD, "hello.txt")
+    print.print("fat32: delete hello.txt gave ")
+    print.num(delete_result)
+    print.nl()
+    test_file("hello.txt")
+    int freed_entry = 0
+    fat32.next_cluster(fat32_constants.OS_CARD, 10, &freed_entry)
+    print.print("fat32: cluster 10's fat entry is now ")
+    print.num(freed_entry)
+    print.nl()
+    //a new file should take hello.txt's old spot in the root
+    write_result = fat32.write(fat32_constants.OS_CARD, "new.txt", &file_data[0], 10)
+    print.print("fat32: write new.txt gave ")
+    print.num(write_result)
+    print.print(", root block ")
+    print.num(fat32.spot_block)
+    print.print(" byte ")
+    print.num(fat32.spot_at)
+    print.nl()
+    test_file("new.txt")
+    //deletes that must fail
+    str bad_deletes[2] = ["nope.txt", "saves"]
+    for (int i = 0; i < bad_deletes.len; i = i + 1)
+        delete_result = fat32.delete(fat32_constants.OS_CARD, bad_deletes[i])
+        print.print("fat32: delete ")
+        print.print(bad_deletes[i])
+        print.print(" gave ")
+        print.num(delete_result)
+        print.nl()
+    endfor
     card.wait_idle(card_constants.SLOT_SD_BASE)
     print.print("card: idle\n")
     //block 0 ends in 55 AA
