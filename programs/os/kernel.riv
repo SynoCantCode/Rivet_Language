@@ -15,6 +15,10 @@ include fat32
 include mem
 include fake_sd
 
+//room for a file the test reads
+unsigned char file_data[10240]
+unsigned char file_back[10240]
+
 //the syscalls, same order as os.s
 enum Syscall
     Sleep
@@ -78,6 +82,27 @@ fn void handle_trap(int cause, int address, int^ saved)
     endif
 endfn
 
+//for testing, prints a file's first cluster, size and chain
+fn void test_file(str path)
+    int first = 0
+    int size = 0
+    int found = fat32.find_path(fat32_constants.OS_CARD, path, &first, &size)
+    print.print("fat32:   ")
+    print.print(path)
+    print.print(" found ")
+    print.num(found)
+    print.print(", size ")
+    print.num(size)
+    print.print(", chain")
+    int cluster = first
+    while (cluster >= fat32_constants.FIRST_CLUSTER and cluster < fat32_constants.END_OF_CHAIN)
+        print.print(" ")
+        print.num(cluster)
+        fat32.next_cluster(fat32_constants.OS_CARD, cluster, &cluster)
+    endwhile
+    print.print(" end\n")
+endfn
+
 fn int main()
     print.print("kernel: starting\n")
     trap.setup()
@@ -88,9 +113,9 @@ fn int main()
     print.num(started)
     print.nl()
     //learn the os card's layout
-    int learned = fat32.start(fat32_constants.OS_CARD)
+    int start_result = fat32.start(fat32_constants.OS_CARD)
     print.print("fat32: start gave ")
-    print.num(learned)
+    print.num(start_result)
     print.nl()
     fat32.print_layout(fat32_constants.OS_CARD)
     //root folder, hello.txt, big.txt's first cluster
@@ -100,6 +125,142 @@ fn int main()
         print.num(clusters[i])
         print.print(" starts at block ")
         print.num(fat32.cluster_block(fat32_constants.OS_CARD, clusters[i]))
+        print.nl()
+    endfor
+    //big.txt's chain, should be 4 6 7
+    int chain_cluster = 4
+    print.print("fat32: big.txt chain")
+    while (chain_cluster < fat32_constants.END_OF_CHAIN)
+        print.print(" ")
+        print.num(chain_cluster)
+        int chain_result = fat32.next_cluster(fat32_constants.OS_CARD, chain_cluster, &chain_cluster)
+        if (chain_result != card_constants.OK)
+            print.print(" error ")
+            print.num(chain_result)
+            chain_cluster = fat32_constants.END_OF_CHAIN
+        endif
+    endwhile
+    print.print(" end\n")
+    //normal names into card names
+    str normal[7] = ["hello.txt", "saves", "Ocean.Bin", "game_1.sav", "mylongsave.txt", "a.text", "a*.txt"]
+    unsigned char card_form[11]
+    for (int i = 0; i < normal.len; i = i + 1)
+        int named = fat32.card_name(normal[i], 0, normal[i].len, &card_form[0])
+        print.print("fat32: card_name ")
+        print.print(normal[i])
+        print.print(" gave ")
+        print.num(named)
+        if (named == card_constants.OK)
+            print.print(" [")
+            for (int k = 0; k < 11; k = k + 1)
+                print.putc(card_form[k])
+            endfor
+            print.print("]")
+        endif
+        print.nl()
+    endfor
+    //follow some paths from the root folder
+    str paths[7] = ["hello.txt", "BIG.TXT", "/saves", "nope.txt", "saves/game1.sav", "hello.txt/x", "saves/../hello.txt"]
+    for (int i = 0; i < paths.len; i = i + 1)
+        int first = 0
+        int size = 0
+        int found = fat32.find_path(fat32_constants.OS_CARD, paths[i], &first, &size)
+        print.print("fat32: find_path ")
+        print.print(paths[i])
+        print.print(" gave ")
+        print.num(found)
+        print.print(", first cluster ")
+        print.num(first)
+        print.print(", size ")
+        print.num(size)
+        print.nl()
+    endfor
+    //read big.txt, 500 lines of "line 001 of big.txt"
+    int big_size = 0
+    int read_result = fat32.read(fat32_constants.OS_CARD, "big.txt", &file_data[0], 10240, &big_size)
+    print.print("fat32: read big.txt gave ")
+    print.num(read_result)
+    print.print(", size ")
+    print.num(big_size)
+    print.nl()
+    //each line is 20 bytes, its number is the digits at 5 6 7
+    int in_order = 0
+    for (int line = 0; line < 500; line = line + 1)
+        int at = line * 20
+        int number = ((file_data[at + 5] as int) - 48) * 100 + ((file_data[at + 6] as int) - 48) * 10 + ((file_data[at + 7] as int) - 48)
+        if (number == line + 1 and (file_data[at + 19] as int) == 10)
+            in_order = in_order + 1
+        endif
+    endfor
+    print.print("fat32: lines in order ")
+    print.num(in_order)
+    print.print(" of 500, last line ")
+    for (int i = 9980; i < 9999; i = i + 1)
+        print.putc(file_data[i])
+    endfor
+    print.nl()
+    //too small a room
+    read_result = fat32.read(fat32_constants.OS_CARD, "big.txt", &file_data[0], 5000, &big_size)
+    print.print("fat32: read into 5000 bytes gave ")
+    print.num(read_result)
+    print.nl()
+
+    //write a new file in saves, 5000 bytes so it takes 2 clusters
+    for (int i = 0; i < 5000; i = i + 1)
+        file_data[i] = (i % 251) as unsigned char
+    endfor
+    int write_result = fat32.write(fat32_constants.OS_CARD, "saves/game1.sav", &file_data[0], 5000)
+    print.print("fat32: write saves/game1.sav gave ")
+    print.num(write_result)
+    print.nl()
+    test_file("saves/game1.sav")
+    //read it back into fresh room and compare
+    int back_size = 0
+    read_result = fat32.read(fat32_constants.OS_CARD, "saves/game1.sav", &file_back[0], 10240, &back_size)
+    bool same = mem.equal(&file_data[0], 5000, &file_back[0])
+    print.print("fat32: read back gave ")
+    print.num(read_result)
+    print.print(", size ")
+    print.num(back_size)
+    if (same and back_size == 5000)
+        print.print(", matches\n")
+    else
+        print.print(", differs\n")
+    endif
+    //replace hello.txt, its old cluster 3 should be free after
+    str new_text = "hello again, written by the kernel\n"
+    for (int i = 0; i < new_text.len; i = i + 1)
+        file_data[i] = new_text[i] as unsigned char
+    endfor
+    write_result = fat32.write(fat32_constants.OS_CARD, "hello.txt", &file_data[0], new_text.len)
+    print.print("fat32: write hello.txt gave ")
+    print.num(write_result)
+    print.nl()
+    test_file("hello.txt")
+    read_result = fat32.read(fat32_constants.OS_CARD, "hello.txt", &file_back[0], 10240, &back_size)
+    print.print("fat32: hello.txt now says ")
+    for (int i = 0; i < back_size; i = i + 1)
+        print.putc(file_back[i])
+    endfor
+    int old_entry = 0
+    fat32.next_cluster(fat32_constants.OS_CARD, 3, &old_entry)
+    print.print("fat32: cluster 3's fat entry is now ")
+    print.num(old_entry)
+    print.nl()
+    //an empty file
+    write_result = fat32.write(fat32_constants.OS_CARD, "empty.txt", &file_data[0], 0)
+    print.print("fat32: write empty.txt gave ")
+    print.num(write_result)
+    print.nl()
+    test_file("empty.txt")
+    //writes that must fail
+    str bad_paths[4] = ["saves", "nope/x.txt", "hello.txt/x", "bad*.txt"]
+    for (int i = 0; i < bad_paths.len; i = i + 1)
+        write_result = fat32.write(fat32_constants.OS_CARD, bad_paths[i], &file_data[0], 10)
+        print.print("fat32: write ")
+        print.print(bad_paths[i])
+        print.print(" gave ")
+        print.num(write_result)
         print.nl()
     endfor
     card.wait_idle(card_constants.SLOT_SD_BASE)

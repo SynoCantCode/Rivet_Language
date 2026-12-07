@@ -17,10 +17,80 @@ const int BLOCKS_PER_CLUSTER_AT = 13
 const int RESERVED_BLOCKS_AT = 14
 const int FAT_COUNT_AT = 16
 const int BLOCKS_PER_FAT_AT = 36
+//how many blocks the whole partition has
+const int TOTAL_BLOCKS_AT = 32
 const int ROOT_CLUSTER_AT = 44
 
 //cluster numbers start at 2, 0 and 1 mean other things in the fat
 const int FIRST_CLUSTER = 2
 
+//the fat, one 4 byte entry per cluster
+const int FAT_ENTRY_BYTES = 4
+//only the low 28 bits of an entry are the cluster number
+const int CLUSTER_BITS = 0x0FFFFFFF
+//an entry this big or bigger means the chain ends here
+const int END_OF_CHAIN = 0x0FFFFFF8
+//what write puts in the last cluster's entry
+const int CHAIN_END_MARK = 0x0FFFFFFF
+//an entry of 0 = a free cluster
+const int FREE_CLUSTER = 0
+
+//a folder is a list of 32 byte entries, one per file or folder inside it
+const int ENTRY_BYTES = 32
+//an entry's name, 8 letters then 3, padded with spaces, like "HELLO   TXT"
+const int NAME_BYTES = 11
+const int ATTRIBUTES_AT = 11
+//the first cluster is split, top 16 bits at 20 and bottom 16 at 26
+const int CLUSTER_HIGH_AT = 20
+const int CLUSTER_LOW_AT = 26
+const int SIZE_AT = 28
+//the first byte of an entry, 0 = no more entries in this folder
+const int END_OF_FOLDER = 0x00
+//the first byte of an entry, E5 = the file was deleted
+const int DELETED = 0xE5
+//attributes 0F = a long name piece, not a real entry
+const int LONG_NAME = 0x0F
+//attributes bit 4 on = a folder, off = a file
+const int FOLDER_BIT = 0x10
+//attributes write gives a new file
+const int FILE_ATTRIBUTES = 0x20
+//find found no spot for a new entry
+const int NO_SPOT = -1
+
+//a card name is 8 letters of name then 3 of ending
+const int NAME_PART_BYTES = 8
+const int ENDING_BYTES = 3
+
+//letters in a path, by their ascii number
+const int SLASH_CHAR = 47
+const int DOT_CHAR = 46
+const int SPACE_CHAR = 32
+const int UNDERSCORE_CHAR = 95
+const int DASH_CHAR = 45
+const int LOWER_A_CHAR = 97
+const int LOWER_Z_CHAR = 122
+const int UPPER_A_CHAR = 65
+const int UPPER_Z_CHAR = 90
+const int DIGIT_0_CHAR = 48
+const int DIGIT_9_CHAR = 57
+//lowercase minus this = uppercase, a 97 becomes A 65
+const int LOWER_TO_UPPER = 32
+//card_letter gives this for a letter the card doesnt allow
+const int NOT_ALLOWED = -1
+
 //errors, past the card's own 1 to 7
 const int NOT_FAT32 = 10
+//find didnt find the name
+const int NOT_FOUND = 11
+//the name cant be turned into a card name
+const int BAD_NAME = 12
+//read, the file is bigger than the room given
+const int TOO_BIG = 13
+//a path piece before a / is a file not a folder
+const int NOT_A_FOLDER = 14
+//write, no free clusters left on the card
+const int NO_ROOM = 15
+//write, the folder has no free entry left
+const int FOLDER_FULL = 16
+//write, the path is a folder not a file
+const int NOT_A_FILE = 17
