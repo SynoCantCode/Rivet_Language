@@ -1,0 +1,174 @@
+//fake sd controller, qemu only
+//fakes both controllers, they share the one test card
+//qemu has nothing at the controller's addresses so each load or store there traps
+//the kernel hands it here and this acts like the controller
+include card_constants
+include cpu
+include print
+
+//where run.sh -card puts the card image
+const unsigned int IMAGE = 0x84000000
+//8 MB test card
+const int BLOCKS = 16384
+//acmd41s answer when ready, ready + big card + 2.7 to 3.6 V
+const unsigned int READY_ANSWER = 0xC0FF8000
+//cmd3s answer, address 0x1234 + the cards state
+const int ADDRESS_ANSWER = 0x12340500
+
+//the controller's registers
+int argument = 0
+int status = 0
+int clock = 0
+int bus = 0
+int response = 0
+//how many times acmd41 was asked
+int ready_asks = 0
+int buffer[128]
+
+//true if the address is one of the controller's
+fn bool is_register(int where)
+    unsigned int spot = where as unsigned int
+    if (spot >= card_constants.SLOT_SD_BASE and spot < card_constants.SLOT_SD_BASE + 0x2000)
+        return true
+    endif
+    return spot >= card_constants.BREAKOUT_SD_BASE and spot < card_constants.BREAKOUT_SD_BASE + 0x2000
+endfn
+
+//a trapped load or store, do it then skip it
+fn void handler(int address, int^ saved)
+    int instruction = load int from address
+    int opcode = instruction AND 0x7F
+    int size = (instruction SHR 12) AND 7
+    unsigned int spot = cpu.trap_value() as unsigned int
+    unsigned int base = card_constants.SLOT_SD_BASE
+    if (spot >= card_constants.BREAKOUT_SD_BASE)
+        base = card_constants.BREAKOUT_SD_BASE
+    endif
+    int offset = (spot - base) as int
+    //the controller only takes whole words
+    if (size != 2)
+        print.print("fake sd: not a whole word at ")
+        print.hex(address)
+        print.nl()
+        while (1 == 1)
+        endwhile
+    endif
+    if (opcode == 0x03)
+        int rd = (instruction SHR 7) AND 31
+        if (rd != 0)
+            saved[rd] = read_register(offset)
+        endif
+    else
+        int rs2 = (instruction SHR 20) AND 31
+        int value = 0
+        if (rs2 != 0)
+            value = saved[rs2]
+        endif
+        write_register(offset, value)
+    endif
+    cpu.set_trap_address(address + 4)
+endfn
+
+fn int read_register(int offset)
+    if (offset == 0x08)
+        //never busy and dat0 high
+        return status OR 0x40
+    elif (offset == 0x0C)
+        return clock
+    elif (offset == 0x10)
+        return response
+    elif (offset == 0x20)
+        return bus
+    elif (offset >= 0x1000 and offset < 0x1200)
+        return buffer[(offset - 0x1000) / 4]
+    endif
+    return 0
+endfn
+
+fn void write_register(int offset, int value)
+    if (offset == 0x00)
+        run_command(value)
+    elif (offset == 0x04)
+        argument = value
+    elif (offset == 0x0C)
+        clock = value
+        if (value == 1)
+            print.print("fake sd: fast clock\n")
+        endif
+    elif (offset == 0x20)
+        bus = value
+        if (value == 1)
+            print.print("fake sd: 4 wires\n")
+        endif
+    elif (offset >= 0x1000 and offset < 0x1200)
+        buffer[(offset - 0x1000) / 4] = value
+    endif
+endfn
+
+//does the whole command at once so it is never busy
+fn void run_command(int command)
+    int number = command AND 63
+    int data = (command SHR 8) AND 3
+    status = 0
+    response = 0
+    //cmd8, a real card sends its argument back
+    if (number == 8)
+        response = argument AND 0xFFF
+    endif
+    //acmd41, a real card says not ready a few times first
+    //and its answer has no crc so the controller flags it
+    if (number == 41)
+        ready_asks = ready_asks + 1
+        status = card_constants.ANSWER_CRC_BIT
+        if (ready_asks < 3)
+            print.print("fake sd: not ready yet\n")
+            response = 0x00FF8000
+        else
+            response = READY_ANSWER as int
+        endif
+    endif
+    //cmd3, a real card makes up an address
+    if (number == 3)
+        print.print("fake sd: my address is 0x1234\n")
+        response = ADDRESS_ANSWER
+    endif
+    //cmd7, a real card only answers its own address
+    if (number == 7)
+        if (argument == (ADDRESS_ANSWER SHR 16) SHL 16)
+            print.print("fake sd: selected\n")
+        else
+            status = card_constants.NO_ANSWER_BIT
+        endif
+    endif
+    if (data == 1)
+        read_card(argument)
+    elif (data == 2)
+        write_card(argument)
+    endif
+endfn
+
+//image block into the buffer
+fn void read_card(int block)
+    if (block < 0 or block >= BLOCKS)
+        status = card_constants.NO_DATA_BIT
+    else
+        unsigned int where = IMAGE + (block * 512) as unsigned int
+        for (int i = 0; i < 128; i = i + 1)
+            buffer[i] = load int from where + ((i * 4) as unsigned int)
+        endfor
+    endif
+endfn
+
+//buffer onto the image block
+fn void write_card(int block)
+    if (block < 0 or block >= BLOCKS)
+        status = card_constants.REFUSED_BIT
+    else
+        unsigned int where = IMAGE + (block * 512) as unsigned int
+        for (int i = 0; i < 128; i = i + 1)
+            store buffer[i] to where + ((i * 4) as unsigned int)
+        endfor
+        //the card's answer, 2 = accepted
+        status = 0x200
+    endif
+endfn

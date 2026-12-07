@@ -1,0 +1,158 @@
+//the card driver, works for both sd controllers
+//base picks the controller, SLOT_SD_BASE or BREAKOUT_SD_BASE
+include card_constants
+include os
+
+//wait until the controller is free
+fn void wait_idle(unsigned int base)
+    int status = load int from base + card_constants.STATUS_REG
+    while ((status AND card_constants.BUSY_BIT) != 0)
+        status = load int from base + card_constants.STATUS_REG
+    endwhile
+endfn
+
+//wait until the card lets go of dat0
+fn void wait_card_free(unsigned int base)
+    int status = load int from base + card_constants.STATUS_REG
+    while ((status AND card_constants.DAT0_BIT) == 0)
+        status = load int from base + card_constants.STATUS_REG
+    endwhile
+endfn
+
+//send one command and wait for it to finish
+//gives back OK or an error
+fn int run(unsigned int base, int command, int argument)
+    wait_idle(base)
+    store argument to base + card_constants.ARGUMENT_REG
+    store command to base + card_constants.COMMAND_REG
+    wait_idle(base)
+    int status = load int from base + card_constants.STATUS_REG
+    return check_status(status)
+endfn
+
+//the first error bit in status as a number, or OK
+fn int check_status(int status)
+    if ((status AND card_constants.NO_ANSWER_BIT) != 0)
+        return card_constants.NO_ANSWER
+    elif ((status AND card_constants.ANSWER_CRC_BIT) != 0)
+        return card_constants.ANSWER_CRC
+    elif ((status AND card_constants.NO_DATA_BIT) != 0)
+        return card_constants.NO_DATA
+    elif ((status AND card_constants.DATA_CRC_BIT) != 0)
+        return card_constants.DATA_CRC
+    elif ((status AND card_constants.REFUSED_BIT) != 0)
+        return card_constants.REFUSED
+    endif
+    return card_constants.OK
+endfn
+
+//block into dest, 512 bytes, gives back OK or an error
+fn int read_block(unsigned int base, int block, unsigned char^ dest)
+    int result = run(base, card_constants.READ_BLOCK_CMD17, block)
+    if (result != card_constants.OK)
+        return result
+    endif
+    //the buffer only takes whole words, so split each into 4 bytes
+    for (int i = 0; i < card_constants.WORDS; i = i + 1)
+        int k = i * 4
+        int word = load int from base + card_constants.BUFFER_REG + (k as unsigned int)
+        dest[k] = word as unsigned char
+        dest[k + 1] = (word SHR 8) as unsigned char
+        dest[k + 2] = (word SHR 16) as unsigned char
+        dest[k + 3] = (word SHR 24) as unsigned char
+    endfor
+    return card_constants.OK
+endfn
+
+//src onto block, 512 bytes, gives back OK or an error
+fn int write_block(unsigned int base, int block, unsigned char^ src)
+    //the buffer may still be in use
+    wait_idle(base)
+    //join each 4 bytes into a word
+    for (int i = 0; i < card_constants.WORDS; i = i + 1)
+        int k = i * 4
+        int word = src[k] as int
+        word = word OR ((src[k + 1] as int) SHL 8)
+        word = word OR ((src[k + 2] as int) SHL 16)
+        word = word OR ((src[k + 3] as int) SHL 24)
+        store word to base + card_constants.BUFFER_REG + (k as unsigned int)
+    endfor
+    return run(base, card_constants.WRITE_BLOCK_CMD24, block)
+endfn
+
+//wake the card up and set it up, once at power on
+//gives back OK or an error
+fn int wake_up(unsigned int base)
+    //slow clock, the card starts out slow
+    store card_constants.SLOW_CLOCK to base + card_constants.CLOCK_REG
+    //the card needs a moment after power on
+    os.sleep(20)
+    run(base, card_constants.RESET_CMD0, 0)
+    int result = run(base, card_constants.CHECK_VOLTAGE_CMD8, card_constants.VOLTAGE_PATTERN)
+    if (result != card_constants.OK)
+        return result
+    endif
+    //it sends the pattern back if 3.3 V is ok
+    int echo = load int from base + card_constants.RESPONSE_REG
+    if ((echo AND 0xFFF) != card_constants.VOLTAGE_PATTERN)
+        return card_constants.WRONG_VOLTAGE
+    endif
+    result = ask_until_ready(base)
+    if (result != card_constants.OK)
+        return result
+    endif
+    //the card only picks an address after its id was asked for
+    result = run(base, card_constants.CARD_ID_CMD2, 0)
+    if (result != card_constants.OK)
+        return result
+    endif
+    result = run(base, card_constants.CARD_ADDRESS_CMD3, 0)
+    if (result != card_constants.OK)
+        return result
+    endif
+    //its address is the top 16 bits, kept there since thats where cmd7 and cmd55 want it
+    int reply = load int from base + card_constants.RESPONSE_REG
+    int card_address = (reply SHR 16) SHL 16
+    //from now on it takes reads and writes
+    result = run(base, card_constants.SELECT_CMD7, card_address)
+    if (result != card_constants.OK)
+        return result
+    endif
+    //it can be busy for a moment after being picked
+    wait_card_free(base)
+    //set up so it can go full speed
+    store card_constants.FAST_CLOCK to base + card_constants.CLOCK_REG
+    //only the breakout has 4 data wires
+    if (base == card_constants.BREAKOUT_SD_BASE)
+        //the card first then the controller, so both switch
+        run(base, card_constants.APP_COMMAND_CMD55, card_address)
+        result = run(base, card_constants.BUS_WIDTH_ACMD6, card_constants.FOUR_WIRES)
+        if (result != card_constants.OK)
+            return result
+        endif
+        store card_constants.FOUR_WIRE_BUS to base + card_constants.BUS_REG
+    endif
+    return card_constants.OK
+endfn
+
+//ask the card are you ready until it says yes
+//gives back OK or an error
+fn int ask_until_ready(unsigned int base)
+    unsigned int answer = 0
+    int tries = 0
+    while ((answer AND card_constants.READY_BIT) == 0)
+        tries = tries + 1
+        if (tries > card_constants.READY_TRIES)
+            return card_constants.NOT_READY
+        endif
+        //0 = no card address yet
+        run(base, card_constants.APP_COMMAND_CMD55, 0)
+        int result = run(base, card_constants.READY_CHECK_ACMD41, card_constants.READY_CHECK_ARGUMENT)
+        //this answer never has a right crc so only no answer counts
+        if (result == card_constants.NO_ANSWER)
+            return result
+        endif
+        answer = load unsigned int from base + card_constants.RESPONSE_REG
+    endwhile
+    return card_constants.OK
+endfn

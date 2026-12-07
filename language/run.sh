@@ -13,8 +13,9 @@
 #          -debug    run it paused inside gdb, to step through it one instruction at a time
 #          -size     print how many bytes the finished program takes, at the end
 #          -time     print how long building and running took, at the end
-#   Example: ./run.sh tests/hello.riv -ast -s
-#            ./run.sh tests/hello.riv -d -norun
+#          -card     put the fake SD card image in memory at 0x84000000 (made by runtime/qemu/make_card.py)
+#   Example: ./run.sh ../programs/os/kernel.riv -ast -s
+#            ./run.sh ../programs/os/kernel.riv -d -norun
 set -e
 
 # -time: the clock when the script started, in nanoseconds
@@ -26,7 +27,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 RIVETC="$DIR/compiler/build/rivetc.exe"
 RT="$DIR/runtime"       # start.s, long_math.s and link.ld live here: part of every program
 LIBS="$DIR/libraries"   # the files a program asks for with include, like console.riv (their assembly is in libraries/asm)
-FLAG_LIST="-tokens, -ast, -s, -d, -hex, -norun, -trace, -debug, -size or -time"
+FLAG_LIST="-tokens, -ast, -s, -d, -hex, -norun, -trace, -debug, -size, -time or -card"
 if [ -z "$1" ]; then
     echo "Usage: run.sh file.riv|file.s [flags]   flags: $FLAG_LIST"
     exit 1
@@ -45,6 +46,7 @@ TRACE_IT=no
 DEBUG_IT=no
 SHOW_SIZE=no
 SHOW_TIME=no
+USE_CARD=no
 STOP_AFTER_COMPILE=no     # -tokens, -ast and -s only print, they don't run the program
 for FLAG in "${@:2}"; do
     case "$FLAG" in
@@ -58,6 +60,7 @@ for FLAG in "${@:2}"; do
         -debug)  DEBUG_IT=yes ;;
         -size)   SHOW_SIZE=yes ;;
         -time)   SHOW_TIME=yes ;;
+        -card)   USE_CARD=yes ;;
         *)       echo "run.sh: unknown flag $FLAG (use $FLAG_LIST)"; exit 1 ;;
     esac
 done
@@ -176,6 +179,19 @@ if [ "$RUN_IT" = no ]; then
     exit 0
 fi
 
+# -card: QEMU copies the card image into memory at 0x84000000 before the program starts
+# (programs/os/drivers/card.riv reads and writes it there). Made once, then reused;
+# delete build/card.img to get a fresh one. Anything written to it is gone when QEMU stops
+QEMU_CARD=()
+if [ "$USE_CARD" = yes ]; then
+    CARD_IMAGE="$OUT/card.img"
+    if [ ! -f "$CARD_IMAGE" ]; then
+        python "$RT/qemu/make_card.py" "$CARD_IMAGE"
+    fi
+    if command -v cygpath > /dev/null; then CARD_IMAGE="$(cygpath -m "$CARD_IMAGE")"; fi
+    QEMU_CARD=(-device "loader,file=$CARD_IMAGE,addr=0x84000000,force-raw=on")
+fi
+
 # -debug: QEMU starts paused and waits for gdb, and the program's own output goes to a file
 # so it doesn't mix with what you type. Useful gdb commands:
 #   si             run one instruction        i r a0 sp      show registers
@@ -186,7 +202,7 @@ if [ "$DEBUG_IT" = yes ]; then
     OUTPUT_FILE="$OUT/$NAME.output.txt"
     if command -v cygpath > /dev/null; then OUTPUT_FILE="$(cygpath -m "$OUTPUT_FILE")"; fi
     "$TC/qemu-system-riscv32" -M virt -bios none -display none -monitor none \
-        -serial "file:$OUTPUT_FILE" -kernel "$OUT/$NAME.elf" -s -S &
+        -serial "file:$OUTPUT_FILE" "${QEMU_CARD[@]}" -kernel "$OUT/$NAME.elf" -s -S &
     QEMU_PID=$!
     echo "[debug: stops at the program's first instruction. si = one instruction, b *main = stop at main, c = continue, i r = registers, q = quit]"
     "$GDB" -q -iex "set osabi none" "$OUT/$NAME.elf" \
@@ -213,7 +229,7 @@ fi
 
 # step 3: run it. 10 s limit so a program stuck in a loop can't hang the terminal
 status=0
-/usr/bin/timeout 10 "$TC/qemu-system-riscv32" -M virt -bios none -nographic "${QEMU_EXTRA[@]}" -kernel "$OUT/$NAME.elf" || status=$?
+/usr/bin/timeout 10 "$TC/qemu-system-riscv32" -M virt -bios none -nographic "${QEMU_EXTRA[@]}" "${QEMU_CARD[@]}" -kernel "$OUT/$NAME.elf" || status=$?
 TIME_RAN=$(date +%s%N)
 if [ $status -eq 124 ]; then echo "[TIMEOUT: program never exited]"; fi
 echo "[exit code $status]"

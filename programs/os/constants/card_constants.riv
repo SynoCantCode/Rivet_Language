@@ -1,0 +1,81 @@
+//the card's constants
+
+//the two sd controllers, same registers at different places
+//a, the board's own slot, 1 data wire
+const unsigned int SLOT_SD_BASE = 0xE8040000
+//b, the 4 wire breakout on pmod 0
+const unsigned int BREAKOUT_SD_BASE = 0xE80D0000
+
+//registers, how far past the base
+const unsigned int COMMAND_REG = 0x00
+const unsigned int ARGUMENT_REG = 0x04
+const unsigned int STATUS_REG = 0x08
+const unsigned int CLOCK_REG = 0x0C
+const unsigned int RESPONSE_REG = 0x10
+const unsigned int BUS_REG = 0x20
+const unsigned int BUFFER_REG = 0x1000
+
+//clock speeds
+const int SLOW_CLOCK = 0
+//20 MHz, once the card is set up
+const int FAST_CLOCK = 1
+
+//data wires, BUS_REG
+const int FOUR_WIRE_BUS = 1
+
+//commands, number + answer kind + data kind
+//cmd0 no answer back to the start
+const int RESET_CMD0 = 0x000
+//cmd8 short answer can you run on 3.3 V
+const int CHECK_VOLTAGE_CMD8 = 0x048
+//cmd8s argument 1 = 3.3 V and AA = a pattern it sends back
+const int VOLTAGE_PATTERN = 0x1AA
+//cmd55 short answer the next command is an app command
+const int APP_COMMAND_CMD55 = 0x077
+//acmd41 short answer are you ready
+const int READY_CHECK_ACMD41 = 0x069
+//acmd41s argument, bit 30 = we take big cards, bits 23 to 15 = 2.7 to 3.6 V
+const int READY_CHECK_ARGUMENT = 0x40FF8000
+//in acmd41s answer, 1 = ready
+const unsigned int READY_BIT = 0x80000000
+//about a second of asking
+const int READY_TRIES = 3000
+//cmd2 long answer the cards id, name and serial number
+const int CARD_ID_CMD2 = 0x082
+//cmd3 short answer the card picks its address
+const int CARD_ADDRESS_CMD3 = 0x043
+//cmd7 short answer talk to the card at this address
+const int SELECT_CMD7 = 0x047
+//acmd6 short answer how many data wires
+const int BUS_WIDTH_ACMD6 = 0x046
+//acmd6s argument, 2 = 4 wires
+const int FOUR_WIRES = 2
+//cmd17 short answer read a block
+const int READ_BLOCK_CMD17 = 0x151
+//cmd24 short answer write a block
+const int WRITE_BLOCK_CMD24 = 0x258
+
+//status bits
+const int BUSY_BIT = 1
+const int NO_ANSWER_BIT = 2
+const int ANSWER_CRC_BIT = 4
+const int NO_DATA_BIT = 8
+const int DATA_CRC_BIT = 16
+const int REFUSED_BIT = 32
+//the dat0 wire, 0 = the card is busy
+const int DAT0_BIT = 64
+
+const int BLOCK = 512
+const int WORDS = 128
+
+//what read_block and write_block give back, the status bit's number
+const int OK = 0
+const int NO_ANSWER = 1
+const int ANSWER_CRC = 2
+const int NO_DATA = 3
+const int DATA_CRC = 4
+const int REFUSED = 5
+//wake_up only, the card didnt send the pattern back
+const int WRONG_VOLTAGE = 6
+//wake_up only, never said ready
+const int NOT_READY = 7

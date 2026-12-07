@@ -20,6 +20,9 @@ extern fn int cause()
 // where the program was when the last trap happened
 extern fn int trap_address()
 
+// the trap's extra value, for a bad load or store the address it tried
+extern fn int trap_value()
+
 // change where the program carries on after a trap
 extern fn void set_trap_address(int address)
 

@@ -1,9 +1,9 @@
 //the timer's constants
 
 //qemu addresses
-const unsigned int MTIME = 0x0200BFF8
-const unsigned int MTIMECMP = 0x02004000
-const unsigned int MTIMECMP_HIGH = 0x02004004
+const unsigned int MTIME_REG = 0x0200BFF8
+const unsigned int MTIMECMP_REG = 0x02004000
+const unsigned int MTIMECMP_HIGH_REG = 0x02004004
 //half a second
 const int ONE_TICK = 5000000
 //one millisecond

@@ -1,0 +1,26 @@
+//fat32's constants
+
+//which card, the index into fat32's arrays
+const int OS_CARD = 0
+const int GAME_CARD = 1
+
+//block 0, the mbr
+//the first partition's start block
+const int PARTITION_START_AT = 454
+//an mbr and a boot sector both end in 55 AA, read as 0xAA55
+const int SIGNATURE_AT = 510
+const int SIGNATURE = 0xAA55
+
+//the partition's first block, the boot sector
+const int BYTES_PER_BLOCK_AT = 11
+const int BLOCKS_PER_CLUSTER_AT = 13
+const int RESERVED_BLOCKS_AT = 14
+const int FAT_COUNT_AT = 16
+const int BLOCKS_PER_FAT_AT = 36
+const int ROOT_CLUSTER_AT = 44
+
+//cluster numbers start at 2, 0 and 1 mean other things in the fat
+const int FIRST_CLUSTER = 2
+
+//errors, past the card's own 1 to 7
+const int NOT_FAT32 = 10

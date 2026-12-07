@@ -1,4 +1,4 @@
 //the exit syscall's constants
 
 //qemu's stop device
-const unsigned int QEMU_STOP = 0x00100000
+const unsigned int QEMU_STOP_REG = 0x00100000

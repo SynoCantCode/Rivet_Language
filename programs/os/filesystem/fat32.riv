@@ -1,0 +1,93 @@
+//fat32, finds reads and writes files on the card
+//only talks to the card through card.read_block and card.write_block
+//which picks the card, OS_CARD or GAME_CARD
+include card
+include card_constants
+include fat32_constants
+include print
+
+//each card's layout, learned by start
+//slot OS_CARD = the os card, slot GAME_CARD = the game card
+int partition_start_per_card[2]
+int blocks_per_cluster_per_card[2]
+int fat_start_per_card[2]
+int data_start_per_card[2]
+int root_cluster_per_card[2]
+
+//one block to work in, unsigned so a byte reads as 0 to 255
+unsigned char work[512]
+
+//2 bytes in work low byte first
+fn int read16(int at)
+    int low = work[at] as int
+    int high = work[at + 1] as int
+    return low OR (high SHL 8)
+endfn
+
+//4 bytes in work low byte first
+fn int read32(int at)
+    return read16(at) OR (read16(at + 2) SHL 16)
+endfn
+
+//the controller a card sits on
+fn unsigned int base_of(int which)
+    if (which == fat32_constants.OS_CARD)
+        return card_constants.SLOT_SD_BASE
+    endif
+    return card_constants.BREAKOUT_SD_BASE
+endfn
+
+//learn where things are on the card, once after card.wake_up
+//gives back OK or an error
+fn int start(int which)
+    unsigned int base = base_of(which)
+    //block 0 says where the partition starts
+    int result = card.read_block(base, 0, &work[0])
+    if (result != card_constants.OK)
+        return result
+    endif
+    if (read16(fat32_constants.SIGNATURE_AT) != fat32_constants.SIGNATURE)
+        return fat32_constants.NOT_FAT32
+    endif
+    partition_start_per_card[which] = read32(fat32_constants.PARTITION_START_AT)
+    //the partition's first block has the layout
+    result = card.read_block(base, partition_start_per_card[which], &work[0])
+    if (result != card_constants.OK)
+        return result
+    endif
+    if (read16(fat32_constants.SIGNATURE_AT) != fat32_constants.SIGNATURE)
+        return fat32_constants.NOT_FAT32
+    endif
+    if (read16(fat32_constants.BYTES_PER_BLOCK_AT) != card_constants.BLOCK)
+        return fat32_constants.NOT_FAT32
+    endif
+    blocks_per_cluster_per_card[which] = work[fat32_constants.BLOCKS_PER_CLUSTER_AT] as int
+    root_cluster_per_card[which] = read32(fat32_constants.ROOT_CLUSTER_AT)
+    //the fat comes after the reserved blocks
+    fat_start_per_card[which] = partition_start_per_card[which] + read16(fat32_constants.RESERVED_BLOCKS_AT)
+    //the data comes after every copy of the fat
+    int fats = work[fat32_constants.FAT_COUNT_AT] as int
+    data_start_per_card[which] = fat_start_per_card[which] + fats * read32(fat32_constants.BLOCKS_PER_FAT_AT)
+    return card_constants.OK
+endfn
+
+//the first block of a cluster yippee!
+fn int cluster_block(int which, int cluster)
+    int clusters_in = cluster - fat32_constants.FIRST_CLUSTER
+    return data_start_per_card[which] + clusters_in * blocks_per_cluster_per_card[which]
+endfn
+
+//for testing, prints what start learned
+fn void print_layout(int which)
+    print.print("fat32: partition ")
+    print.num(partition_start_per_card[which])
+    print.print(", blocks per cluster ")
+    print.num(blocks_per_cluster_per_card[which])
+    print.print(", fat ")
+    print.num(fat_start_per_card[which])
+    print.print(", data ")
+    print.num(data_start_per_card[which])
+    print.print(", root cluster ")
+    print.num(root_cluster_per_card[which])
+    print.nl()
+endfn

@@ -4,9 +4,9 @@ include exit_constants
 //the game is done, for now stop qemu with its code
 fn void handler(int code)
     if (code == 0)
-        store 0x5555 to exit_constants.QEMU_STOP
+        store 0x5555 to exit_constants.QEMU_STOP_REG
     else
-        store (code SHL 16) OR 0x3333 to exit_constants.QEMU_STOP
+        store (code SHL 16) OR 0x3333 to exit_constants.QEMU_STOP_REG
     endif
     //wait here until qemu stops
     while (1 == 1)

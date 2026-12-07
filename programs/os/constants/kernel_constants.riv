@@ -8,3 +8,7 @@ const unsigned int TIMER = 0x80000007
 //saved register numbers
 const int A0 = 10
 const int A7 = 17
+
+//mcause for a bad load and a bad store
+const int BAD_LOAD = 5
+const int BAD_STORE = 7

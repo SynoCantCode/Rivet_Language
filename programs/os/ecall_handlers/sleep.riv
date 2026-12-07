@@ -4,16 +4,16 @@ include timer_constants
 
 //wait ms milliseconds, the cpu rests
 fn void handler(int ms)
-    int now = load int from timer_constants.MTIME
+    int now = load int from timer_constants.MTIME_REG
     int wake = now + ms * timer_constants.PER_MS
     //alarm at wake
-    store 0 to timer_constants.MTIMECMP_HIGH
-    store wake to timer_constants.MTIMECMP
+    store 0 to timer_constants.MTIMECMP_HIGH_REG
+    store wake to timer_constants.MTIMECMP_REG
     cpu.timer_on()
     //rest until wake
     while (now - wake < 0)
         cpu.wait()
-        now = load int from timer_constants.MTIME
+        now = load int from timer_constants.MTIME_REG
     endwhile
     cpu.timer_off()
 endfn

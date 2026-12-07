@@ -10,6 +10,7 @@
 .globl cpu.timer_off
 .globl cpu.cause
 .globl cpu.trap_address
+.globl cpu.trap_value
 .globl cpu.set_trap_address
 .globl cpu.wait
 .globl cpu.syscall
@@ -65,6 +66,14 @@ cpu.cause:
 
 cpu.trap_address:
     csrr a0, mepc
+    ret
+
+# cpu.trap_value: the last trap's extra value
+# takes nothing
+# gives back mtval in a0: for a bad load or store the address it tried
+
+cpu.trap_value:
+    csrr a0, mtval
     ret
 
 # cpu.set_trap_address: change where the program carries on after a trap
