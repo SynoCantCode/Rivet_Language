@@ -7,3 +7,11 @@ extern fn void sleep(int ms)
 
 // the game is done, code says how it ended (0 = fine)
 extern fn void exit(int code)
+
+// save size bytes from data as the save called name (1 to 8 letters), on the game card
+// gives back 0 when it worked, or an error number
+extern fn int save_game(str name, unsigned char^ data, int size)
+
+// load the save called name into dest, room is how many bytes fit there
+// gives back how many bytes it read, or a negative error number
+extern fn int load_game(str name, unsigned char^ dest, int room)

@@ -1,0 +1,22 @@
+//the load_game syscall: a save from the game card into the game's memory
+include string
+include card_constants
+include fat32_constants
+include fat32
+include save_game
+
+//read the save called name into dest, room is how many bytes fit there
+//gives back how many bytes it read, or minus an error
+fn int handler(unsigned int name_address, int name_length, unsigned int dest, int room)
+    int result = save_game.check(name_address, name_length, dest, room)
+    if (result != card_constants.OK)
+        return 0 - result
+    endif
+    str name = string.make(name_address as char^, name_length)
+    int size = 0
+    result = fat32.read(fat32_constants.GAME_CARD, save_game.path(name), dest as unsigned char^, room, &size)
+    if (result != card_constants.OK)
+        return 0 - result
+    endif
+    return size
+endfn

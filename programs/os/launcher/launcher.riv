@@ -1,0 +1,68 @@
+//loading a game, running it, and ending it when it crashes
+include print
+include cpu
+include game
+include kernel_constants
+include card_constants
+include fat32_constants
+include fat32
+
+//set when the game crashed instead of exiting
+bool game_crashed = false
+
+//load a game from the game card and run it until it exits or crashes
+fn void launch_game(str path)
+    int size = 0
+    int result = fat32.read(fat32_constants.GAME_CARD, path, kernel_constants.GAME_ADDRESS as unsigned char^, kernel_constants.GAME_ROOM, &size)
+    if (result != card_constants.OK)
+        print.print("kernel: cant load ")
+        print.print(path)
+        print.print(", error ")
+        print.num(result)
+        print.nl()
+        return
+    endif
+    print.print("kernel: running ")
+    print.print(path)
+    print.print(", ")
+    print.num(size)
+    print.print(" bytes")
+    print.nl()
+    game_crashed = false
+    int code = game.enter(kernel_constants.GAME_ADDRESS)
+    if (game_crashed)
+        print.print("kernel: back from the game, it crashed")
+        print.nl()
+    else
+        print.print("kernel: back from the game, exit code ")
+        print.num(code)
+        print.nl()
+    endif
+endfn
+
+//the game did something it may not, end it and go back to the kernel
+fn void end_crashed_game(int cause, int address)
+    print.print("kernel: the game crashed, cause ")
+    print.num(cause)
+    print.print(" at ")
+    print.hex(address)
+    print.print(", value ")
+    print.hex(cpu.trap_value())
+    print.nl()
+    game_crashed = true
+    game.leave(0)
+endfn
+
+//true if size bytes from address are all inside the game's memory
+//the kernel checks this before it touches memory a game pointed at, the memory rules dont stop the kernel
+fn bool game_owns(unsigned int address, int size)
+    if (size < 0)
+        return false
+    endif
+    unsigned int end = address + (size as unsigned int)
+    //end < address means it went past the top and wrapped around
+    if (address < kernel_constants.GAME_ADDRESS or end > kernel_constants.GAME_END or end < address)
+        return false
+    endif
+    return true
+endfn

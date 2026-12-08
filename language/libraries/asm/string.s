@@ -8,6 +8,7 @@
 .globl string.join
 .globl string.find
 .globl string.slice
+.globl string.make
 
 # string.equal: true if both strings have the same letters
 # a0 = address of a's letters
@@ -199,4 +200,13 @@ slice_start_ok:
 slice_count_ok:
     add a0, a0, a2
     mv a1, a3
+    ret
+
+# string.make: a string from an address and a length
+# a0 = the address of the first letter
+# a1 = how many letters
+# gives back a string: a0 = its address, a1 = its length
+# a string is exactly those two values, already in a0 and a1, so there is nothing to do
+
+string.make:
     ret

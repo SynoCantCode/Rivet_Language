@@ -1,19 +1,19 @@
 //the sleep syscall
 include cpu
+include runtime
 include timer_constants
 
 //wait ms milliseconds, the cpu rests
 fn void handler(int ms)
-    int now = load int from timer_constants.MTIME_REG
-    int wake = now + ms * timer_constants.PER_MS
+    long now = runtime.timer_now()
+    long wake = now + (ms as long) * (runtime.ticks_per_ms() as long)
     //alarm at wake
-    store 0 to timer_constants.MTIMECMP_HIGH_REG
-    store wake to timer_constants.MTIMECMP_REG
+    runtime.set_alarm(wake)
     cpu.timer_on()
     //rest until wake
-    while (now - wake < 0)
+    while (now < wake)
         cpu.wait()
-        now = load int from timer_constants.MTIME_REG
+        now = runtime.timer_now()
     endwhile
     cpu.timer_off()
 endfn

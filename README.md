@@ -8,8 +8,8 @@ The language puts types first like C++, doesn't use semicolons, and closes every
 ## Documentation
 
 - [Compiler Information](docs/compiler-information.pdf) (PDF): how the compiler works, stage by stage (lexer, parser, checker, code generator), with real output, and how the assembly runs
-- [Library Manual](docs/library-manual.pdf) (PDF): how to run a program and every flag of `run.sh`, then the runtime (the parts that differ between the board and QEMU) and every library function (`print`, `mem`, `math`, `fmath`, `string`, `cpu`, `trap`, `os`, `time`): what it does, how it works, and its RISC-V assembly
-- [Kernel Manual](docs/kernel-manual.pdf) (PDF): the console's OS written in Rivet: start-up and the boot program, the full memory map, traps and system calls, the SD card driver and FAT32, and how it's tested in QEMU and on the board
+- [Library Manual](docs/library-manual.pdf) (PDF): how to run a program and every flag of `run.sh`, then the runtime (the parts that differ between the board and QEMU) and every library function (`print`, `mem`, `math`, `fmath`, `string`, `time`, and for the operating system `cpu`, `trap`, `os`, `game`): what it does, how it works, and its RISC-V assembly
+- [Kernel Manual](docs/kernel-manual.pdf) (PDF): the console's OS written in Rivet: start-up and the boot program, the full memory map, traps and system calls, the SD card driver and FAT32, running games in user mode with memory protection, the save and load system calls, and how it's tested in QEMU and on the board
 
 ## Progress reports
 
@@ -31,13 +31,13 @@ The code generator covers the whole language as it's designed today. `language/c
 | Folder | What's in it |
 |---|---|
 | `language/compiler` | the compiler: `src/` (C++) and its `Makefile` |
-| `language/libraries` | the libraries a program can `include` (`print`, `mem`, `math`, `fmath`, `string`, and for the operating system `cpu`, `trap`, `os`): a `.riv` file of `extern` lines and the hand-written RISC-V assembly in `asm/` |
-| `language/runtime` | the start-up code and linker script that every program is built with |
-| `language/vscode` | a VS Code extension: colours for `.riv` files and hover help for RISC-V instructions in `.s` files |
-| `programs` | the console's software written in Rivet: `programs/os` is the operating system's kernel, `programs/games` is where its games will go |
+| `language/libraries` | the libraries a program can `include` (`print`, `mem`, `math`, `fmath`, `string`, `time`, and for the operating system `cpu`, `trap`, `os`, `game`): a `.riv` file of `extern` lines and the hand-written RISC-V assembly in `asm/` |
+| `language/runtime` | the start-up code, linker scripts and the few routines that differ per machine, one folder per kind of program: `board/` (programs in the board's flash), `kernel/` (the kernel, loaded into DDR3), `game/` (games, loaded by the kernel), `qemu/` (QEMU) |
+| `language/vscode` | a VS Code extension: colours, hover help, go to definition and call hierarchy for `.riv` files, and hover help for RISC-V instructions in `.s` files |
+| `programs` | the console's software written in Rivet: `programs/os` is the operating system (the boot program and the kernel), `programs/games` is where its games will go |
 
 ## Building and running
 
 To build the compiler you need g++ and make. Run `make` in `language/compiler` and it builds `build/rivetc.exe`.
 
-`language/run.sh game.riv` compiles a program, assembles and links it with the runtime and its libraries, and runs it in QEMU. It needs the RISC-V GNU tools (`riscv64-unknown-elf-as`, `-ld`) and `qemu-system-riscv32`; set `TC` to the folder they are in.
+`language/run.sh game.riv` compiles a program, assembles and links it with the runtime and its libraries. With no flag (or `-board`) it is built for the board's flash and written into it; `-kernel` builds the kernel for the boot program to load from the SD card, `-game` builds a game for the kernel to load, and `-qemu` builds it for QEMU and runs it there. It needs the RISC-V GNU tools (`riscv64-unknown-elf-as`, `-ld`) and `qemu-system-riscv32`; set `TC` to the folder they are in.

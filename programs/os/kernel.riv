@@ -1,113 +1,31 @@
 //the kernel
 include print
-include cpu
 include trap
-include os
-include sleep
-include exit
-include timer
 include kernel_constants
-include timer_constants
 include card_constants
 include card
 include fat32_constants
 include fat32
-include mem
-include fake_sd
+include game
+include traps
+include launcher
 
-//room for a file the test reads
-unsigned char file_data[10240]
-unsigned char file_back[10240]
-
-//the syscalls, same order as os.s
-enum Syscall
-    Sleep
-    Exit
-endenum
-
-//sleep syscall
-fn void sys_sleep(int ms)
-    print.print("kernel: sleep ")
-    print.num(ms)
-    print.nl()
-    sleep.handler(ms)
-endfn
-
-//exit syscall
-fn void sys_exit(int code)
-    print.print("kernel: game exited with code ")
-    print.num(code)
-    print.nl()
-    exit.handler(code)
-endfn
-
-//a game asked for something
-fn void handle_syscall(int address, int^ saved)
-    //which syscall
-    int number = saved[kernel_constants.A7]
-    if (number == Syscall::Sleep as int)
-        //how many ms
-        sys_sleep(saved[kernel_constants.A0])
-    elif (number == Syscall::Exit as int)
-        //the exit code
-        sys_exit(saved[kernel_constants.A0])
-    endif
-    //skip the ecall
-    cpu.set_trap_address(address + 4)
-endfn
-
-//something went wrong
-fn void handle_crash(int cause, int address)
-    print.print("kernel: unknown trap ")
-    print.hex(cause)
-    print.print(" at ")
-    print.hex(address)
-    print.nl()
-    //stop here
-    while (1 == 1)
-    endwhile
-endfn
-
-//runs on every trap, picks who handles it
+//runs on every trap (trap.s calls it by this name, so it stays in this file)
+//mcause bit 31 picks interrupt or exception
 fn void handle_trap(int cause, int address, int^ saved)
-    if (cause == kernel_constants.ECALL)
-        handle_syscall(address, saved)
-    elif (cause == kernel_constants.TIMER as int)
-        timer.handler()
-    elif ((cause == kernel_constants.BAD_LOAD or cause == kernel_constants.BAD_STORE) and fake_sd.is_register(cpu.trap_value()))
-        //qemu only, never happens on the board
-        fake_sd.handler(address, saved)
+    int code = cause AND kernel_constants.CODE_BITS
+    if ((cause AND (kernel_constants.INTERRUPT_BIT as int)) != 0)
+        traps.handle_interrupt(code, address)
     else
-        handle_crash(cause, address)
+        traps.handle_exception(code, address, saved)
     endif
-endfn
-
-//for testing, prints a file's first cluster, size and chain
-fn void test_file(str path)
-    int first = 0
-    int size = 0
-    int found = fat32.find_path(fat32_constants.OS_CARD, path, &first, &size)
-    print.print("fat32:   ")
-    print.print(path)
-    print.print(" found ")
-    print.num(found)
-    print.print(", size ")
-    print.num(size)
-    print.print(", chain")
-    int cluster = first
-    while (cluster >= fat32_constants.FIRST_CLUSTER and cluster < fat32_constants.END_OF_CHAIN)
-        print.print(" ")
-        print.num(cluster)
-        fat32.next_cluster(fat32_constants.OS_CARD, cluster, &cluster)
-    endwhile
-    print.print(" end\n")
 endfn
 
 fn int main()
     print.print("kernel: starting\n")
     trap.setup()
 
-    //test the card
+    //wake up the os card
     int started = card.wake_up(card_constants.SLOT_SD_BASE)
     print.print("card: wake_up gave ")
     print.num(started)
@@ -118,264 +36,17 @@ fn int main()
     print.num(start_result)
     print.nl()
     fat32.print_layout(fat32_constants.OS_CARD)
-    //root folder, hello.txt, big.txt's first cluster
-    int clusters[3] = [2, 3, 4]
-    for (int i = 0; i < clusters.len; i = i + 1)
-        print.print("fat32: cluster ")
-        print.num(clusters[i])
-        print.print(" starts at block ")
-        print.num(fat32.cluster_block(fat32_constants.OS_CARD, clusters[i]))
-        print.nl()
-    endfor
-    //big.txt's chain, should be 4 6 7
-    int chain_cluster = 4
-    print.print("fat32: big.txt chain")
-    while (chain_cluster < fat32_constants.END_OF_CHAIN)
-        print.print(" ")
-        print.num(chain_cluster)
-        int chain_result = fat32.next_cluster(fat32_constants.OS_CARD, chain_cluster, &chain_cluster)
-        if (chain_result != card_constants.OK)
-            print.print(" error ")
-            print.num(chain_result)
-            chain_cluster = fat32_constants.END_OF_CHAIN
-        endif
-    endwhile
-    print.print(" end\n")
-    //normal names into card names
-    str normal[7] = ["hello.txt", "saves", "Ocean.Bin", "game_1.sav", "mylongsave.txt", "a.text", "a*.txt"]
-    unsigned char card_form[11]
-    for (int i = 0; i < normal.len; i = i + 1)
-        int named = fat32.card_name(normal[i], 0, normal[i].len, &card_form[0])
-        print.print("fat32: card_name ")
-        print.print(normal[i])
-        print.print(" gave ")
-        print.num(named)
-        if (named == card_constants.OK)
-            print.print(" [")
-            for (int k = 0; k < 11; k = k + 1)
-                print.putc(card_form[k])
-            endfor
-            print.print("]")
-        endif
-        print.nl()
-    endfor
-    //follow some paths from the root folder
-    str paths[7] = ["hello.txt", "BIG.TXT", "/saves", "nope.txt", "saves/game1.sav", "hello.txt/x", "saves/../hello.txt"]
-    for (int i = 0; i < paths.len; i = i + 1)
-        int first = 0
-        int size = 0
-        int found = fat32.find_path(fat32_constants.OS_CARD, paths[i], &first, &size)
-        print.print("fat32: find_path ")
-        print.print(paths[i])
-        print.print(" gave ")
-        print.num(found)
-        print.print(", first cluster ")
-        print.num(first)
-        print.print(", size ")
-        print.num(size)
-        print.nl()
-    endfor
-    //read big.txt, 500 lines of "line 001 of big.txt"
-    int big_size = 0
-    int read_result = fat32.read(fat32_constants.OS_CARD, "big.txt", &file_data[0], 10240, &big_size)
-    print.print("fat32: read big.txt gave ")
-    print.num(read_result)
-    print.print(", size ")
-    print.num(big_size)
+    //wake up the game card and learn its layout
+    print.print("card: game card wake_up gave ")
+    print.num(card.wake_up(card_constants.BREAKOUT_SD_BASE))
     print.nl()
-    //each line is 20 bytes, its number is the digits at 5 6 7
-    int in_order = 0
-    for (int line = 0; line < 500; line = line + 1)
-        int at = line * 20
-        int number = ((file_data[at + 5] as int) - 48) * 100 + ((file_data[at + 6] as int) - 48) * 10 + ((file_data[at + 7] as int) - 48)
-        if (number == line + 1 and (file_data[at + 19] as int) == 10)
-            in_order = in_order + 1
-        endif
-    endfor
-    print.print("fat32: lines in order ")
-    print.num(in_order)
-    print.print(" of 500, last line ")
-    for (int i = 9980; i < 9999; i = i + 1)
-        print.putc(file_data[i])
-    endfor
+    print.print("fat32: game card start gave ")
+    print.num(fat32.start(fat32_constants.GAME_CARD))
     print.nl()
-    //too small a room
-    read_result = fat32.read(fat32_constants.OS_CARD, "big.txt", &file_data[0], 5000, &big_size)
-    print.print("fat32: read into 5000 bytes gave ")
-    print.num(read_result)
+    //what a game may touch, then the game
+    game.limit_memory()
+    launcher.launch_game("GAME.BIN")
+    print.print("kernel: nothing left to do")
     print.nl()
-
-    //write a new file in saves, 5000 bytes so it takes 2 clusters
-    for (int i = 0; i < 5000; i = i + 1)
-        file_data[i] = (i % 251) as unsigned char
-    endfor
-    int write_result = fat32.write(fat32_constants.OS_CARD, "saves/game1.sav", &file_data[0], 5000)
-    print.print("fat32: write saves/game1.sav gave ")
-    print.num(write_result)
-    print.nl()
-    test_file("saves/game1.sav")
-    //read it back into fresh room and compare
-    int back_size = 0
-    read_result = fat32.read(fat32_constants.OS_CARD, "saves/game1.sav", &file_back[0], 10240, &back_size)
-    bool same = mem.equal(&file_data[0], 5000, &file_back[0])
-    print.print("fat32: read back gave ")
-    print.num(read_result)
-    print.print(", size ")
-    print.num(back_size)
-    if (same and back_size == 5000)
-        print.print(", matches\n")
-    else
-        print.print(", differs\n")
-    endif
-    //replace hello.txt, its old cluster 3 should be free after
-    str new_text = "hello again, written by the kernel\n"
-    for (int i = 0; i < new_text.len; i = i + 1)
-        file_data[i] = new_text[i] as unsigned char
-    endfor
-    write_result = fat32.write(fat32_constants.OS_CARD, "hello.txt", &file_data[0], new_text.len)
-    print.print("fat32: write hello.txt gave ")
-    print.num(write_result)
-    print.nl()
-    test_file("hello.txt")
-    read_result = fat32.read(fat32_constants.OS_CARD, "hello.txt", &file_back[0], 10240, &back_size)
-    print.print("fat32: hello.txt now says ")
-    for (int i = 0; i < back_size; i = i + 1)
-        print.putc(file_back[i])
-    endfor
-    int old_entry = 0
-    fat32.next_cluster(fat32_constants.OS_CARD, 3, &old_entry)
-    print.print("fat32: cluster 3's fat entry is now ")
-    print.num(old_entry)
-    print.nl()
-    //an empty file
-    write_result = fat32.write(fat32_constants.OS_CARD, "empty.txt", &file_data[0], 0)
-    print.print("fat32: write empty.txt gave ")
-    print.num(write_result)
-    print.nl()
-    test_file("empty.txt")
-    //writes that must fail
-    str bad_paths[4] = ["saves", "nope/x.txt", "hello.txt/x", "bad*.txt"]
-    for (int i = 0; i < bad_paths.len; i = i + 1)
-        write_result = fat32.write(fat32_constants.OS_CARD, bad_paths[i], &file_data[0], 10)
-        print.print("fat32: write ")
-        print.print(bad_paths[i])
-        print.print(" gave ")
-        print.num(write_result)
-        print.nl()
-    endfor
-    //delete hello.txt, it is on cluster 10 now
-    int delete_result = fat32.delete(fat32_constants.OS_CARD, "hello.txt")
-    print.print("fat32: delete hello.txt gave ")
-    print.num(delete_result)
-    print.nl()
-    test_file("hello.txt")
-    int freed_entry = 0
-    fat32.next_cluster(fat32_constants.OS_CARD, 10, &freed_entry)
-    print.print("fat32: cluster 10's fat entry is now ")
-    print.num(freed_entry)
-    print.nl()
-    //a new file should take hello.txt's old spot in the root
-    write_result = fat32.write(fat32_constants.OS_CARD, "new.txt", &file_data[0], 10)
-    print.print("fat32: write new.txt gave ")
-    print.num(write_result)
-    print.print(", root block ")
-    print.num(fat32.spot_block)
-    print.print(" byte ")
-    print.num(fat32.spot_at)
-    print.nl()
-    test_file("new.txt")
-    //deletes that must fail
-    str bad_deletes[2] = ["nope.txt", "saves"]
-    for (int i = 0; i < bad_deletes.len; i = i + 1)
-        delete_result = fat32.delete(fat32_constants.OS_CARD, bad_deletes[i])
-        print.print("fat32: delete ")
-        print.print(bad_deletes[i])
-        print.print(" gave ")
-        print.num(delete_result)
-        print.nl()
-    endfor
-    card.wait_idle(card_constants.SLOT_SD_BASE)
-    print.print("card: idle\n")
-    //block 0 ends in 55 AA
-    unsigned char data[512]
-    int result = card.read_block(card_constants.SLOT_SD_BASE, 0, &data[0])
-    print.print("card: block 0 gave ")
-    print.num(result)
-    print.print(", last two bytes ")
-    print.hex(data[510] as int)
-    print.print(" ")
-    print.hex(data[511] as int)
-    print.nl()
-    //hello.txt, cluster 3 = block 2116
-    result = card.read_block(card_constants.SLOT_SD_BASE, 2116, &data[0])
-    print.print("card: block 2116 gave ")
-    print.num(result)
-    print.print(", text ")
-    for (int i = 0; i < 20; i = i + 1)
-        print.putc(data[i])
-    endfor
-    print.nl()
-    //past the end
-    result = card.read_block(card_constants.SLOT_SD_BASE, 99999, &data[0])
-    print.print("card: block 99999 gave ")
-    print.num(result)
-    print.nl()
-    //the breakout, wake it up and read hello.txt through it
-    started = card.wake_up(card_constants.BREAKOUT_SD_BASE)
-    print.print("card: breakout wake_up gave ")
-    print.num(started)
-    print.nl()
-    result = card.read_block(card_constants.BREAKOUT_SD_BASE, 2116, &data[0])
-    print.print("card: breakout block 2116 gave ")
-    print.num(result)
-    print.print(", text ")
-    for (int i = 0; i < 20; i = i + 1)
-        print.putc(data[i])
-    endfor
-    print.nl()
-    //write a free block then read it back
-    unsigned char out[512]
-    for (int i = 0; i < 512; i = i + 1)
-        out[i] = (i * 7 + 3) as unsigned char
-    endfor
-    result = card.write_block(card_constants.SLOT_SD_BASE, 16000, &out[0])
-    print.print("card: write 16000 gave ")
-    print.num(result)
-    print.nl()
-    card.read_block(card_constants.SLOT_SD_BASE, 16000, &data[0])
-    if (mem.equal(&data[0], 512, &out[0]) == true)
-        print.print("card: read back matches\n")
-    else
-        print.print("card: read back differs\n")
-    endif
-    result = card.write_block(card_constants.SLOT_SD_BASE, 99999, &out[0])
-    print.print("card: write 99999 gave ")
-    print.num(result)
-    print.nl()
-
-    //test sleep, a few lengths
-    int waits[4] = [100, 250, 500, 0]
-    for (int i = 0; i < waits.len; i = i + 1)
-        int before = load int from timer_constants.MTIME_REG
-        os.sleep(waits[i])
-        int after = load int from timer_constants.MTIME_REG
-        print.print("kernel: asked ")
-        print.num(waits[i])
-        print.print(" ms, slept ")
-        print.num((after - before) / timer_constants.PER_MS)
-        print.print(" ms\n")
-    endfor
-
-    //test sleep, a countdown
-    for (int n = 3; n > 0; n = n - 1)
-        print.num(n)
-        print.nl()
-        os.sleep(300)
-    endfor
-    print.print("go!\n")
-
-    //test exit
-    os.exit(7)
-    print.print("kernel: never gets here\n")
     return 0
 endfn

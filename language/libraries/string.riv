@@ -23,3 +23,7 @@ extern fn int find(str s, char c)
 // no letters are copied: the answer points into s
 // a start or count past the end is cut back to fit
 extern fn str slice(str s, int start, int count)
+
+// a string made from length letters that start at address, like letters read off the card
+// no letters are copied: the answer points at address
+extern fn str make(char^ address, int length)

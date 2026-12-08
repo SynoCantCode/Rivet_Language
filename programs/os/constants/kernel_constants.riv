@@ -1,14 +1,38 @@
 //the kernel's constants
 
-//mcause for an ecall
-const int ECALL = 11
-//mcause for the timer
-const unsigned int TIMER = 0x80000007
+//mcause for an ecall from the kernel (machine mode) and from a game (user mode)
+const int ECALL_FROM_KERNEL = 11
+const int ECALL_FROM_GAME = 8
+
+//cpu.trap_mode for a trap that came from a game
+const int USER_MODE = 0
+//mcause bit 31: 1 = an interrupt, 0 = an exception
+const unsigned int INTERRUPT_BIT = 0x80000000
+//the rest of mcause, the code: which interrupt or which exception
+const int CODE_BITS = 0x7FFFFFFF
+
+//interrupt code for the timer
+const int TIMER = 7
 
 //saved register numbers
 const int A0 = 10
+const int A1 = 11
+const int A2 = 12
+const int A3 = 13
 const int A7 = 17
 
 //mcause for a bad load and a bad store
 const int BAD_LOAD = 5
 const int BAD_STORE = 7
+
+//where games are loaded, 0x1000_0000 to the end of ddr3 (runtime/game/link.ld says the same)
+const unsigned int GAME_ADDRESS = 0x10000000
+//the end of the game's memory (and of ddr3), the first address past it
+const unsigned int GAME_END = 0x40000000
+//how many bytes a game may take, 768 MB
+const int GAME_ROOM = 0x30000000
+
+//save and load: the game pointed at memory that isnt its own
+const int BAD_ADDRESS = 20
+//save and load: the longest save name, the card's names are 8 letters
+const int SAVE_NAME_LETTERS = 8

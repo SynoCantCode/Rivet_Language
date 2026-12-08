@@ -1,6 +1,6 @@
 # print.s: the code for the extern functions in libraries/print.riv.
 # It is linked only into programs that say include print.
-# These only use a0, a1 and t0-t1, and never touch ra.
+# These only use a0-a1 and t0-t3 (and the float registers in fnum).
 
     .text
 
@@ -13,21 +13,26 @@
 .globl print.fnum
 
 # print.print: print the string at address a0 that is a1 bytes long
+# each byte goes to runtime.send_byte (runtime/board/uart.s on the board, runtime/qemu/uart.s in QEMU)
+# send_byte only uses a0 and t0-t1, so the address and count wait in t2 and t3
 print.print:
-    li   t0, 0x10000000       # UART address
-1:  beqz a1, 2f               # no bytes left
-    lbu  t1, 0(a0)            # load one byte (unsigned)
-    sb   t1, 0(t0)            # send it to the UART
-    addi a0, a0, 1            # next byte
-    addi a1, a1, -1           # one fewer to go
+    addi sp, sp, -16
+    sw   ra, 12(sp)
+    mv   t2, a0               # the next byte's address
+    mv   t3, a1               # how many bytes are left
+1:  beqz t3, 2f               # no bytes left
+    lbu  a0, 0(t2)            # load one byte (unsigned)
+    call runtime.send_byte    # send it
+    addi t2, t2, 1            # next byte
+    addi t3, t3, -1           # one fewer to go
     j    1b
-2:  ret
+2:  lw   ra, 12(sp)
+    addi sp, sp, 16
+    ret
 
 # print.putc: print the single character in a0
 print.putc:
-    li   t0, 0x10000000
-    sb   a0, 0(t0)
-    ret
+    j    runtime.send_byte
 
 # print.nl: end the line
 # takes nothing

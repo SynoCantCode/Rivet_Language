@@ -1,4 +1,4 @@
-/* Memory layout for QEMU's "virt" machine: RAM starts at 0x80000000. */
+/* link.ld for QEMU (run.sh uses it with -qemu): QEMU's "virt" machine has its RAM at 0x80000000, everything goes there */
 OUTPUT_ARCH(riscv)
 ENTRY(_start)
 

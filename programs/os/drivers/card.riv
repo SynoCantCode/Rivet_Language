@@ -1,7 +1,7 @@
 //the card driver, works for both sd controllers
 //base picks the controller, SLOT_SD_BASE or BREAKOUT_SD_BASE
 include card_constants
-include os
+include time
 
 //wait until the controller is free
 fn void wait_idle(unsigned int base)
@@ -83,11 +83,21 @@ endfn
 //wake the card up and set it up, once at power on
 //gives back OK or an error
 fn int wake_up(unsigned int base)
+    //the breakout only gets its pins once its the owner
+    if (base == card_constants.BREAKOUT_SD_BASE)
+        unsigned int pins = card_constants.EXPANSION_PINS_BASE
+        int directions = load int from pins + card_constants.DIR_A_REG
+        store directions AND (card_constants.BREAKOUT_PINS XOR -1) to pins + card_constants.DIR_A_REG
+        int owner = load int from pins + card_constants.OWNER_REG
+        store owner OR card_constants.BREAKOUT_OWNS_PINS to pins + card_constants.OWNER_REG
+    endif
     //slow clock, the card starts out slow
     store card_constants.SLOW_CLOCK to base + card_constants.CLOCK_REG
     //the card needs a moment after power on
-    os.sleep(20)
+    time.wait_ms(20)
     run(base, card_constants.RESET_CMD0, 0)
+    //cmd0 gets no answer so give the card its 8 clocks before the next one
+    time.wait_ms(1)
     int result = run(base, card_constants.CHECK_VOLTAGE_CMD8, card_constants.VOLTAGE_PATTERN)
     if (result != card_constants.OK)
         return result

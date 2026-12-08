@@ -1,0 +1,10 @@
+//the parts that differ between the board and qemu
+
+//how many counts the timer does in a ms
+extern fn int ticks_per_ms()
+
+//the timer's count right now
+extern fn long timer_now()
+
+//the timer rings when its count reaches when
+extern fn void set_alarm(long when)

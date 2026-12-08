@@ -1,10 +1,5 @@
 //the timer's constants
 
-//qemu addresses
-const unsigned int MTIME_REG = 0x0200BFF8
-const unsigned int MTIMECMP_REG = 0x02004000
-const unsigned int MTIMECMP_HIGH_REG = 0x02004004
-//half a second
-const int ONE_TICK = 5000000
-//one millisecond
-const int PER_MS = 10000
+//the addresses are in runtime/board/timer.s and runtime/qemu/timer.s
+//the tick, in ms
+const int TICK_MS = 500

@@ -22,12 +22,18 @@ unsigned char work[512]
 //the card name find_path is looking for, like "HELLO   TXT"
 unsigned char wanted[11]
 
-//set by find, where on the card the entry it found is
-int entry_block = 0
-int entry_at = 0
-//set by find, the first unused entry it passed, NO_SPOT if none
-int spot_block = -1
-int spot_at = -1
+//what find learns about the entry it found
+struct Entry
+    //its first cluster
+    int first
+    //its size in bytes
+    int size
+    //file or folder, FOLDER_BIT says folder
+    int attributes
+    //where the entry itself is on the card, its block and where in the block
+    int block
+    int at
+endstruct
 
 //2 bytes in work low byte first
 fn int read16(int at)
@@ -138,13 +144,10 @@ fn bool name_matches(int at, unsigned char^ name)
 endfn
 
 //look in a folder for a card name, 11 bytes like "HELLO   TXT"
-//puts its first cluster into first, its size in bytes into size
-//and its attributes into found_attributes, FOLDER_BIT says folder or file
+//puts what it learns about the entry into found
 //gives back OK, NOT_FOUND or an error error errorrrrr alert
 //yeah i sure hope it does
-fn int find(int which, int folder, unsigned char^ name, int^ first, int^ size, int^ found_attributes)
-    spot_block = fat32_constants.NO_SPOT
-    spot_at = fat32_constants.NO_SPOT
+fn int find(int which, int folder, unsigned char^ name, Entry^ found)
     int cluster = folder
     //a folder can be more than one cluster, follow its chain
     while (cluster < fat32_constants.END_OF_CHAIN)
@@ -158,12 +161,6 @@ fn int find(int which, int folder, unsigned char^ name, int^ first, int^ size, i
             for (int at = 0; at < card_constants.BLOCK; at = at + fat32_constants.ENTRY_BYTES)
                 int mark = work[at] as int
                 int attributes = work[at + fat32_constants.ATTRIBUTES_AT] as int
-                //remember the first unused entry, write can put a new file there
-                bool unused = mark == fat32_constants.END_OF_FOLDER or mark == fat32_constants.DELETED
-                if (unused and spot_block == fat32_constants.NO_SPOT)
-                    spot_block = block + b
-                    spot_at = at
-                endif
                 if (mark == fat32_constants.END_OF_FOLDER)
                     return fat32_constants.NOT_FOUND
                 endif
@@ -171,11 +168,11 @@ fn int find(int which, int folder, unsigned char^ name, int^ first, int^ size, i
                 if (real and name_matches(at, name))
                     int high = read16(at + fat32_constants.CLUSTER_HIGH_AT)
                     int low = read16(at + fat32_constants.CLUSTER_LOW_AT)
-                    first^ = (high SHL 16) OR low
-                    size^ = read32(at + fat32_constants.SIZE_AT)
-                    found_attributes^ = attributes
-                    entry_block = block + b
-                    entry_at = at
+                    found^.first = (high SHL 16) OR low
+                    found^.size = read32(at + fat32_constants.SIZE_AT)
+                    found^.attributes = attributes
+                    found^.block = block + b
+                    found^.at = at
                     return card_constants.OK
                 endif
             endfor
@@ -282,18 +279,16 @@ fn int parent_folder(int which, str path, int^ folder, int^ name_start)
         if (result != card_constants.OK)
             return result
         endif
-        int first = 0
-        int size = 0
-        int attributes = 0
-        result = find(which, folder^, &wanted[0], &first, &size, &attributes)
+        Entry found
+        result = find(which, folder^, &wanted[0], &found)
         if (result != card_constants.OK)
             return result
         endif
-        if ((attributes AND fat32_constants.FOLDER_BIT) == 0)
+        if ((found.attributes AND fat32_constants.FOLDER_BIT) == 0)
             return fat32_constants.NOT_A_FOLDER
         endif
         //the next piece is looked for inside this folder
-        folder^ = first
+        folder^ = found.first
         start = stop + 1
     endwhile
     return card_constants.OK
@@ -313,8 +308,13 @@ fn int find_path(int which, str path, int^ first, int^ size)
     if (result != card_constants.OK)
         return result
     endif
-    int attributes = 0
-    return find(which, folder, &wanted[0], first, size, &attributes)
+    Entry found
+    result = find(which, folder, &wanted[0], &found)
+    if (result == card_constants.OK)
+        first^ = found.first
+        size^ = found.size
+    endif
+    return result
 endfn
 
 //copy a whole file into where, room is how many bytes fit there
@@ -479,9 +479,40 @@ fn int write_chain(int which, unsigned char^ src, int size, int^ first)
     return card_constants.OK
 endfn
 
+//the first open entry in a folder: never used (00) or deleted (E5), its block and where in the block
+//gives back OK, FOLDER_FULL or a card error
+fn int find_open_spot(int which, int folder, int^ block, int^ at)
+    int cluster = folder
+    //a folder can be more than one cluster, follow its chain
+    while (cluster < fat32_constants.END_OF_CHAIN)
+        int first_block = cluster_block(which, cluster)
+        for (int b = 0; b < blocks_per_cluster_per_card[which]; b = b + 1)
+            int result = card.read_block(base_of(which), first_block + b, &work[0])
+            if (result != card_constants.OK)
+                return result
+            endif
+            //16 entries in each block, byte 0 says if its open
+            for (int entry = 0; entry < card_constants.BLOCK; entry = entry + fat32_constants.ENTRY_BYTES)
+                int mark = work[entry] as int
+                if (mark == fat32_constants.END_OF_FOLDER or mark == fat32_constants.DELETED)
+                    block^ = first_block + b
+                    at^ = entry
+                    return card_constants.OK
+                endif
+            endfor
+        endfor
+        int chain_result = next_cluster(which, cluster, &cluster)
+        if (chain_result != card_constants.OK)
+            return chain_result
+        endif
+    endwhile
+    return fat32_constants.FOLDER_FULL
+endfn
+
 //write a folder entry for wanted at block and at
+//attributes is FILE_ATTRIBUTES for a file or FOLDER_BIT for a folder
 //gives back OK or an error
-fn int write_entry(int which, int block, int at, int first, int size)
+fn int write_entry(int which, int block, int at, int first, int size, int attributes)
     int result = card.read_block(base_of(which), block, &work[0])
     if (result != card_constants.OK)
         return result
@@ -492,7 +523,7 @@ fn int write_entry(int which, int block, int at, int first, int size)
     for (int i = 0; i < fat32_constants.NAME_BYTES; i = i + 1)
         work[at + i] = wanted[i]
     endfor
-    work[at + fat32_constants.ATTRIBUTES_AT] = fat32_constants.FILE_ATTRIBUTES as unsigned char
+    work[at + fat32_constants.ATTRIBUTES_AT] = attributes as unsigned char
     write16(at + fat32_constants.CLUSTER_HIGH_AT, (first SHR 16) AND 0xFFFF)
     write16(at + fat32_constants.CLUSTER_LOW_AT, first AND 0xFFFF)
     write32(at + fat32_constants.SIZE_AT, size)
@@ -515,26 +546,25 @@ fn int write(int which, str path, unsigned char^ src, int size)
         return result
     endif
     //is it there already
+    Entry old
+    result = find(which, folder, &wanted[0], &old)
     int old_first = 0
-    int old_size = 0
-    int attributes = 0
-    result = find(which, folder, &wanted[0], &old_first, &old_size, &attributes)
     int block = 0
     int at = 0
     if (result == card_constants.OK)
-        if ((attributes AND fat32_constants.FOLDER_BIT) != 0)
+        if ((old.attributes AND fat32_constants.FOLDER_BIT) != 0)
             return fat32_constants.NOT_A_FILE
         endif
-        //replace it, same entry
-        block = entry_block
-        at = entry_at
+        //replace it, same entry, its old data is freed at the end
+        block = old.block
+        at = old.at
+        old_first = old.first
     elif (result == fat32_constants.NOT_FOUND)
-        if (spot_block == fat32_constants.NO_SPOT)
-            return fat32_constants.FOLDER_FULL
+        //a new file, in the first open entry
+        result = find_open_spot(which, folder, &block, &at)
+        if (result != card_constants.OK)
+            return result
         endif
-        //a new file, in the first unused entry
-        block = spot_block
-        at = spot_at
         old_first = 0
     else
         return result
@@ -545,11 +575,107 @@ fn int write(int which, str path, unsigned char^ src, int size)
     if (result != card_constants.OK)
         return result
     endif
-    result = write_entry(which, block, at, first, size)
+    result = write_entry(which, block, at, first, size, fat32_constants.FILE_ATTRIBUTES)
     if (result != card_constants.OK)
         return result
     endif
     return free_chain(which, old_first)
+endfn
+
+//true if there is a folder at path, like "saves"
+fn bool folder_exists(int which, str path)
+    int folder = 0
+    int name_start = 0
+    if (parent_folder(which, path, &folder, &name_start) != card_constants.OK)
+        return false
+    endif
+    if (card_name(path, name_start, path.len, &wanted[0]) != card_constants.OK)
+        return false
+    endif
+    Entry found
+    if (find(which, folder, &wanted[0], &found) != card_constants.OK)
+        return false
+    endif
+    return (found.attributes AND fat32_constants.FOLDER_BIT) != 0
+endfn
+
+//one of a folder's first two entries in work at at: "." (dots 1, the folder itself) or ".." (dots 2, its parent)
+fn void write_dot_entry(int at, int dots, int cluster)
+    for (int i = 0; i < fat32_constants.NAME_BYTES; i = i + 1)
+        if (i < dots)
+            work[at + i] = fat32_constants.DOT_CHAR as unsigned char
+        else
+            work[at + i] = fat32_constants.SPACE_CHAR as unsigned char
+        endif
+    endfor
+    work[at + fat32_constants.ATTRIBUTES_AT] = fat32_constants.FOLDER_BIT as unsigned char
+    write16(at + fat32_constants.CLUSTER_HIGH_AT, (cluster SHR 16) AND 0xFFFF)
+    write16(at + fat32_constants.CLUSTER_LOW_AT, cluster AND 0xFFFF)
+endfn
+
+//make a new empty folder at path, like "saves", check folder_exists first
+//gives back OK, NO_ROOM, FOLDER_FULL, a find_path error or a card error
+//(ALREADY_THERE only as a guard, a second entry with the same name would break the folder)
+fn int make_folder(int which, str path)
+    //where it goes and its card name
+    int folder = 0
+    int name_start = 0
+    int result = parent_folder(which, path, &folder, &name_start)
+    if (result != card_constants.OK)
+        return result
+    endif
+    result = card_name(path, name_start, path.len, &wanted[0])
+    if (result != card_constants.OK)
+        return result
+    endif
+    //is the name taken already
+    Entry found
+    result = find(which, folder, &wanted[0], &found)
+    if (result == card_constants.OK)
+        return fat32_constants.ALREADY_THERE
+    endif
+    if (result != fat32_constants.NOT_FOUND)
+        return result
+    endif
+    //where its entry goes in the parent
+    int block = 0
+    int at = 0
+    result = find_open_spot(which, folder, &block, &at)
+    if (result != card_constants.OK)
+        return result
+    endif
+    //one free cluster for the new folder, it ends its own chain
+    int cluster = 0
+    result = free_cluster(which, fat32_constants.FIRST_CLUSTER, &cluster)
+    if (result != card_constants.OK)
+        return result
+    endif
+    result = set_fat_entry(which, cluster, fat32_constants.CHAIN_END_MARK)
+    if (result != card_constants.OK)
+        return result
+    endif
+    //".." of a folder in the root says cluster 0
+    int parent = folder
+    if (folder == root_cluster_per_card[which])
+        parent = 0
+    endif
+    //every block of the cluster zeroed, the first one starts with . and ..
+    int first_block = cluster_block(which, cluster)
+    for (int b = 0; b < blocks_per_cluster_per_card[which]; b = b + 1)
+        for (int i = 0; i < card_constants.BLOCK; i = i + 1)
+            work[i] = 0 as unsigned char
+        endfor
+        if (b == 0)
+            write_dot_entry(0, 1, cluster)
+            write_dot_entry(fat32_constants.ENTRY_BYTES, 2, parent)
+        endif
+        result = card.write_block(base_of(which), first_block + b, &work[0])
+        if (result != card_constants.OK)
+            return result
+        endif
+    endfor
+    //and the parent's entry pointing at it
+    return write_entry(which, block, at, cluster, 0, fat32_constants.FOLDER_BIT)
 endfn
 
 //remove the file at path and free its clusters
@@ -565,28 +691,26 @@ fn int delete(int which, str path)
     if (result != card_constants.OK)
         return result
     endif
-    int first = 0
-    int size = 0
-    int attributes = 0
-    result = find(which, folder, &wanted[0], &first, &size, &attributes)
+    Entry found
+    result = find(which, folder, &wanted[0], &found)
     if (result != card_constants.OK)
         return result
     endif
     //folders later, they have to be empty first
-    if ((attributes AND fat32_constants.FOLDER_BIT) != 0)
+    if ((found.attributes AND fat32_constants.FOLDER_BIT) != 0)
         return fat32_constants.NOT_A_FILE
     endif
     //mark the entry deleted first, then free the clusters
-    result = card.read_block(base_of(which), entry_block, &work[0])
+    result = card.read_block(base_of(which), found.block, &work[0])
     if (result != card_constants.OK)
         return result
     endif
-    work[entry_at] = fat32_constants.DELETED as unsigned char
-    result = card.write_block(base_of(which), entry_block, &work[0])
+    work[found.at] = fat32_constants.DELETED as unsigned char
+    result = card.write_block(base_of(which), found.block, &work[0])
     if (result != card_constants.OK)
         return result
     endif
-    return free_chain(which, first)
+    return free_chain(which, found.first)
 endfn
 
 //for testing, prints what start learned

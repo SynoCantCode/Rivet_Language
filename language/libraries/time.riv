@@ -1,0 +1,9 @@
+// time: waiting without the os
+include runtime
+
+// wait ms thousandths of a second, the cpu keeps checking the timer
+fn void wait_ms(int ms)
+    long end = runtime.timer_now() + (ms as long) * (runtime.ticks_per_ms() as long)
+    while (runtime.timer_now() < end)
+    endwhile
+endfn

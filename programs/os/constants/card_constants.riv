@@ -6,6 +6,16 @@ const unsigned int SLOT_SD_BASE = 0xE8040000
 //b, the 4 wire breakout on pmod 0
 const unsigned int BREAKOUT_SD_BASE = 0xE80D0000
 
+//the expansion pins, they lend pmod 0 to the breakout
+const unsigned int EXPANSION_PINS_BASE = 0xE80A0000
+//which pins are outputs, bits 0 to 5 = pmod 0s first 6
+const unsigned int DIR_A_REG = 0x20
+const unsigned int OWNER_REG = 0x30
+//pmod 0s first 6 pins
+const int BREAKOUT_PINS = 0x3F
+//owner bit 0 = the breakout gets those pins
+const int BREAKOUT_OWNS_PINS = 1
+
 //registers, how far past the base
 const unsigned int COMMAND_REG = 0x00
 const unsigned int ARGUMENT_REG = 0x04

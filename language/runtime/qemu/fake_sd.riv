@@ -31,6 +31,9 @@ fn bool is_register(int where)
     if (spot >= card_constants.SLOT_SD_BASE and spot < card_constants.SLOT_SD_BASE + 0x2000)
         return true
     endif
+    if (spot >= card_constants.EXPANSION_PINS_BASE and spot < card_constants.EXPANSION_PINS_BASE + 0x100)
+        return true
+    endif
     return spot >= card_constants.BREAKOUT_SD_BASE and spot < card_constants.BREAKOUT_SD_BASE + 0x2000
 endfn
 
@@ -40,6 +43,17 @@ fn void handler(int address, int^ saved)
     int opcode = instruction AND 0x7F
     int size = (instruction SHR 12) AND 7
     unsigned int spot = cpu.trap_value() as unsigned int
+    //the expansion pins, nothing to fake, loads give 0 and stores do nothing
+    if (spot >= card_constants.EXPANSION_PINS_BASE and spot < card_constants.EXPANSION_PINS_BASE + 0x100)
+        if (opcode == 0x03)
+            int pin_rd = (instruction SHR 7) AND 31
+            if (pin_rd != 0)
+                saved[pin_rd] = 0
+            endif
+        endif
+        cpu.set_trap_address(address + 4)
+        return
+    endif
     unsigned int base = card_constants.SLOT_SD_BASE
     if (spot >= card_constants.BREAKOUT_SD_BASE)
         base = card_constants.BREAKOUT_SD_BASE

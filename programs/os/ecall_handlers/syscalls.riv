@@ -1,0 +1,76 @@
+//the syscalls: which one a game asked for, and doing it
+include print
+include cpu
+include game
+include kernel_constants
+include sleep
+include exit
+include save_game
+include load_game
+
+//the syscalls, the same numbers as libraries/asm/os.s (SLEEP_SYSCALL, EXIT_SYSCALL, SAVE_GAME_SYSCALL, LOAD_GAME_SYSCALL)
+enum Syscall
+    Sleep
+    Exit
+    SaveGame
+    LoadGame
+endenum
+
+//sleep syscall
+fn void sys_sleep(int ms)
+    print.print("kernel: sleep ")
+    print.num(ms)
+    print.nl()
+    sleep.handler(ms)
+endfn
+
+//exit syscall
+fn void sys_exit(int code)
+    print.print("kernel: game exited with code ")
+    print.num(code)
+    print.nl()
+    //a game is done, the kernel carries on after its game.enter
+    if (cpu.trap_mode() == kernel_constants.USER_MODE)
+        game.leave(code)
+    endif
+    exit.handler(code)
+endfn
+
+//save_game syscall, gives back OK or an error
+fn int sys_save_game(int name_address, int name_length, int data, int size)
+    print.print("kernel: save_game, ")
+    print.num(size)
+    print.print(" bytes")
+    print.nl()
+    return save_game.handler(name_address as unsigned int, name_length, data as unsigned int, size)
+endfn
+
+//load_game syscall, gives back the bytes read or minus an error
+fn int sys_load_game(int name_address, int name_length, int dest, int room)
+    print.print("kernel: load_game, room for ")
+    print.num(room)
+    print.print(" bytes")
+    print.nl()
+    return load_game.handler(name_address as unsigned int, name_length, dest as unsigned int, room)
+endfn
+
+//a game asked for something
+fn void handle_syscall(int address, int^ saved)
+    //which syscall
+    int number = saved[kernel_constants.A7]
+    if (number == Syscall::Sleep as int)
+        //how many ms
+        sys_sleep(saved[kernel_constants.A0])
+    elif (number == Syscall::Exit as int)
+        //the exit code
+        sys_exit(saved[kernel_constants.A0])
+    elif (number == Syscall::SaveGame as int)
+        //name (2 values), data, size, the answer goes back in a0
+        saved[kernel_constants.A0] = sys_save_game(saved[kernel_constants.A0], saved[kernel_constants.A1], saved[kernel_constants.A2], saved[kernel_constants.A3])
+    elif (number == Syscall::LoadGame as int)
+        //name (2 values), where to, room, the answer goes back in a0
+        saved[kernel_constants.A0] = sys_load_game(saved[kernel_constants.A0], saved[kernel_constants.A1], saved[kernel_constants.A2], saved[kernel_constants.A3])
+    endif
+    //skip the ecall
+    cpu.set_trap_address(address + 4)
+endfn

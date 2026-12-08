@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compile, assemble, link and run a program in QEMU. Run it from the language folder.
+# Compile, assemble, link and run a program on the board (or in QEMU with -qemu). Run it from the language folder.
 #   Usage: ./run.sh programs/game.riv       compile it with rivetc first, then run it
 #          ./run.sh programs/game.s          run an assembly file
 #   Flags go after the file, as many as you like, in any order:
@@ -14,8 +14,16 @@
 #          -size     print how many bytes the finished program takes, at the end
 #          -time     print how long building and running took, at the end
 #          -card     put the fake SD card image in memory at 0x84000000 (made by runtime/qemu/make_card.py)
-#   Example: ./run.sh ../programs/os/kernel.riv -ast -s
-#            ./run.sh ../programs/os/kernel.riv -d -norun
+#          -board    the default: build it for the board's flash (runtime/board/), then write it into the flash
+#                    (hardware/tools/flash.ps1) and power-cycle the board. With -norun: build build/board/NAME.bin only
+#          -kernel   build the kernel to run from DDR3 (runtime/kernel/link.ld + the board's .s files), for the boot
+#                    program to load from the card: build/kernel/NAME.bin, copy it onto the card as KERNEL.BIN. Never flashed
+#          -qemu     build it for QEMU (runtime/qemu/) and run it there
+#          -game     build a game for the kernel to load from the game card into DDR3 0x1000_0000
+#                    (runtime/game/ + the board's uart.s and timer.s): build/game/NAME.bin, copy it onto the card. Never flashed
+#   -card, -trace and -debug are for QEMU, use them with -qemu
+#   Example: ./run.sh ../programs/os/kernel.riv -qemu -card
+#            ./run.sh ../programs/os/kernel.riv -kernel
 set -e
 
 # -time: the clock when the script started, in nanoseconds
@@ -25,16 +33,15 @@ TC="${TC:-/c/drive/ucrt64/bin}"    # the RISC-V tools folder (full path on purpo
 GDB="${GDB:-/c/drive/mingw64/bin/gdb-multiarch}"   # the debugger for -debug; set GDB to use another
 DIR="$(cd "$(dirname "$0")" && pwd)"
 RIVETC="$DIR/compiler/build/rivetc.exe"
-RT="$DIR/runtime"       # start.s, long_math.s and link.ld live here: part of every program
+RT="$DIR/runtime"       # long_math.s for everyone, then one folder per flag: board, kernel, qemu, game
 LIBS="$DIR/libraries"   # the files a program asks for with include, like console.riv (their assembly is in libraries/asm)
-FLAG_LIST="-tokens, -ast, -s, -d, -hex, -norun, -trace, -debug, -size, -time or -card"
+OS="$DIR/../programs/os"   # the os files, so programs outside it (like programs/tests) can include card, fat32 and the rest
+FLAG_LIST="-tokens, -ast, -s, -d, -hex, -norun, -trace, -debug, -size, -time, -card, -board, -kernel, -qemu or -game"
 if [ -z "$1" ]; then
     echo "Usage: run.sh file.riv|file.s [flags]   flags: $FLAG_LIST"
     exit 1
 fi
 SRC="${1//\\//}"          # accept Windows paths: programs\game.s -> programs/game.s
-OUT="$DIR/build"
-mkdir -p "$OUT"
 
 # read the flags after the file: each one turns one thing on
 RIVET_OPTIONS=""          # passed on to rivetc
@@ -47,6 +54,10 @@ DEBUG_IT=no
 SHOW_SIZE=no
 SHOW_TIME=no
 USE_CARD=no
+LINK_FILE="$RT/board/link.ld"   # where things go: the board's flash + DLM, DDR3 + DLM with -kernel, QEMU's RAM with -qemu
+RUNTIME_FILES=("$RT/long_math.s" "$RT"/board/*.s)   # the board's start.s, uart.s and timer.s, or QEMU's with -qemu
+ON_BOARD=yes
+OUT="$DIR/build/board"    # each kind keeps its own built files: build/board, build/kernel or build/qemu
 STOP_AFTER_COMPILE=no     # -tokens, -ast and -s only print, they don't run the program
 for FLAG in "${@:2}"; do
     case "$FLAG" in
@@ -61,13 +72,18 @@ for FLAG in "${@:2}"; do
         -size)   SHOW_SIZE=yes ;;
         -time)   SHOW_TIME=yes ;;
         -card)   USE_CARD=yes ;;
+        -board)  ;;
+        -kernel) LINK_FILE="$RT/kernel/link.ld"; OUT="$DIR/build/kernel"; RUN_IT=no ;;
+        -game)   LINK_FILE="$RT/game/link.ld"; RUNTIME_FILES=("$RT/long_math.s" "$RT/game/start.s" "$RT/board/uart.s" "$RT/board/timer.s"); OUT="$DIR/build/game"; RUN_IT=no ;;
+        -qemu)   LINK_FILE="$RT/qemu/link.ld"; RUNTIME_FILES=("$RT/long_math.s" "$RT"/qemu/*.s); ON_BOARD=no; OUT="$DIR/build/qemu" ;;
         *)       echo "run.sh: unknown flag $FLAG (use $FLAG_LIST)"; exit 1 ;;
     esac
 done
+mkdir -p "$OUT"
 
 # step 0 (only for a .riv file): our compiler turns game.riv into game.s
 if [ "${SRC%.riv}" != "$SRC" ]; then
-    "$RIVETC" $RIVET_OPTIONS --lib "$RT" --lib "$LIBS" "$SRC"
+    "$RIVETC" $RIVET_OPTIONS --lib "$RT" --lib "$LIBS" --lib "$OS" "$SRC"
     SRC="${SRC%.riv}.s"
 fi
 
@@ -80,13 +96,14 @@ if [ "$STOP_AFTER_COMPILE" = yes ]; then
 fi
 NAME="$(basename "${SRC%.s}")"
 
-AS="$TC/riscv64-unknown-elf-as -march=rv32imfd -mabi=ilp32"   # f and d: the float and double instructions
+AS="$TC/riscv64-unknown-elf-as -march=rv32imfd_zifencei -mabi=ilp32"   # f and d: the float and double instructions, zifencei: fence.i
 
 # step 1: assemble each file alone, one .o each
 $AS -o "$OUT/$NAME.o" "$SRC"                  # the program
 OBJECTS=("$OUT/$NAME.o")    # a list, so a folder name with a space stays one path
-# every .s file in runtime, and in runtime/qemu (the parts only QEMU needs, like exit)
-for FILE in "$RT"/*.s "$RT"/qemu/*.s; do
+# the runtime: the board's is every .s in runtime (start.s, uart.s, long_math.s)
+# QEMU's swaps start.s for runtime/qemu's, and adds the parts only QEMU needs, like exit
+for FILE in "${RUNTIME_FILES[@]}"; do
     PART="$OUT/rt_$(basename "${FILE%.s}").o"
     $AS -o "$PART" "$FILE"
     OBJECTS+=("$PART")
@@ -103,7 +120,7 @@ $LINKS
 END_OF_LINKS
 
 # step 2: link all the .o files into one finished program (link.ld says where things go)
-"$TC/riscv64-unknown-elf-ld" -m elf32lriscv --no-warn-rwx-segments -T "$RT/link.ld" \
+"$TC/riscv64-unknown-elf-ld" -m elf32lriscv --no-warn-rwx-segments -T "$LINK_FILE" \
     -o "$OUT/$NAME.elf" "${OBJECTS[@]}"
 TIME_BUILT=$(date +%s%N)
 TIME_RAN=$TIME_BUILT
@@ -170,6 +187,22 @@ show_trace() {
         END { printf "\n[trace: %d instructions ran]\n", count }
     ' "$OUT/$NAME.dis" "$OUT/$NAME.trace.log"
 }
+
+# the board (and -kernel): the flash and the card take raw bytes, not an .elf: objcopy keeps only the bytes, in flash order from 0x80000000
+# (code, strings, then .data's starting values), then flash.ps1 writes them at the flash's 6 MB
+if [ "$ON_BOARD" = yes ]; then
+    "$TC/riscv64-unknown-elf-objcopy" -O binary "$OUT/$NAME.elf" "$OUT/$NAME.bin"
+    show_size
+    if [ "$RUN_IT" = no ]; then
+        echo "[built $OUT/$NAME.bin, not flashed]"
+        exit 0
+    fi
+    BIN="$OUT/$NAME.bin"
+    if command -v cygpath > /dev/null; then BIN="$(cygpath -w "$BIN")"; fi
+    powershell -NoProfile -ExecutionPolicy Bypass -File "$DIR/../hardware/tools/flash.ps1" "$BIN"
+    echo "[flashed $NAME.bin: power-cycle the board (or load the console's .fs again) to run it, it prints on COM11]"
+    exit 0
+fi
 
 # -norun: stop here, the finished program is in build/
 if [ "$RUN_IT" = no ]; then

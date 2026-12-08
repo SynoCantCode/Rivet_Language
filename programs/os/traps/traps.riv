@@ -1,0 +1,54 @@
+//the two kinds of trap: interrupts and exceptions, and the kernel's own crash
+include print
+include cpu
+include kernel_constants
+include timer
+include fake_sd
+include syscalls
+include launcher
+
+//something outside the running code wants the kernel, code says what
+fn void handle_interrupt(int code, int address)
+    if (code == kernel_constants.TIMER)
+        timer.handler()
+    else
+        print.print("kernel: unknown interrupt ")
+        print.num(code)
+        print.nl()
+        handle_crash(code, address)
+    endif
+endfn
+
+//the running code caused this, a syscall or something it may not do
+fn void handle_exception(int code, int address, int^ saved)
+    if (code == kernel_constants.ECALL_FROM_KERNEL or code == kernel_constants.ECALL_FROM_GAME)
+        syscalls.handle_syscall(address, saved)
+    elif ((code == kernel_constants.BAD_LOAD or code == kernel_constants.BAD_STORE) and fake_sd.is_register(cpu.trap_value()))
+        //qemu only, never happens on the board
+        fake_sd.handler(address, saved)
+    else
+        handle_error(code, address)
+    endif
+endfn
+
+//the running code did something it may not, a crash
+//from a game: end the game, from the kernel: stop for good
+fn void handle_error(int code, int address)
+    if (cpu.trap_mode() == kernel_constants.USER_MODE)
+        launcher.end_crashed_game(code, address)
+    else
+        handle_crash(code, address)
+    endif
+endfn
+
+//something went wrong
+fn void handle_crash(int cause, int address)
+    print.print("kernel: unknown trap ")
+    print.hex(cause)
+    print.print(" at ")
+    print.hex(address)
+    print.nl()
+    //stop here
+    while (1 == 1)
+    endwhile
+endfn

@@ -5,6 +5,7 @@
     .text
 
 .globl trap.setup
+.globl trap_stack_top
 
 # trap.setup: tell the CPU where to jump when a trap happens
 # takes nothing
@@ -187,6 +188,7 @@ trap_entry:
     mret
 
 # the trap stack: 4 KB, it grows down from trap_stack_top
+# trap_stack_top is public so game.leave can reset mscratch to it
 
     .bss
     .balign 16

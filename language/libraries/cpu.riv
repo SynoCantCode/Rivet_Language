@@ -17,6 +17,9 @@ extern fn void timer_off()
 // why the last trap happened
 extern fn int cause()
 
+// which mode the last trap came from, 0 = user (a game), 3 = machine (the kernel)
+extern fn int trap_mode()
+
 // where the program was when the last trap happened
 extern fn int trap_address()
 
@@ -28,6 +31,10 @@ extern fn void set_trap_address(int address)
 
 // sleep until an interrupt is waiting
 extern fn void wait()
+
+// run the code at address, never comes back
+// for code that was just copied into memory, like the kernel
+extern fn void jump_to(unsigned int address)
 
 // ask the kernel for system call number, gives back the kernel's answer
 // a to f are its six inputs, pass 0 for the ones that system call does not use

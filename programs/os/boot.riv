@@ -1,0 +1,46 @@
+//the boot program, lives in flash and runs at power on
+//it copies KERNEL.BIN from the os card into ddr3 and runs it
+include print
+include cpu
+include card_constants
+include card
+include fat32_constants
+include fat32
+
+//where the kernel goes, runtime/kernel/link.ld says the same
+const unsigned int KERNEL_ADDRESS = 0x01000000
+//how many bytes fit there, 112 MB, up to the end of the os's 128 MB
+const int KERNEL_ROOM = 0x07000000
+
+//print why it cant go on, then stop for good
+fn void stop(str why, int error)
+    print.print("boot: ")
+    print.print(why)
+    print.print(", error ")
+    print.num(error)
+    print.nl()
+    while (true)
+    endwhile
+endfn
+
+fn int main()
+    print.print("boot: starting\n")
+    int result = card.wake_up(card_constants.SLOT_SD_BASE)
+    if (result != card_constants.OK)
+        stop("no card", result)
+    endif
+    result = fat32.start(fat32_constants.OS_CARD)
+    if (result != card_constants.OK)
+        stop("card not FAT32", result)
+    endif
+    int size = 0
+    result = fat32.read(fat32_constants.OS_CARD, "KERNEL.BIN", KERNEL_ADDRESS as unsigned char^, KERNEL_ROOM, &size)
+    if (result != card_constants.OK)
+        stop("cant find KERNEL.BIN", result)
+    endif
+    print.print("boot: kernel is ")
+    print.num(size)
+    print.print(" bytes, starting it\n")
+    cpu.jump_to(KERNEL_ADDRESS)
+    return 0
+endfn

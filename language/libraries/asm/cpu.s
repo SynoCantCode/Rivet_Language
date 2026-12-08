@@ -9,10 +9,12 @@
 .globl cpu.timer_on
 .globl cpu.timer_off
 .globl cpu.cause
+.globl cpu.trap_mode
 .globl cpu.trap_address
 .globl cpu.trap_value
 .globl cpu.set_trap_address
 .globl cpu.wait
+.globl cpu.jump_to
 .globl cpu.syscall
 
 # cpu.interrupts_on: allow interrupts
@@ -60,6 +62,17 @@ cpu.cause:
     csrr a0, mcause
     ret
 
+# cpu.trap_mode: which mode the last trap came from
+# takes nothing
+# gives back a0 = mstatus.MPP (bits 12 and 11): 0 = user, 3 = machine
+# the cpu writes the mode it came from there on every trap
+
+cpu.trap_mode:
+    csrr a0, mstatus
+    srli a0, a0, 11
+    andi a0, a0, 3
+    ret
+
 # cpu.trap_address: where the program was when the last trap happened
 # takes nothing
 # gives back the address from mepc in a0
@@ -91,6 +104,15 @@ cpu.set_trap_address:
 cpu.wait:
     wfi
     ret
+
+# cpu.jump_to: run the code at an address, never comes back
+# a0 = the address
+# fence.i: the data cache's changes go out to ddr3, the instruction cache forgets its old code
+# so the cpu fetches the new code fresh from ddr3
+
+cpu.jump_to:
+    fence.i
+    jr   a0
 
 # cpu.syscall: ask the kernel for something
 # a0 = the number of the system call

@@ -1,4 +1,4 @@
-# start.s: the first code that runs. It is linked into every program.
+# start.s for QEMU (run.sh uses it with -qemu): the first code that runs. It is linked into every program.
 # It is the only thing in the .text.start section, and link.ld puts that section first,
 # so _start sits at the address where the CPU begins.
 

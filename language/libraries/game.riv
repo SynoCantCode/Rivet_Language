@@ -1,0 +1,14 @@
+// game: running a game in user mode, for the operating system
+// the code for these is assembly in libraries/asm/game.s
+
+// run the game whose first instruction is at address, in user mode
+// it only comes back when the kernel calls leave, and gives back what leave was given
+extern fn int enter(unsigned int address)
+
+// leave the game for good, the kernel carries on right after its game.enter, which gives back result
+// only call it from the trap handler while a game runs
+extern fn void leave(int result)
+
+// set the memory rules for user mode, once before the first game
+// a game may only touch its own memory (0x1000_0000 to the end of ddr3) and uart2 for print
+extern fn void limit_memory()
