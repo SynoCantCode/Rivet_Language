@@ -8,7 +8,8 @@ The language puts types first like C++, doesn't use semicolons, and closes every
 ## Documentation
 
 - [Compiler Information](docs/compiler-information.pdf) (PDF): how the compiler works, stage by stage (lexer, parser, checker, code generator), with real output, and how the assembly runs
-- [Library Manual](docs/library-manual.pdf) (PDF): how to run a program and every flag of `run.sh`, then every library function (`print`, `mem`, `math`, `fmath`, `string`, `cpu`, `trap`, `os`): what it does, how it works, and its RISC-V assembly
+- [Library Manual](docs/library-manual.pdf) (PDF): how to run a program and every flag of `run.sh`, then the runtime (the parts that differ between the board and QEMU) and every library function (`print`, `mem`, `math`, `fmath`, `string`, `cpu`, `trap`, `os`, `time`): what it does, how it works, and its RISC-V assembly
+- [Kernel Manual](docs/kernel-manual.pdf) (PDF): the console's OS written in Rivet: start-up and the boot program, the full memory map, traps and system calls, the SD card driver and FAT32, and how it's tested in QEMU and on the board
 
 ## Progress reports
 
