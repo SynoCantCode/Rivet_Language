@@ -8,12 +8,13 @@ The language puts types first like C++, doesn't use semicolons, and closes every
 ## Documentation
 
 - [Compiler Information](docs/compiler-information.pdf) (PDF): how the compiler works, stage by stage (lexer, parser, checker, code generator), with real output, and how the assembly runs
-- [Library Manual](docs/library-manual.pdf) (PDF): how to run a program and every flag of `run.sh`, then the runtime (the parts that differ between the board and QEMU) and every library function (`print`, `mem`, `math`, `fmath`, `string`, `time`, and for the operating system `cpu`, `trap`, `os`, `game`): what it does, how it works, and its RISC-V assembly
-- [Kernel Manual](docs/kernel-manual.pdf) (PDF): the console's OS written in Rivet: start-up and the boot program, the full memory map, traps and system calls, the SD card driver and FAT32, running games in user mode with memory protection, the save and load system calls, and how it's tested in QEMU and on the board
+- [Library Manual](docs/library-manual.pdf) (PDF): how to run a program and every flag of `run.sh`, then the runtime (the parts that differ between the board and QEMU) and every library function (`print`, `mem`, `math`, `fmath`, `string`, `time`, `input`, `gpu`, and for the operating system `cpu`, `trap`, `os`, `game`): what it does, how it works, and its RISC-V assembly
+- [Kernel Manual](docs/kernel-manual.pdf) (PDF): the console's OS written in Rivet: start-up and the boot program, the full memory map, traps and system calls, the SD card driver and FAT32, running games in user mode with memory protection, the save and load system calls, the GPU driver and its system calls, and how it's tested in QEMU and on the board
 
 ## Progress reports
 
 - [Progress Report 1, early December 2026](docs/progress/progress-report-1.pdf) (PDF): the whole console project from 6 November to 2 December, including this language and its compiler
+- [Progress Report 2, 11 December 2026](docs/progress/progress-report-2.pdf) (PDF): 3 to 11 December, including the first games written in Rivet, the GPU library and the compiler's types across files
 
 ```
 fn int add(int a, int b)
