@@ -20,7 +20,7 @@
 #                    program to load from the card: build/kernel/NAME.bin, copy it onto the card as KERNEL.BIN. Never flashed
 #          -qemu     build it for QEMU (runtime/qemu/) and run it there
 #          -game     build a game for the kernel to load from the game card into DDR3 0x1000_0000
-#                    (runtime/game/ + the board's uart.s and timer.s): build/game/NAME.bin, copy it onto the card. Never flashed
+#                    (runtime/game/ + the board's uart.s and clock.s): build/game/NAME.bin, copy it onto the card. Never flashed
 #   -card, -trace and -debug are for QEMU, use them with -qemu
 #   Example: ./run.sh ../programs/os/kernel.riv -qemu -card
 #            ./run.sh ../programs/os/kernel.riv -kernel
@@ -55,7 +55,7 @@ SHOW_SIZE=no
 SHOW_TIME=no
 USE_CARD=no
 LINK_FILE="$RT/board/link.ld"   # where things go: the board's flash + DLM, DDR3 + DLM with -kernel, QEMU's RAM with -qemu
-RUNTIME_FILES=("$RT/long_math.s" "$RT"/board/*.s)   # the board's start.s, uart.s and timer.s, or QEMU's with -qemu
+RUNTIME_FILES=("$RT/long_math.s" "$RT"/board/*.s)   # the board's start.s, uart.s and clock.s, or QEMU's with -qemu
 ON_BOARD=yes
 OUT="$DIR/build/board"    # each kind keeps its own built files: build/board, build/kernel or build/qemu
 STOP_AFTER_COMPILE=no     # -tokens, -ast and -s only print, they don't run the program
@@ -74,7 +74,7 @@ for FLAG in "${@:2}"; do
         -card)   USE_CARD=yes ;;
         -board)  ;;
         -kernel) LINK_FILE="$RT/kernel/link.ld"; OUT="$DIR/build/kernel"; RUN_IT=no ;;
-        -game)   LINK_FILE="$RT/game/link.ld"; RUNTIME_FILES=("$RT/long_math.s" "$RT/game/start.s" "$RT/board/uart.s" "$RT/board/timer.s"); OUT="$DIR/build/game"; RUN_IT=no ;;
+        -game)   LINK_FILE="$RT/game/link.ld"; RUNTIME_FILES=("$RT/long_math.s" "$RT/game/start.s" "$RT/board/uart.s" "$RT/board/clock.s"); OUT="$DIR/build/game"; RUN_IT=no ;;
         -qemu)   LINK_FILE="$RT/qemu/link.ld"; RUNTIME_FILES=("$RT/long_math.s" "$RT"/qemu/*.s); ON_BOARD=no; OUT="$DIR/build/qemu" ;;
         *)       echo "run.sh: unknown flag $FLAG (use $FLAG_LIST)"; exit 1 ;;
     esac
