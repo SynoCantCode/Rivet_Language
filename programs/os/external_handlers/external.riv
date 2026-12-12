@@ -4,6 +4,7 @@ include plic_constants
 include plic
 include attn
 include background_load
+include pc_link
 
 //every device interrupt waiting, one at a time
 fn void handler()
@@ -13,6 +14,10 @@ fn void handler()
             attn.handler()
         elif (source == plic_constants.GAME_CARD_SOURCE)
             background_load.on_interrupt()
+        elif (source == plic_constants.PC_LINK_SOURCE)
+            pc_link.on_byte_interrupt()
+        elif (source == plic_constants.DMA_SOURCE)
+            pc_link.on_dma_interrupt()
         else
             print.print("kernel: unknown device interrupt ")
             print.num(source)

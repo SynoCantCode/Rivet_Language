@@ -324,6 +324,12 @@ Node* read_type() {
     if (is_type_keyword(token) == true || token.kind == TokenKind::Name) {
         take();
         type->text = token.text;
+        // a type from an included file like gpu.Triangle is one type with the file's name in front
+        if (token.kind == TokenKind::Name && is_symbol(".") == true && token_after(1).kind == TokenKind::Name) {
+            take();
+            Token inner = take();
+            type->text = token.text + "." + inner.text;
+        }
         // each ^ makes a new Type on top that points to whats below it
         while (is_symbol("^") == true) {
             Token hat = take();
@@ -351,6 +357,10 @@ bool declaration_starts_here() {
     if (token.kind == TokenKind::Name) {
         // skip over any ^ after the name
         size_t how_far = 1;
+        // gpu.Triangle t: a file's name, a dot and a type's name
+        if (token_after(1).kind == TokenKind::Symbol && token_after(1).text == "." && token_after(2).kind == TokenKind::Name) {
+            how_far = 3;
+        }
         while (token_after(how_far).kind == TokenKind::Symbol && token_after(how_far).text == "^") {
             how_far = how_far + 1;
         }

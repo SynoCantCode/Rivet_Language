@@ -163,7 +163,9 @@ function page(name, model) {
 <div style="margin: 8px 0">
     <label><input type="checkbox" id="hide" checked> hide back faces (the GPU's rule)</label>
     <label><input type="checkbox" id="edges" checked> edges</label>
+    <label><input type="checkbox" id="order"> file order colors (blue first, red last)</label>
 </div>
+<div id="orderfacts" class="hint"></div>
 <canvas id="view" width="720" height="480"></canvas>
 <div class="tips"><span>Drag: turn</span><span>Right-drag or arrows: move</span><span>Scroll: zoom</span><span>Click: select</span></div>
 <div class="tapebar"><b>The file as the GPU reads it</b>
@@ -225,11 +227,45 @@ function average(colors) {
     return { r: mean(16), g: mean(8), b: mean(0), a: mean(24) };
 }
 
+// where a triangle sits in the file, 0 first to 1 last, as blue green yellow red
+function orderColor(f) {
+    const stops = [[40, 90, 255], [40, 200, 90], [240, 220, 40], [235, 50, 40]];
+    const at = Math.min(f, 0.9999) * (stops.length - 1);
+    const i = Math.floor(at), w = at - i;
+    const c = stops[i].map((v, k) => v + (stops[i + 1][k] - v) * w);
+    return { r: c[0], g: c[1], b: c[2], a: 255 };
+}
+
+// the middle of a triangle
+function center(t) {
+    return [0, 1, 2].map(k => (t.corners[0][k] + t.corners[1][k] + t.corners[2][k]) / 3);
+}
+
+// a jump is a next triangle far from the last one, far = 4 times the usual triangle size
+function countJumps() {
+    const tris = model.triangles;
+    if (tris.length < 2) return "";
+    const sizes = tris.map(t => (Math.hypot(...[0, 1, 2].map(k => t.corners[1][k] - t.corners[0][k])) +
+        Math.hypot(...[0, 1, 2].map(k => t.corners[2][k] - t.corners[1][k]))) / 2).sort((p, q) => p - q);
+    const usual = sizes[Math.floor(sizes.length / 2)] || 1;
+    let jumps = 0;
+    let last = center(tris[0]);
+    for (let i = 1; i < tris.length; i++) {
+        const now = center(tris[i]);
+        if (Math.hypot(now[0] - last[0], now[1] - last[1], now[2] - last[2]) > 4 * usual) jumps++;
+        last = now;
+    }
+    const share = (100 * jumps / (tris.length - 1)).toFixed(1);
+    return "Jumps: " + jumps + " of " + (tris.length - 1) + " steps (" + share + "%) go to a triangle far from the last one. Lower is faster for the GPU.";
+}
+
 function draw() {
     ctx.fillStyle = "#101418";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const hide = document.getElementById("hide").checked;
     const edges = document.getElementById("edges").checked;
+    const byOrder = document.getElementById("order").checked;
+    const last = Math.max(1, model.triangles.length - 1);
     shapes = [];
     model.triangles.forEach((t, index) => {
         const placed = t.corners.map(place);
@@ -247,7 +283,7 @@ function draw() {
         const len = Math.hypot(nx, ny, nz) || 1;
         const light = Math.abs((nx * 0.3 + ny * 0.6 - nz * 0.75) / len);
         const depth = (a[2] + b[2] + c[2]) / 3;
-        shapes.push({ index: index, s: s, depth: depth, light: light, front: front, color: average(t.colors), unread: readUpTo() >= -1 && head >= 0 && index > readUpTo() });
+        shapes.push({ index: index, s: s, depth: depth, light: light, front: front, color: byOrder ? orderColor(index / last) : average(t.colors), unread: readUpTo() >= -1 && head >= 0 && index > readUpTo() });
     });
     // back faces first, then far to near, so a back face never covers a front one
     shapes.sort((p, q) => (p.front - q.front) || (q.depth - p.depth));
@@ -449,6 +485,7 @@ if (model.error) {
     draw();
     list();
     buildTape();
+    document.getElementById("orderfacts").textContent = countJumps();
 }
 
 // mouse: left drag turns, right or shift drag moves, a click picks, wheel zooms
@@ -521,6 +558,7 @@ document.getElementById("t_all").onclick = () => {
 };
 document.getElementById("hide").onchange = draw;
 document.getElementById("edges").onchange = draw;
+document.getElementById("order").onchange = draw;
 </script>
 </body>
 </html>`;

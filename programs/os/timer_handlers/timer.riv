@@ -3,8 +3,6 @@ include cpu
 include clock
 include timer_constants
 include controllers
-include game_upload
-include launcher
 
 //when the next controller check is due
 long next_check = 0
@@ -30,11 +28,6 @@ endfn
 
 //the timer went off
 fn void handler()
-    //a game upload from the PC (a test tool): a running game ends, the launcher takes the upload
-    game_upload.look()
-    if (game_upload.knocked() and launcher.game_running)
-        launcher.end_game_for_upload()
-    endif
     long now = clock.timer_now()
     if (now >= next_check)
         controllers.check_gone()

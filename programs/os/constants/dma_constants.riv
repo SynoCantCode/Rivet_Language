@@ -30,6 +30,25 @@ const int ABORTED_BIT = 0x00000100
 const int ERROR_BIT = 0x00000001
 const int FINISHED_BITS = 0x00010101
 
+//channel 1 takes bytes from the PC link, its registers are channel 0s plus 0x20
+const unsigned int LINK_CONTROL_REG = 0x60
+const unsigned int LINK_SIZE_REG = 0x64
+const unsigned int LINK_SOURCE_REG = 0x68
+const unsigned int LINK_SOURCE_HIGH_REG = 0x6C
+const unsigned int LINK_DEST_REG = 0x70
+const unsigned int LINK_DEST_HIGH_REG = 0x74
+const unsigned int LINK_CHAIN_REG = 0x78
+const unsigned int LINK_CHAIN_HIGH_REG = 0x7C
+
+//control for bytes from the uart
+//bit 0 on, done and error may interrupt, abort masked
+//source waits for the uarts handshake line 7 and stays on one address, dest counts up, one byte at a time
+const int FROM_UART = 0x00028709
+
+//channel 1 in FLAGS_REG
+const int LINK_DONE_BIT = 0x00020000
+const int LINK_FINISHED_BITS = 0x00020202
+
 //what wait_done gives back
 const int OK = 0
 const int FAILED = 8

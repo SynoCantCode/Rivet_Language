@@ -190,6 +190,79 @@ string type_name(Node* type) {
     return type->text;
 }
 
+// the struct or enum or class a type name means
+// gpu.Triangle is looked for in the included file gpu, a plain name in this file
+// gives back nullptr if there is none
+Node* find_type(string name) {
+    size_t dot = name.find('.');
+    if (dot == string::npos) {
+        return find_name(name);
+    }
+    Node* include = find_name(name.substr(0, dot));
+    if (include == nullptr || include->kind != NodeKind::Include || include->left == nullptr) {
+        return nullptr;
+    }
+    string inner = name.substr(dot + 1);
+    Node* file = include->left;
+    for (size_t i = 0; i < file->children.size(); i = i + 1) {
+        Node* line = file->children[i];
+        bool is_type = line->kind == NodeKind::Struct || line->kind == NodeKind::Enum || line->kind == NodeKind::Class;
+        if (is_type == true && line->text == inner) {
+            return line;
+        }
+    }
+    return nullptr;
+}
+
+// is name a struct or enum or class of the included file
+bool file_has_type(Node* include, string name) {
+    Node* file = include->left;
+    if (file == nullptr) {
+        return false;
+    }
+    for (size_t i = 0; i < file->children.size(); i = i + 1) {
+        Node* line = file->children[i];
+        bool is_type = line->kind == NodeKind::Struct || line->kind == NodeKind::Enum || line->kind == NodeKind::Class;
+        if (is_type == true && line->text == name) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// a type written inside an included file as it looks from here
+// Triangle^ in the file gpu becomes gpu.Triangle^, int stays int
+Node* with_file(Node* type, Node* include) {
+    if (type == nullptr) {
+        return nullptr;
+    }
+    if (type->text == "^" || type->text == "[]") {
+        Node* copy = make_node(NodeKind::Type, type->text, type->line);
+        copy->left = with_file(type->left, include);
+        copy->right = type->right;
+        return copy;
+    }
+    if (type->text.find('.') != string::npos || file_has_type(include, type->text) == false) {
+        return type;
+    }
+    Node* copy = make_node(NodeKind::Type, include->text + "." + type->text, type->line);
+    copy->children = type->children;
+    return copy;
+}
+
+// the included file a type like gpu.Triangle comes from, nullptr for a plain type
+Node* file_of_type(Node* type) {
+    size_t dot = type->text.find('.');
+    if (dot == string::npos) {
+        return nullptr;
+    }
+    Node* include = find_name(type->text.substr(0, dot));
+    if (include == nullptr || include->kind != NodeKind::Include) {
+        return nullptr;
+    }
+    return include;
+}
+
 // is the type written here a real type and if not record the mistake
 void check_type(Node* type) {
     // a pointer is real if what it points to is real
@@ -205,8 +278,8 @@ void check_type(Node* type) {
         return;
     }
 
-    // anything else has to be a struct or an enum or a class in the list
-    Node* found = find_name(t);
+    // anything else has to be a struct or an enum or a class in the list or in an included file
+    Node* found = find_type(t);
     if (found == nullptr || (found->kind != NodeKind::Struct && found->kind != NodeKind::Enum && found->kind != NodeKind::Class)) {
         add_error(t + " is not a type", type->line);
     }
@@ -334,9 +407,16 @@ bool can_use_member(Node* access) {
 // works out the type of an enums choice like State::Walk which is the enum itself
 Node* type_of_choice(Node* node) {
     // the thing before the :: has to be an enums name
+    // or an included file's enum like gpu.Blend::Add
     Node* named = nullptr;
+    string enum_name = "";
     if (node->left->kind == NodeKind::Name) {
-        named = find_name(node->left->text);
+        enum_name = node->left->text;
+    } else if (node->left->kind == NodeKind::Field && node->left->left->kind == NodeKind::Name) {
+        enum_name = node->left->left->text + "." + node->left->text;
+    }
+    if (enum_name != "") {
+        named = find_type(enum_name);
     }
     if (named == nullptr || named->kind != NodeKind::Enum) {
         add_error(":: needs an enum's name in front of it", node->line);
@@ -346,7 +426,7 @@ Node* type_of_choice(Node* node) {
     // look through the enums choices for this name
     for (size_t i = 0; i < named->children.size(); i = i + 1) {
         if (named->children[i]->text == node->text) {
-            return make_node(NodeKind::Type, named->text, node->line);
+            return make_node(NodeKind::Type, enum_name, node->line);
         }
     }
     add_error(named->text + " has no choice called " + node->text, node->line);
@@ -424,7 +504,9 @@ Node* type_of_field(Node* node) {
     }
 
     // the left sides type has to be a struct or a class
-    Node* struct_node = find_name(owner_type->text);
+    Node* struct_node = find_type(owner_type->text);
+    // a struct from an included file gives its fields types as they look from here
+    Node* owner_file = file_of_type(owner_type);
     if (owner_type->text == "^" || struct_node == nullptr || (struct_node->kind != NodeKind::Struct && struct_node->kind != NodeKind::Class)) {
         add_error(type_name(owner_type) + " has no fields", node->line);
         return nullptr;
@@ -452,6 +534,9 @@ Node* type_of_field(Node* node) {
     for (size_t i = 0; i < struct_node->children.size(); i = i + 1) {
         Node* field = struct_node->children[i];
         if (field->text == node->text) {
+            if (owner_file != nullptr) {
+                return with_file(declared_type(field), owner_file);
+            }
             return declared_type(field);
         }
     }
@@ -490,7 +575,7 @@ bool can_convert(Node* type) {
         return true;
     }
     // an enum is a number underneath
-    Node* found = find_name(type->text);
+    Node* found = find_type(type->text);
     return found != nullptr && found->kind == NodeKind::Enum;
 }
 
@@ -574,7 +659,7 @@ Node* type_of_follow(Node* node) {
 void check_range(Node* target, Node* value);
 
 // checks a calls inputs against the functions first line and gives back what the function promised
-Node* check_call_inputs(Node* function, Node* call, string name, vector<Node*> &input_types) {
+Node* check_call_inputs(Node* function, Node* call, string name, vector<Node*> &input_types, Node* include = nullptr) {
     // the right number of inputs
     Node* wanted = function->right;
     if (wanted->children.size() != call->children.size()) {
@@ -589,6 +674,10 @@ Node* check_call_inputs(Node* function, Node* call, string name, vector<Node*> &
     // each input has to fit the spot the function gave it
     for (size_t i = 0; i < call->children.size(); i = i + 1) {
         Node* spot_type = wanted->children[i]->left;
+        // a function from an included file names its own types like gpu.Triangle from here
+        if (include != nullptr) {
+            spot_type = with_file(spot_type, include);
+        }
         if (input_types[i] == nullptr) {
             continue;
         }
@@ -600,6 +689,9 @@ Node* check_call_inputs(Node* function, Node* call, string name, vector<Node*> &
     }
 
     // the calls type is what the function promised to give back
+    if (include != nullptr) {
+        return with_file(function->left, include);
+    }
     return function->left;
 }
 
@@ -639,7 +731,7 @@ Node* type_of_call(Node* node) {
                 add_error(named->text + " has no function called " + called->text, node->line);
                 return nullptr;
             }
-            return check_call_inputs(function, node, named->text + "." + called->text, input_types);
+            return check_call_inputs(function, node, named->text + "." + called->text, input_types, named);
         }
     }
 

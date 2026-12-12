@@ -2427,17 +2427,46 @@ void gen_len(Node* node) {
 
 // structs
 
-// finds a struct by its name
-// gives back nullptr if there is no struct with that name
-Node* find_struct(string name) {
-    for (size_t i = 0; i < program_now->children.size(); i = i + 1) {
-        Node* child = program_now->children[i];
+//finds a struct or class called name in one file's tree
+//gives back nullptr if that file has none
+Node* struct_in(Node* program, string name) {
+    for (size_t i = 0; i < program->children.size(); i = i + 1) {
+        Node* child = program->children[i];
         if (child->kind == NodeKind::Struct && child->text == name) {
             return child;
         }
         //a class is laid out like a struct
         if (child->kind == NodeKind::Class && child->text == name) {
             return child;
+        }
+    }
+    return nullptr;
+}
+
+// finds a struct by its name
+// gpu.Triangle is looked for in the file gpu, a plain name in this file first
+// then in the other files, for a struct used inside a struct from another file
+// gives back nullptr if there is no struct with that name
+Node* find_struct(string name) {
+    size_t dot = name.find('.');
+    if (dot != string::npos) {
+        string file = name.substr(0, dot);
+        string inner = name.substr(dot + 1);
+        for (size_t u = 0; u < units.size(); u = u + 1) {
+            if (units[u].name == file) {
+                return struct_in(units[u].program, inner);
+            }
+        }
+        return nullptr;
+    }
+    Node* here = struct_in(program_now, name);
+    if (here != nullptr) {
+        return here;
+    }
+    for (size_t u = 0; u < units.size(); u = u + 1) {
+        Node* found = struct_in(units[u].program, name);
+        if (found != nullptr) {
+            return found;
         }
     }
     return nullptr;
@@ -2824,9 +2853,10 @@ void gen_global_struct(Node* declare) {
 
 // finds an enum by its name
 // gives back nullptr if there is no enum with that name
-Node* find_enum(string name) {
-    for (size_t i = 0; i < program_now->children.size(); i = i + 1) {
-        Node* child = program_now->children[i];
+//finds an enum called name in one file's tree
+Node* enum_in(Node* program, string name) {
+    for (size_t i = 0; i < program->children.size(); i = i + 1) {
+        Node* child = program->children[i];
         if (child->kind == NodeKind::Enum && child->text == name) {
             return child;
         }
@@ -2834,11 +2864,30 @@ Node* find_enum(string name) {
     return nullptr;
 }
 
+//finds an enum by its name, gpu.Blend in the file gpu
+Node* find_enum(string name) {
+    size_t dot = name.find('.');
+    if (dot != string::npos) {
+        string file = name.substr(0, dot);
+        for (size_t u = 0; u < units.size(); u = u + 1) {
+            if (units[u].name == file) {
+                return enum_in(units[u].program, name.substr(dot + 1));
+            }
+        }
+        return nullptr;
+    }
+    return enum_in(program_now, name);
+}
+
 // writes one enum choice like State::Jump
 // the number ends up in a0
 void gen_choice(Node* node) {
-    //the enum is named on the left of the node
-    Node* enum_node = find_enum(node->left->text);
+    //the enum is named on the left of the node, gpu.Blend::Add has the file in front
+    string enum_name = node->left->text;
+    if (node->left->kind == NodeKind::Field && node->left->left != nullptr) {
+        enum_name = node->left->left->text + "." + node->left->text;
+    }
+    Node* enum_node = find_enum(enum_name);
     if (enum_node == nullptr) {
         return;
     }

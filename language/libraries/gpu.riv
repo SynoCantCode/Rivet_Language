@@ -77,15 +77,18 @@ const int TEXTURE_ONLY = 0x800000
 // texels under half alpha leave the pixel alone
 const int CUTOUT = 0x1000000
 
-// a texture file's 32 byte header: tag version bytes log2w log2h format spare spare
-// RTEX as a word (R is the lowest byte)
+// texture file tag RTEX
 const unsigned int RTEX_TAG = 0x58455452
 const int HEADER_BYTES = 32
-// load_texture errors (minus these)
-// the file has no RTEX tag
+// not a texture file
 const int NOT_A_TEXTURE = 30
-// the file is shorter than its header says
+// file shorter than its header says
 const int CUT_SHORT = 31
+
+// model file tag RMDL
+const unsigned int RMDL_TAG = 0x4C444D52
+// not a model file
+const int NOT_A_MODEL = 32
 
 // the gpu's own number formats
 // a corner, a matrix number, a lamp place: Q16.16
@@ -462,10 +465,9 @@ fn void set_texture(int slot, unsigned int address, int settings)
     os.texture_slot(slot, address, settings)
 endfn
 
-// load the texture file called name (made by tools/make_texture.py) from the game's folder into where
-// (a multiple of 32), then make it texture slot
-// size and format come from the file's header; switches = BILINEAR, CLAMP_U, CUTOUT and so on, or 0
-// gives back the file's size in bytes, or minus an error
+// load a texture file into where and set slot to it
+// switches like BILINEAR or 0
+// gives back the size or minus an error
 fn int load_texture(int slot, str name, unsigned int where, int room, int switches)
     int size = os.load_file(name, where, room)
     if (size < 0)
@@ -480,9 +482,27 @@ fn int load_texture(int slot, str name, unsigned int where, int room, int switch
     endif
     int format = (header[5] SHL 16) as int
     int settings = texture_size(header[3] as int, header[4] as int) OR format OR switches
-    // the picture starts after the header
+    // picture after the header
     set_texture(slot, where + HEADER_BYTES as unsigned int, settings)
     return size
+endfn
+
+// load a model file into where
+// triangles start at where + 32
+// gives back the triangle count or minus an error
+fn int load_model(str name, unsigned int where, int room)
+    int size = os.load_file(name, where, room)
+    if (size < 0)
+        return size
+    endif
+    unsigned int^ header = where as unsigned int^
+    if (size < HEADER_BYTES or header[0] != RMDL_TAG)
+        return 0 - NOT_A_MODEL
+    endif
+    if (size < HEADER_BYTES + header[2] as int)
+        return 0 - CUT_SHORT
+    endif
+    return header[3] as int
 endfn
 
 // every frame starts as this color, 0xAARRGGBB

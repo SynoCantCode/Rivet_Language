@@ -9,7 +9,7 @@ include card_constants
 include fat32_constants
 include fat32
 include controllers
-include game_upload
+include pc_link
 
 //set when the game crashed instead of exiting
 bool game_crashed = false
@@ -33,6 +33,8 @@ endfn
 
 //run the game that is in the game spot (size bytes), until it exits or crashes
 fn void run_loaded(int size)
+    //the PC is not heard while a game runs
+    pc_link.stop_listening()
     game_crashed = false
     game_running = true
     int code = game.enter(kernel_constants.GAME_ADDRESS)
@@ -72,45 +74,6 @@ fn void launch_game(str name)
     print.print(" bytes")
     print.nl()
     run_loaded(size)
-    take_uploads()
-endfn
-
-//write the game in the game spot onto the card as GAMES/<folder>/GAME.BIN, making the folder if it is new
-//it becomes the current game, so its saves and files go in that folder
-fn void install_game(int size)
-    current_game = game_upload.folder()
-    str folder_path = string.join(&front_room[0], 16, "GAMES/", current_game)
-    if (fat32.folder_exists(fat32_constants.GAME_CARD, folder_path) == false)
-        fat32.make_folder(fat32_constants.GAME_CARD, folder_path)
-    endif
-    str path = game_path("GAME.BIN")
-    int result = fat32.write(fat32_constants.GAME_CARD, path, kernel_constants.GAME_ADDRESS as unsigned char^, size)
-    print.print("kernel: install: wrote ")
-    print.print(path)
-    print.print(", result ")
-    print.num(result)
-    print.nl()
-endfn
-
-//the timer saw an upload knock while a game runs: end the game, the upload comes next (test tool)
-fn void end_game_for_upload()
-    print.print("kernel: a game upload knocked, ending the game\n")
-    game.leave(0)
-endfn
-
-//take every upload that knocked, run each one; one sent while another runs replaces it
-fn void take_uploads()
-    while (game_upload.knocked())
-        int kind = game_upload.what_knocked()
-        int size = game_upload.receive()
-        if (size > 0 and kind == game_upload.INSTALL)
-            install_game(size)
-        endif
-        if (size > 0)
-            print.print("kernel: running the uploaded game\n")
-            run_loaded(size)
-        endif
-    endwhile
 endfn
 
 //the game did something it may not, end it and go back to the kernel

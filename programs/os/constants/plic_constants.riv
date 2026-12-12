@@ -13,6 +13,11 @@ const unsigned int CLAIM_REG = 0xE4200004
 //the C6 link's attn, EXT_INT bit 0
 const int ATTN_SOURCE = 4
 
+//uart2, the PC link, inside the cpu block (MUG1029)
+const int PC_LINK_SOURCE = 9
+//the dma, any channel finished (MUG1029)
+const int DMA_SOURCE = 10
+
 //the game card (sd b), EXT_INT bit 1, measured on known good 22
 const int GAME_CARD_SOURCE = 11
 //the os card (sd a), EXT_INT bit 2

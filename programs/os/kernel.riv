@@ -18,7 +18,7 @@ include exchange
 include controllers_constants
 include controllers
 include timer
-include game_upload
+include home
 
 //runs on every trap (trap.s calls it by this name, so it stays in this file)
 //mcause bit 31 picks interrupt or exception
@@ -69,21 +69,7 @@ fn int main()
     //every game on the game card
     game_list.find_games()
     game_list.print_games()
-    launcher.launch_game("TEST")
-    //TEMPORARY until the menu: show the keys the link brings in, forever
-    print.print("kernel: waiting for keys and controllers")
-    print.nl()
-    while (true)
-        int key = exchange.next_key()
-        while (key >= 0)
-            print.putc(key as char)
-            key = exchange.next_key()
-        endwhile
-        //no game runs: an upload the timer saw is taken here
-        if (game_upload.knocked())
-            launcher.take_uploads()
-        endif
-        cpu.wait()
-    endwhile
+    //no game starts by itself, the console waits at home
+    home.run()
     return 0
 endfn

@@ -1,0 +1,37 @@
+//home, where the console waits when no game runs
+//uploads from the PC are only taken here
+//later the home menu updates and draws here too
+include print
+include cpu
+include exchange
+include pc_link
+include uploads
+
+//listen to the PC again and say home is ready
+fn void arrive()
+    pc_link.listen()
+    print.print("home: ready\n")
+endfn
+
+//show the keys the link brings in
+fn void show_keys()
+    int key = exchange.next_key()
+    while (key >= 0)
+        print.putc(key as char)
+        key = exchange.next_key()
+    endwhile
+endfn
+
+//the console lives here, forever
+fn void run()
+    arrive()
+    while (true)
+        show_keys()
+        pc_link.check_time()
+        if (pc_link.finished())
+            uploads.handle()
+            arrive()
+        endif
+        cpu.wait()
+    endwhile
+endfn

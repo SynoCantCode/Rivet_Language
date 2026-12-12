@@ -1,0 +1,63 @@
+//the link to the PC over uart2, gowin MUG1029 chapter 7
+
+const unsigned int UART2_BASE = 0xF0300000
+//read = the next byte that came in
+const unsigned int RECEIVE_REG = 0x20
+//which events may interrupt
+const unsigned int INTERRUPTS_REG = 0x24
+//write only, the fifo switches
+const unsigned int FIFO_REG = 0x28
+//line status
+const unsigned int STATUS_REG = 0x34
+//how many clock ticks make one bit, 8 to 32
+const unsigned int OSC_REG = 0x14
+//line control, with its latch bit on RECEIVE_REG and INTERRUPTS_REG hold the speed divisor
+const unsigned int LINE_REG = 0x2C
+const int DIVISOR_LATCH = 0x80
+const int EIGHT_BITS = 0x03
+
+//speed = 50 MHz / OSC / divisor
+//normal speed 115,200 for everything
+const int SLOW_OSC = 16
+const int SLOW_DIVISOR = 27
+//2,000,000 only for an uploads data, PC to board is clean there but board to PC drops bytes after 9 KB
+const int FAST_OSC = 25
+const int FAST_DIVISOR = 1
+
+//INTERRUPTS_REG, a byte came in
+const int BYTE_IN_BIT = 0x01
+//STATUS_REG, a byte is waiting
+const int BYTE_WAITING_BIT = 0x01
+//STATUS_REG, everything sent went out
+const int ALL_SENT_BIT = 0x40
+//FIFO_REG, fifo on and emptied, the dma not asked yet
+const int FIFO_EMPTIED = 0x03
+//fifo on and the dma may take bytes, one byte is enough to ask, nothing emptied
+//only switched on when the dma starts, else old requests wait for it
+const int FIFO_FOR_DMA = 0x09
+
+//what a knock asks for
+const int TEST = 1
+const int FILE = 2
+const int RUN = 3
+const int DELETE = 4
+
+//where a file waits before it goes on the card, the game spot is free at home
+const unsigned int HOLD_ADDRESS = 0x20000000
+const int HOLD_ROOM = 0x10000000
+
+//after the switch back, time for the PC to switch too
+const int SETTLE_MS = 250
+
+//the PC went quiet for this long in the header
+const int QUIET_MS = 2000
+//the slowest a transfer may be, bytes a ms, the line does about 11
+const int SLOWEST_BYTES_PER_MS = 5
+
+//what an upload ended with
+const int OK = 0
+const int BAD_NAME = 41
+const int BAD_LENGTH = 42
+const int TOO_SLOW = 43
+const int DMA_FAILED = 44
+const int BAD_CHECKSUM = 45

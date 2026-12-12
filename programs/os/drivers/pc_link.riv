@@ -1,0 +1,379 @@
+//the PC link, uploads from tools/test_game.py send_file.py run_game.py over uart2
+//the PC knocks R V then G M test a game, F L send a file, R N run a game, D L delete
+//the kernel answers UPLOAD READY, then the PC sends the header
+//test: length, file: folder then name then length, run: folder, delete: folder then name, an empty name is the folder
+//a name is its length in one byte then its letters, a length is 4 bytes lowest first
+//after the header the kernel says GO FAST and both sides switch to 2,000,000
+//the dma takes the data and the 4 byte sum of its bytes, the cpu is free meanwhile
+//then both switch back to 115,200
+include print
+include cpu
+include string
+include clock
+include plic
+include plic_constants
+include dma_constants
+include pc_link_constants
+include kernel_constants
+
+//where an upload is
+const int KNOCK = 0
+const int FOLDER_LENGTH = 1
+const int FOLDER = 2
+const int NAME_LENGTH = 3
+const int NAME = 4
+const int LENGTH = 5
+const int WAIT_DATA = 6
+const int DATA = 7
+const int FINISHED = 8
+
+int step = KNOCK
+int kind = 0
+//knock letters matched so far
+int matched = 0
+//letters or bytes left in the field being read
+int left = 0
+char folder_letters[16]
+int folder_length = 0
+char name_letters[16]
+int name_length = 0
+int length = 0
+unsigned int dest = 0
+int result = 0
+//when the last header byte came, and when the data must be in by
+long heard_at = 0
+long deadline = 0
+
+//the time in ms
+fn long now_ms()
+    return clock.timer_now() / (clock.ticks_per_ms() as long)
+endfn
+
+//letter i of a knock, R V then G M or F L or R N or D L
+fn int knock_letter(int which, int i)
+    if (i == 0)
+        return 0x52
+    elif (i == 1)
+        return 0x56
+    elif (which == pc_link_constants.TEST and i == 2)
+        return 0x47
+    elif (which == pc_link_constants.TEST)
+        return 0x4D
+    elif (which == pc_link_constants.FILE and i == 2)
+        return 0x46
+    elif (which == pc_link_constants.FILE)
+        return 0x4C
+    elif (which == pc_link_constants.RUN and i == 2)
+        return 0x52
+    elif (which == pc_link_constants.RUN)
+        return 0x4E
+    elif (i == 2)
+        return 0x44
+    endif
+    return 0x4C
+endfn
+
+//the line speed, 50 MHz / osc / divisor
+fn void set_speed(int osc, int divisor)
+    unsigned int uart = pc_link_constants.UART2_BASE
+    store osc to uart + pc_link_constants.OSC_REG
+    store pc_link_constants.DIVISOR_LATCH to uart + pc_link_constants.LINE_REG
+    store divisor to uart + pc_link_constants.RECEIVE_REG
+    store 0 to uart + pc_link_constants.INTERRUPTS_REG
+    store pc_link_constants.EIGHT_BITS to uart + pc_link_constants.LINE_REG
+endfn
+
+//back to the normal speed
+fn void go_slow()
+    set_speed(pc_link_constants.SLOW_OSC, pc_link_constants.SLOW_DIVISOR)
+endfn
+
+//wait until every byte printed has gone out
+fn void wait_sent()
+    int status = load int from pc_link_constants.UART2_BASE + pc_link_constants.STATUS_REG
+    while ((status AND pc_link_constants.ALL_SENT_BIT) == 0)
+        status = load int from pc_link_constants.UART2_BASE + pc_link_constants.STATUS_REG
+    endwhile
+endfn
+
+//a short wait so the PC is back at the normal speed before home prints
+fn void settle()
+    long until = now_ms() + pc_link_constants.SETTLE_MS as long
+    while (now_ms() < until)
+    endwhile
+endfn
+
+//start over waiting for a knock
+fn void reset()
+    step = KNOCK
+    matched = 0
+    kind = 0
+endfn
+
+//an upload went wrong, home reports it
+fn void fail(int why)
+    go_slow()
+    result = why
+    step = FINISHED
+endfn
+
+//listen at home, the bytes still in the fifo are dropped
+fn void listen()
+    reset()
+    go_slow()
+    unsigned int uart = pc_link_constants.UART2_BASE
+    store pc_link_constants.FIFO_EMPTIED to uart + pc_link_constants.FIFO_REG
+    store pc_link_constants.BYTE_IN_BIT to uart + pc_link_constants.INTERRUPTS_REG
+    plic.enable(plic_constants.PC_LINK_SOURCE, 1)
+    plic.enable(plic_constants.DMA_SOURCE, 1)
+endfn
+
+//a game runs, the PC is not heard
+fn void stop_listening()
+    store 0 to pc_link_constants.UART2_BASE + pc_link_constants.INTERRUPTS_REG
+    reset()
+endfn
+
+//the 3rd and 4th letters pick the kind
+fn void match_knock(int b)
+    if (matched < 2)
+        if (b == knock_letter(pc_link_constants.TEST, matched))
+            matched = matched + 1
+        else
+            matched = 0
+            if (b == knock_letter(pc_link_constants.TEST, 0))
+                matched = 1
+            endif
+        endif
+        return
+    endif
+    if (matched == 2)
+        kind = 0
+        for (int which = pc_link_constants.TEST; which <= pc_link_constants.DELETE; which = which + 1)
+            if (b == knock_letter(which, 2))
+                kind = which
+            endif
+        endfor
+        matched = 3
+        if (kind == 0)
+            matched = 0
+        endif
+        return
+    endif
+    matched = 0
+    if (b != knock_letter(kind, 3))
+        return
+    endif
+    print.print("UPLOAD READY\n")
+    result = pc_link_constants.OK
+    if (kind == pc_link_constants.TEST)
+        step = LENGTH
+        left = 4
+        length = 0
+    else
+        step = FOLDER_LENGTH
+    endif
+endfn
+
+//a name length, 1 to most letters
+fn bool good_name_length(int b, int most)
+    return b >= 1 and b <= most
+endfn
+
+//the header is in, check the length, then both sides switch to the fast speed
+fn void go_fast()
+    dest = pc_link_constants.HOLD_ADDRESS
+    int room = pc_link_constants.HOLD_ROOM
+    if (kind == pc_link_constants.TEST)
+        dest = kernel_constants.GAME_ADDRESS
+        room = kernel_constants.GAME_ROOM
+    endif
+    if (length <= 0 or length > room - 4)
+        fail(pc_link_constants.BAD_LENGTH)
+        return
+    endif
+    print.print("GO FAST\n")
+    wait_sent()
+    set_speed(pc_link_constants.FAST_OSC, pc_link_constants.FAST_DIVISOR)
+    store pc_link_constants.BYTE_IN_BIT to pc_link_constants.UART2_BASE + pc_link_constants.INTERRUPTS_REG
+    heard_at = now_ms()
+    step = WAIT_DATA
+endfn
+
+//the first fast byte is waiting, the dma takes it and the rest
+//the dma reads once as soon as it starts, so it only starts with a byte there
+fn void start_dma()
+    unsigned int uart = pc_link_constants.UART2_BASE
+    store 0 to uart + pc_link_constants.INTERRUPTS_REG
+    //the dma writes around the data cache, so old copies of this memory go first
+    cpu.cache_empty()
+    unsigned int dma = dma_constants.DMA_BASE
+    store dma_constants.LINK_FINISHED_BITS to dma + dma_constants.FLAGS_REG
+    store pc_link_constants.UART2_BASE + pc_link_constants.RECEIVE_REG to dma + dma_constants.LINK_SOURCE_REG
+    store 0 to dma + dma_constants.LINK_SOURCE_HIGH_REG
+    store dest to dma + dma_constants.LINK_DEST_REG
+    store 0 to dma + dma_constants.LINK_DEST_HIGH_REG
+    store 0 to dma + dma_constants.LINK_CHAIN_REG
+    store 0 to dma + dma_constants.LINK_CHAIN_HIGH_REG
+    store length + 4 to dma + dma_constants.LINK_SIZE_REG
+    deadline = now_ms() + (pc_link_constants.QUIET_MS as long) + ((length / pc_link_constants.SLOWEST_BYTES_PER_MS) as long)
+    step = DATA
+    store pc_link_constants.FIFO_FOR_DMA to uart + pc_link_constants.FIFO_REG
+    //last, this starts it
+    store dma_constants.FROM_UART to dma + dma_constants.LINK_CONTROL_REG
+endfn
+
+//one header byte
+fn void take(int b)
+    heard_at = now_ms()
+    if (step == KNOCK)
+        match_knock(b)
+    elif (step == FOLDER_LENGTH)
+        if (good_name_length(b, kernel_constants.SAVE_NAME_LETTERS) == false)
+            fail(pc_link_constants.BAD_NAME)
+            return
+        endif
+        folder_length = b
+        left = b
+        step = FOLDER
+    elif (step == FOLDER)
+        folder_letters[folder_length - left] = b as char
+        left = left - 1
+        if (left == 0 and kind == pc_link_constants.RUN)
+            step = FINISHED
+        elif (left == 0)
+            step = NAME_LENGTH
+        endif
+    elif (step == NAME_LENGTH)
+        name_length = b
+        left = b
+        //delete with no name means the folder itself
+        if (kind == pc_link_constants.DELETE and b == 0)
+            step = FINISHED
+            return
+        endif
+        if (good_name_length(b, kernel_constants.FILE_NAME_LETTERS) == false)
+            fail(pc_link_constants.BAD_NAME)
+            return
+        endif
+        step = NAME
+    elif (step == NAME)
+        name_letters[name_length - left] = b as char
+        left = left - 1
+        if (left == 0 and kind == pc_link_constants.DELETE)
+            step = FINISHED
+        elif (left == 0)
+            step = LENGTH
+            left = 4
+            length = 0
+        endif
+    elif (step == LENGTH)
+        length = length OR (b SHL (8 * (4 - left)))
+        left = left - 1
+        if (left == 0)
+            go_fast()
+        endif
+    endif
+endfn
+
+//uart2 interrupt, read the header bytes, or start the dma on the first fast byte
+fn void on_byte_interrupt()
+    unsigned int uart = pc_link_constants.UART2_BASE
+    int status = load int from uart + pc_link_constants.STATUS_REG
+    if (step == WAIT_DATA)
+        if ((status AND pc_link_constants.BYTE_WAITING_BIT) != 0)
+            start_dma()
+        endif
+        return
+    endif
+    while ((status AND pc_link_constants.BYTE_WAITING_BIT) != 0 and step < WAIT_DATA)
+        int b = load int from uart + pc_link_constants.RECEIVE_REG
+        take(b AND 0xFF)
+        status = load int from uart + pc_link_constants.STATUS_REG
+    endwhile
+endfn
+
+//dma interrupt, channel 1 is the PC link
+fn void on_dma_interrupt()
+    unsigned int dma = dma_constants.DMA_BASE
+    int flags = load int from dma + dma_constants.FLAGS_REG
+    if ((flags AND dma_constants.LINK_FINISHED_BITS) == 0)
+        return
+    endif
+    store dma_constants.LINK_FINISHED_BITS to dma + dma_constants.FLAGS_REG
+    if (step != DATA)
+        return
+    endif
+    if ((flags AND dma_constants.LINK_DONE_BIT) == 0)
+        fail(pc_link_constants.DMA_FAILED)
+        return
+    endif
+    go_slow()
+    step = FINISHED
+endfn
+
+//stop the dma, it never got all the bytes
+fn void stop_dma()
+    store 0 to dma_constants.DMA_BASE + dma_constants.LINK_CONTROL_REG
+    store dma_constants.LINK_FINISHED_BITS to dma_constants.DMA_BASE + dma_constants.FLAGS_REG
+endfn
+
+//home calls this, the PC went quiet in the header or the data is late
+fn void check_time()
+    if (step > KNOCK and step < DATA and now_ms() - heard_at > pc_link_constants.QUIET_MS as long)
+        go_slow()
+        print.print("kernel: upload: the PC went quiet\n")
+        reset()
+    elif (step == DATA and now_ms() > deadline)
+        stop_dma()
+        fail(pc_link_constants.TOO_SLOW)
+    endif
+endfn
+
+//true when an upload is in or failed
+fn bool finished()
+    return step == FINISHED
+endfn
+
+//the sum of the data, and the 4 byte sum after it
+fn bool sum_matches()
+    unsigned char^ bytes = dest as unsigned char^
+    int sum = 0
+    for (int i = 0; i < length; i = i + 1)
+        sum = sum + bytes[i] as int
+    endfor
+    int b0 = bytes[length] as int
+    int b1 = bytes[length + 1] as int
+    int b2 = bytes[length + 2] as int
+    int b3 = bytes[length + 3] as int
+    int sent = b0 OR (b1 SHL 8) OR (b2 SHL 16) OR (b3 SHL 24)
+    return sum == sent
+endfn
+
+//what the upload ended with, the sum is checked here
+fn int outcome()
+    if (result == pc_link_constants.OK and (kind == pc_link_constants.TEST or kind == pc_link_constants.FILE) and sum_matches() == false)
+        result = pc_link_constants.BAD_CHECKSUM
+    endif
+    return result
+endfn
+
+fn int what()
+    return kind
+endfn
+
+fn str folder()
+    return string.make(&folder_letters[0], folder_length)
+endfn
+
+fn str name()
+    return string.make(&name_letters[0], name_length)
+endfn
+
+fn int size()
+    return length
+endfn
+
+fn unsigned int data()
+    return dest
+endfn

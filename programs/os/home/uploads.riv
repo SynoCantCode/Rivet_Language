@@ -1,0 +1,104 @@
+//what home does with a finished upload from the PC
+include print
+include string
+include pc_link
+include pc_link_constants
+include fat32_constants
+include fat32
+include launcher
+
+//room to build GAMES/FOLDER/NAME in
+char front_room[24]
+char middle_room[24]
+char path_room[40]
+
+//say why an upload failed
+fn void report_failure(int why)
+    print.print("kernel: upload failed, ")
+    if (why == pc_link_constants.BAD_NAME)
+        print.print("bad name")
+    elif (why == pc_link_constants.BAD_LENGTH)
+        print.print("bad length")
+    elif (why == pc_link_constants.TOO_SLOW)
+        print.print("the data stopped coming")
+    elif (why == pc_link_constants.DMA_FAILED)
+        print.print("the dma failed")
+    elif (why == pc_link_constants.BAD_CHECKSUM)
+        print.print("checksum wrong, nothing written")
+    else
+        print.num(why)
+    endif
+    print.nl()
+endfn
+
+//GAMES/FOLDER, made if it is new
+fn str make_folder_path(str folder)
+    str path = string.join(&front_room[0], 24, "GAMES/", folder)
+    if (fat32.folder_exists(fat32_constants.GAME_CARD, path) == false)
+        fat32.make_folder(fat32_constants.GAME_CARD, path)
+    endif
+    return path
+endfn
+
+//the uploaded file onto the card
+fn void write_file()
+    str folder_path = make_folder_path(pc_link.folder())
+    str middle = string.join(&middle_room[0], 24, folder_path, "/")
+    str path = string.join(&path_room[0], 40, middle, pc_link.name())
+    int written = fat32.write(fat32_constants.GAME_CARD, path, pc_link.data() as unsigned char^, pc_link.size())
+    if (written != 0)
+        print.print("kernel: upload failed, the card write gave ")
+        print.num(written)
+        print.nl()
+        return
+    endif
+    print.print("kernel: file written ")
+    print.print(path)
+    print.print(", ")
+    print.num(pc_link.size())
+    print.print(" bytes\n")
+endfn
+
+//delete a file, or the folder when no name came, a folder has to be empty
+fn void delete_it()
+    str path = string.join(&front_room[0], 24, "GAMES/", pc_link.folder())
+    if (pc_link.name().len > 0)
+        str middle = string.join(&middle_room[0], 24, path, "/")
+        path = string.join(&path_room[0], 40, middle, pc_link.name())
+    endif
+    int gone = fat32.delete(fat32_constants.GAME_CARD, path)
+    if (gone != 0)
+        print.print("kernel: delete failed for ")
+        print.print(path)
+        print.print(", error ")
+        print.num(gone)
+        print.nl()
+        return
+    endif
+    print.print("kernel: deleted ")
+    print.print(path)
+    print.nl()
+endfn
+
+//do what the upload asked for
+fn void handle()
+    pc_link.settle()
+    int why = pc_link.outcome()
+    if (why != pc_link_constants.OK)
+        report_failure(why)
+        return
+    endif
+    int kind = pc_link.what()
+    if (kind == pc_link_constants.TEST)
+        print.print("kernel: running the test game, ")
+        print.num(pc_link.size())
+        print.print(" bytes\n")
+        launcher.run_loaded(pc_link.size())
+    elif (kind == pc_link_constants.FILE)
+        write_file()
+    elif (kind == pc_link_constants.DELETE)
+        delete_it()
+    else
+        launcher.launch_game(pc_link.folder())
+    endif
+endfn
