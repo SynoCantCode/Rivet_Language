@@ -1,14 +1,28 @@
 {
     "name": "rivet",
     "displayName": "Rivet",
-    "description": "Colours, comments and indenting for Rivet, the console's own language (.riv files), hover help, go to definition and call hierarchy for .riv files, and hover help for RISC-V .s files",
+    "description": "Colours, comments and indenting for Rivet, the console's own language (.riv files), hover help, go to definition and call hierarchy for .riv files, viewers for .RTX textures and .MDL models, and hover help for RISC-V .s files",
     "version": "0.3.0",
     "publisher": "local",
     "engines": { "vscode": "^1.80.0" },
     "categories": ["Programming Languages"],
     "main": "./extension.js",
-    "activationEvents": ["onStartupFinished", "onLanguage:rivet"],
+    "activationEvents": ["onStartupFinished", "onLanguage:rivet", "onCustomEditor:rivet.textureViewer", "onCustomEditor:rivet.modelViewer"],
     "contributes": {
+        "customEditors": [
+            {
+                "viewType": "rivet.textureViewer",
+                "displayName": "Rivet texture",
+                "selector": [{ "filenamePattern": "*.rtx" }, { "filenamePattern": "*.RTX" }],
+                "priority": "default"
+            },
+            {
+                "viewType": "rivet.modelViewer",
+                "displayName": "Rivet model",
+                "selector": [{ "filenamePattern": "*.mdl" }, { "filenamePattern": "*.MDL" }],
+                "priority": "default"
+            }
+        ],
         "languages": [
             {
                 "id": "rivet",

@@ -1,0 +1,38 @@
+//the dma driver, channel 0 copies while the cpu does other things
+include dma_constants
+
+//start copying count words from source to dest, doesnt wait
+//source and dest must be multiples of 4
+fn void copy_words(unsigned int source, unsigned int dest, int count)
+    unsigned int base = dma_constants.DMA_BASE
+    //clear channel 0s old finished flags
+    store dma_constants.FINISHED_BITS to base + dma_constants.FLAGS_REG
+    store source to base + dma_constants.SOURCE_REG
+    store 0 to base + dma_constants.SOURCE_HIGH_REG
+    store dest to base + dma_constants.DEST_REG
+    store 0 to base + dma_constants.DEST_HIGH_REG
+    store 0 to base + dma_constants.CHAIN_REG
+    store 0 to base + dma_constants.CHAIN_HIGH_REG
+    store count to base + dma_constants.SIZE_REG
+    //last, this starts it, 16 words a trip when the count allows
+    if (count % dma_constants.BURST == 0)
+        store dma_constants.BURST_COPY to base + dma_constants.CONTROL_REG
+    else
+        store dma_constants.WORD_COPY to base + dma_constants.CONTROL_REG
+    endif
+endfn
+
+//wait until channel 0 is finished
+//gives back OK or FAILED
+fn int wait_done()
+    unsigned int base = dma_constants.DMA_BASE
+    int flags = load int from base + dma_constants.FLAGS_REG
+    while ((flags AND dma_constants.FINISHED_BITS) == 0)
+        flags = load int from base + dma_constants.FLAGS_REG
+    endwhile
+    store dma_constants.FINISHED_BITS to base + dma_constants.FLAGS_REG
+    if ((flags AND dma_constants.DONE_BIT) == 0)
+        return dma_constants.FAILED
+    endif
+    return dma_constants.OK
+endfn

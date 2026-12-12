@@ -1,0 +1,35 @@
+//the dma's constants, the cpu systems built in dma controller (gowin MUG1029 chapter 14)
+
+const unsigned int DMA_BASE = 0xF0C00000
+
+//registers, how far past the base
+//every channels finished flags, write 1s to clear them
+const unsigned int FLAGS_REG = 0x30
+//channel 0
+const unsigned int CONTROL_REG = 0x40
+//how many items to copy
+const unsigned int SIZE_REG = 0x44
+const unsigned int SOURCE_REG = 0x48
+const unsigned int SOURCE_HIGH_REG = 0x4C
+const unsigned int DEST_REG = 0x50
+const unsigned int DEST_HIGH_REG = 0x54
+//the next job in a chain, 0 = none
+const unsigned int CHAIN_REG = 0x58
+const unsigned int CHAIN_HIGH_REG = 0x5C
+
+//control for a word copy
+//bit 0 on, bits 3 to 1 its interrupts masked, 4 byte items both sides, one item a burst, both addresses count up
+const int WORD_COPY = 0x0048000F
+//the same with 16 items a burst, for counts that are a multiple of 16 (measured 2.2 times faster from the card buffer)
+const int BURST_COPY = 0x0448000F
+const int BURST = 16
+
+//channel 0 in FLAGS_REG
+const int DONE_BIT = 0x00010000
+const int ABORTED_BIT = 0x00000100
+const int ERROR_BIT = 0x00000001
+const int FINISHED_BITS = 0x00010101
+
+//what wait_done gives back
+const int OK = 0
+const int FAILED = 8

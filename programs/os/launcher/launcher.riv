@@ -1,17 +1,60 @@
 //loading a game, running it, and ending it when it crashes
+include background_load
 include print
+include string
 include cpu
 include game
 include kernel_constants
 include card_constants
 include fat32_constants
 include fat32
+include controllers
+include game_upload
 
 //set when the game crashed instead of exiting
 bool game_crashed = false
+//true while a game runs (between game.enter and its return)
+bool game_running = false
 
-//load a game from the game card and run it until it exits or crashes
-fn void launch_game(str path)
+//the folder name of the game that is running, like "TEST"
+str current_game = ""
+
+//room to build paths in, "GAMES/" then 8 letters then "/" then a file name
+char front_room[16]
+char middle_room[16]
+char path_room[32]
+
+//the path to a file in the running game's folder, "SLOT1.SAV" gives "GAMES/TEST/SLOT1.SAV"
+fn str game_path(str file)
+    str front = string.join(&front_room[0], 16, "GAMES/", current_game)
+    str middle = string.join(&middle_room[0], 16, front, "/")
+    return string.join(&path_room[0], 32, middle, file)
+endfn
+
+//run the game that is in the game spot (size bytes), until it exits or crashes
+fn void run_loaded(int size)
+    game_crashed = false
+    game_running = true
+    int code = game.enter(kernel_constants.GAME_ADDRESS)
+    game_running = false
+    //a load the game started stops with it
+    background_load.cancel()
+    //exit or crash: the game's motion wants end with it
+    controllers.game_ended()
+    if (game_crashed)
+        print.print("kernel: back from the game, it crashed")
+        print.nl()
+    else
+        print.print("kernel: back from the game, exit code ")
+        print.num(code)
+        print.nl()
+    endif
+endfn
+
+//load a game from its folder on the game card and run it until it exits or crashes
+fn void launch_game(str name)
+    current_game = name
+    str path = game_path("GAME.BIN")
     int size = 0
     int result = fat32.read(fat32_constants.GAME_CARD, path, kernel_constants.GAME_ADDRESS as unsigned char^, kernel_constants.GAME_ROOM, &size)
     if (result != card_constants.OK)
@@ -28,16 +71,46 @@ fn void launch_game(str path)
     print.num(size)
     print.print(" bytes")
     print.nl()
-    game_crashed = false
-    int code = game.enter(kernel_constants.GAME_ADDRESS)
-    if (game_crashed)
-        print.print("kernel: back from the game, it crashed")
-        print.nl()
-    else
-        print.print("kernel: back from the game, exit code ")
-        print.num(code)
-        print.nl()
+    run_loaded(size)
+    take_uploads()
+endfn
+
+//write the game in the game spot onto the card as GAMES/<folder>/GAME.BIN, making the folder if it is new
+//it becomes the current game, so its saves and files go in that folder
+fn void install_game(int size)
+    current_game = game_upload.folder()
+    str folder_path = string.join(&front_room[0], 16, "GAMES/", current_game)
+    if (fat32.folder_exists(fat32_constants.GAME_CARD, folder_path) == false)
+        fat32.make_folder(fat32_constants.GAME_CARD, folder_path)
     endif
+    str path = game_path("GAME.BIN")
+    int result = fat32.write(fat32_constants.GAME_CARD, path, kernel_constants.GAME_ADDRESS as unsigned char^, size)
+    print.print("kernel: install: wrote ")
+    print.print(path)
+    print.print(", result ")
+    print.num(result)
+    print.nl()
+endfn
+
+//the timer saw an upload knock while a game runs: end the game, the upload comes next (test tool)
+fn void end_game_for_upload()
+    print.print("kernel: a game upload knocked, ending the game\n")
+    game.leave(0)
+endfn
+
+//take every upload that knocked, run each one; one sent while another runs replaces it
+fn void take_uploads()
+    while (game_upload.knocked())
+        int kind = game_upload.what_knocked()
+        int size = game_upload.receive()
+        if (size > 0 and kind == game_upload.INSTALL)
+            install_game(size)
+        endif
+        if (size > 0)
+            print.print("kernel: running the uploaded game\n")
+            run_loaded(size)
+        endif
+    endwhile
 endfn
 
 //the game did something it may not, end it and go back to the kernel

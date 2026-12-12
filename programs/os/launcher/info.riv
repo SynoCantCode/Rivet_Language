@@ -1,0 +1,80 @@
+//each game's INFO.TXT, lines like name=Super Racer; anywhere in the file
+include print
+include string
+include kernel_constants
+include card_constants
+include fat32_constants
+include fat32
+
+//the INFO.TXT being read, one block is plenty
+unsigned char info_room[512]
+//room to build the path in, "GAMES/" then 8 letters then "/INFO.TXT"
+char front_room[16]
+char path_room[32]
+
+//the text after key= up to the ; in text, like "name" gives "Super Racer"
+//the key has to start a line, copies at most room letters into out
+//gives back how many letters, 0 if the key is not there or has no ;
+fn int find_info(unsigned char^ text, int size, str key, char^ out, int room)
+    int at = 0
+    while (at < size)
+        //does this line start with key then =
+        bool matches = at + key.len < size
+        for (int i = 0; i < key.len and matches; i = i + 1)
+            if (text[at + i] as int != key[i] as int)
+                matches = false
+            endif
+        endfor
+        if (matches and text[at + key.len] as int == kernel_constants.EQUALS_CHAR)
+            int start = at + key.len + 1
+            int end = start
+            while (end < size and text[end] as int != kernel_constants.SEMICOLON_CHAR)
+                end = end + 1
+            endwhile
+            if (end == size)
+                return 0
+            endif
+            int length = 0
+            while (start + length < end and length < room)
+                out[length] = text[start + length] as char
+                length = length + 1
+            endwhile
+            return length
+        endif
+        //skip to just past the next new line
+        while (at < size and text[at] as int != kernel_constants.NEW_LINE_CHAR)
+            at = at + 1
+        endwhile
+        at = at + 1
+    endwhile
+    return 0
+endfn
+
+//read GAMES/folder/INFO.TXT and put its name= into title
+//when that doesnt work it says so and the folder name is the title
+fn void read_info(str folder, char^ title, int^ title_length)
+    str front = string.join(&front_room[0], 16, "GAMES/", folder)
+    str path = string.join(&path_room[0], 32, front, "/INFO.TXT")
+    int size = 0
+    int result = fat32.read(fat32_constants.GAME_CARD, path, &info_room[0], 512, &size)
+    if (result == card_constants.OK)
+        title_length^ = find_info(&info_room[0], size, "name", title, kernel_constants.TITLE_LETTERS)
+        if (title_length^ > 0)
+            return
+        endif
+        print.print("kernel: ")
+        print.print(folder)
+        print.print(" INFO.TXT has no name=...; using the folder name")
+    else
+        print.print("kernel: ")
+        print.print(folder)
+        print.print(" has no INFO.TXT (error ")
+        print.num(result)
+        print.print(") using the folder name")
+    endif
+    print.nl()
+    for (int i = 0; i < folder.len; i = i + 1)
+        title[i] = folder[i]
+    endfor
+    title_length^ = folder.len
+endfn

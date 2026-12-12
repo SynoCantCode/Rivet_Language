@@ -1,0 +1,51 @@
+//the texture_slot syscall: tell the GPU where a game's texture is
+include print
+include launcher
+include gpu_constants
+include graphics
+
+//textures refused because of a bad address or size
+int refused = 0
+
+//groups of 32 x 32 texels across or down a side, at least 1
+fn int groups(int side_log2)
+    if (side_log2 <= 5)
+        return 1
+    endif
+    return 1 SHL (side_log2 - 5)
+endfn
+
+//bytes the GPU may read: level 0 takes 64 bursts of 32 bytes a group, all levels together under twice that
+fn int most_bytes(int width_log2, int height_log2)
+    return 2 * 64 * 32 * groups(width_log2) * groups(height_log2)
+endfn
+
+//is the texture the game's own, lined up on 32, a size the GPU knows
+fn bool texture_ok(unsigned int address, int settings)
+    int width_log2 = (settings SHR 8) AND 0xF
+    int height_log2 = (settings SHR 12) AND 0xF
+    if (width_log2 < gpu_constants.SMALLEST_SIDE_LOG2 or width_log2 > gpu_constants.BIGGEST_SIDE_LOG2)
+        return false
+    endif
+    if (height_log2 < gpu_constants.SMALLEST_SIDE_LOG2 or height_log2 > gpu_constants.BIGGEST_SIDE_LOG2)
+        return false
+    endif
+    if ((address AND 31) != 0)
+        return false
+    endif
+    return launcher.game_owns(address, most_bytes(width_log2, height_log2))
+endfn
+
+//slot 0-255 is the texture at address, settings = the slot word without the slot
+fn void handler(int slot, unsigned int address, int settings)
+    if (slot < 0 or slot > 255 or texture_ok(address, settings) == false)
+        refused = refused + 1
+        print.print("kernel: texture refused, slot ")
+        print.num(slot)
+        print.nl()
+        return
+    endif
+    graphics.set(gpu_constants.TEXTURE_BASE_REG, address)
+    unsigned int word = ((settings AND (NOT gpu_constants.TEXTURE_SLOT_BITS)) OR slot) as unsigned int
+    graphics.set(gpu_constants.TEXTURE_SLOT_REG, word)
+endfn

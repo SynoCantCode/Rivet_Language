@@ -1,0 +1,11 @@
+//the C6 link's attn: the C6 loaded its next swap
+include c6_link
+include exchange
+include controllers
+
+//clear attn first so a pulse during the swap is not lost, then do the swap
+fn void handler()
+    c6_link.clear_attn()
+    exchange.on_attn()
+    controllers.take_packets()
+endfn

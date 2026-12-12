@@ -1,0 +1,58 @@
+//the GPU's registers and command list rules (docs/reference/GPU_SETTINGS_REFERENCE.md)
+
+//slot 3 of the device window
+const unsigned int GPU_BASE = 0xE8030000
+//write a list's address to start it, read for running and lists waiting
+const unsigned int DOORBELL_REG = 0x00
+//read: frames finished so far
+const unsigned int FRAMES_DRAWN_REG = 0x04
+//read: what went wrong (sticky bits), write the same bits back to clear them
+const unsigned int ERRORS_REG = 0x08
+//write a counter's number 0-7, then read its value for the last whole frame, in GPU clocks
+const unsigned int PERF_REG = 0x1C
+const int PERF_COUNTERS = 8
+//the GPU runs at 80 MHz: 80,000 clocks a ms, 800 a hundredth of a ms
+const int CLOCKS_PER_HUNDREDTH_MS = 800
+
+//the profiler: 1 = print one line a second, 0 = quiet (the numbers are still kept for os.gpu_stats)
+const int PROFILER_PRINT = 1
+//1 = the old line for every frame sent, 0 = off (the profiler's line replaces it)
+const int FRAME_LINES = 0
+//os.gpu_stats gives this many ints: fps, the 8 counters, errors
+const int STATS_WORDS = 10
+//DOORBELL read bits 3 to 1: lists waiting
+const int WAITING_BITS = 0x0E
+
+//the registers a game may set through os.gpu_setting
+const unsigned int NEAR_LIMIT_REG = 0x0C
+const unsigned int BACKGROUND_REG = 0x10
+const unsigned int FOG_COLOR_REG = 0x20
+const unsigned int FOG_TABLE_REG = 0x24
+const unsigned int LAMP_TABLE_REG = 0x28
+const unsigned int SHINE_TABLE_REG = 0x34
+//a texture: its address first, then its slot word
+const unsigned int TEXTURE_BASE_REG = 0x2C
+const unsigned int TEXTURE_SLOT_REG = 0x30
+
+//os.gpu_setting's which, the same numbers as libraries/gpu.riv
+const int SET_BACKGROUND = 0
+const int SET_NEAR_LIMIT = 1
+const int SET_FOG_COLOR = 2
+const int SET_FOG_ROW = 3
+const int SET_LAMP_ROW = 4
+const int SET_SHINE_ROW = 5
+
+//a texture's slot word: bits 11-8 log2 width, 15-12 log2 height
+const int TEXTURE_SLOT_BITS = 0xFF
+//a texture side is 8 to 1024 texels
+const int SMALLEST_SIDE_LOG2 = 3
+const int BIGGEST_SIDE_LOG2 = 10
+
+//every command is 64 bytes, a list starts on 32
+const int COMMAND_BYTES = 64
+const int LIST_ALIGN = 32
+//a frame needs END FRAME and STOP at least
+const int SMALLEST_LIST = 128
+//the kind is the top 4 bits of a command's last word
+const int KIND_SHIFT = 28
+const int KIND_STOP = 0xF

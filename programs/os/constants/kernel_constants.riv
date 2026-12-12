@@ -13,6 +13,8 @@ const int CODE_BITS = 0x7FFFFFFF
 
 //interrupt code for the timer
 const int TIMER = 7
+//mcause code for a device interrupt, it came through the plic
+const int EXTERNAL = 11
 
 //saved register numbers
 const int A0 = 10
@@ -36,3 +38,21 @@ const int GAME_ROOM = 0x30000000
 const int BAD_ADDRESS = 20
 //save and load: the longest save name, the card's names are 8 letters
 const int SAVE_NAME_LETTERS = 8
+//a game's data files: 8 letters, a dot, 3 letters (BRICK.RTX)
+const int FILE_NAME_LETTERS = 12
+
+//the most games game_list keeps, one per folder in GAMES
+const int MAX_GAMES = 64
+
+//INFO.TXT: the longest title kept, and letters by their ascii number
+const int TITLE_LETTERS = 32
+const int EQUALS_CHAR = 61
+const int SEMICOLON_CHAR = 59
+const int NEW_LINE_CHAR = 10
+
+//a background load is running, the game card is busy
+const int LOAD_RUNNING = 21
+//where must be a multiple of 4 for the dma
+const int NOT_LINED_UP = 22
+//load_done with no load started
+const int NO_LOAD = 23

@@ -2,6 +2,9 @@
 //base picks the controller, SLOT_SD_BASE or BREAKOUT_SD_BASE
 include card_constants
 include time
+include cpu
+include dma
+include dma_constants
 
 //wait until the controller is free
 fn void wait_idle(unsigned int base)
@@ -62,6 +65,68 @@ fn int read_block(unsigned int base, int block, unsigned char^ dest)
         dest[k + 3] = (word SHR 24) as unsigned char
     endfor
     return card_constants.OK
+endfn
+
+//wait for the next block while reading many
+//gives back OK or an error
+fn int wait_block(unsigned int base)
+    int status = load int from base + card_constants.STATUS_REG
+    while ((status AND card_constants.BLOCK_READY_BIT) == 0 and (status AND card_constants.BUSY_BIT) != 0)
+        status = load int from base + card_constants.STATUS_REG
+    endwhile
+    int result = check_status(status)
+    if (result == card_constants.OK and (status AND card_constants.BLOCK_READY_BIT) == 0)
+        return card_constants.NO_DATA
+    endif
+    return result
+endfn
+
+//count blocks in a row from first into dest with one command, the dma moves each block
+//dest must be a multiple of 4
+//gives back OK or an error
+fn int read_many(unsigned int base, int first, int count, unsigned char^ dest)
+    //no old copies of dest left in the cache
+    cpu.cache_empty()
+    wait_idle(base)
+    //two buffers, the card fills one while the dma empties the other
+    int bus = load int from base + card_constants.BUS_REG
+    store bus OR card_constants.DOUBLE_BUFFER to base + card_constants.BUS_REG
+    store first to base + card_constants.ARGUMENT_REG
+    store card_constants.READ_MANY_CMD18 to base + card_constants.COMMAND_REG
+    int result = card_constants.OK
+    int i = 0
+    while (i < count and result == card_constants.OK)
+        result = wait_block(base)
+        if (result == card_constants.OK)
+            unsigned int spot = (dest as unsigned int) + (i * card_constants.BLOCK) as unsigned int
+            //the buffer the ready block is in
+            unsigned int buffer = base + card_constants.BUFFER_REG
+            int status = load int from base + card_constants.STATUS_REG
+            if ((status AND card_constants.READY_BUFFER_BIT) != 0)
+                buffer = base + card_constants.BUFFER_1_REG
+            endif
+            dma.copy_words(buffer, spot, card_constants.WORDS)
+            if (dma.wait_done() != dma_constants.OK)
+                result = card_constants.NO_DATA
+            endif
+        endif
+        //let the card go on, or stop after the last one
+        if (i == count - 1 or result != card_constants.OK)
+            store card_constants.NO_MORE to base + card_constants.MORE_REG
+        else
+            store card_constants.NEXT_BLOCK to base + card_constants.MORE_REG
+        endif
+        i = i + 1
+    endwhile
+    //tell the card to stop sending
+    int stopped = run(base, card_constants.STOP_CMD12, 0)
+    wait_card_free(base)
+    //back to one buffer
+    store bus to base + card_constants.BUS_REG
+    if (result == card_constants.OK)
+        result = stopped
+    endif
+    return result
 endfn
 
 //src onto block, 512 bytes, gives back OK or an error

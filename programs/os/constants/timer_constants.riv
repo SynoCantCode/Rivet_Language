@@ -1,5 +1,5 @@
 //the timer's constants
 
-//the addresses are in runtime/board/timer.s and runtime/qemu/timer.s
-//the tick, in ms
-const int TICK_MS = 500
+//the addresses are in runtime/board/clock.s and runtime/qemu/clock.s
+//how often the controllers are checked, in ms
+const int CHECK_MS = 1000

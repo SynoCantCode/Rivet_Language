@@ -1,0 +1,7 @@
+//the background load's states
+//nothing loading
+const int IDLE = 0
+//blocks are coming in
+const int BUSY = 1
+//every byte is in memory
+const int FINISHED = 2

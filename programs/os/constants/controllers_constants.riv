@@ -1,0 +1,86 @@
+//the controllers' radio format (docs/controllers/architecture.md, the C6's copy is controllers/controller/src/radio_protocol.h)
+
+const int RADIO_MAGIC = 0xC6
+const int RADIO_VERSION = 1
+//the console's id byte
+const int ID_CONSOLE = 0x01
+
+//radio types, their own list (the link's types are in exchange_constants)
+const int MSG_HELLO = 1
+const int MSG_WELCOME = 2
+const int MSG_HEARTBEAT = 3
+const int MSG_HOME = 4
+const int MSG_GOODBYE = 5
+const int MSG_SETTINGS = 6
+const int MSG_DATA = 7
+
+//DATA items, their own list
+const int ITEM_INPUT = 1
+const int ITEM_TILT = 2
+const int ITEM_SHAKE = 3
+const int ITEM_TURN = 4
+const int ITEM_RUMBLE = 5
+//an item's type and length
+const int ITEM_HEAD = 2
+//each item's length
+const int INPUT_BYTES = 3
+const int TILT_BYTES = 2
+const int SHAKE_BYTES = 1
+const int TURN_BYTES = 1
+const int RUMBLE_BYTES = 1
+
+//rumble: 10 ms a step, 255 steps at most
+const int RUMBLE_STEP_MS = 10
+const int RUMBLE_MOST_STEPS = 255
+
+//SETTINGS and WELCOME motion bits
+const int MOTION_TILT = 0x01
+const int MOTION_SHAKE = 0x02
+const int MOTION_TURN = 0x04
+//all three, anything else is dropped
+const int MOTION_BITS = 0x07
+
+//where each field is in a packet from the link: the mac first
+const int MAC_BYTES = 6
+const int MAGIC_AT = 6
+const int VERSION_AT = 7
+const int FROM_AT = 8
+const int TO_AT = 9
+const int TYPE_AT = 10
+const int LENGTH_AT = 11
+const int DATA_AT = 12
+
+//controller and player numbers 1 to 14
+const int MOST = 14
+
+//the button bits
+const int L_BIT = 0x01
+const int R_BIT = 0x02
+const int B_BIT = 0x04
+const int H_BIT = 0x08
+const int S_BIT = 0x10
+
+//silent longer than this = lost: not connected, its player kept
+const int LOST_MS = 3000
+//silent longer than this = gone: its player freed (10 s after lost)
+const int GONE_MS = 13000
+
+//the input spot games read: 16 bytes per player, player 1 at +16
+const unsigned int INPUT_SPOT = 0x00FFFF00
+const int SPOT_BYTES = 256
+const int PLAYER_BYTES = 16
+const int CONNECTED_AT = 0
+const int BUTTONS_AT = 1
+const int X_AT = 2
+const int Y_AT = 3
+//a press count per button: L R B S
+const int PRESSES_AT = 4
+//motion
+const int TILT_X_AT = 8
+const int TILT_Y_AT = 9
+const int SHAKES_AT = 10
+const int TURN_AT = 11
+//the HEARTBEAT's battery byte as it came
+const int BATTERY_AT = 12
+//a battery never heard
+const int BATTERY_UNKNOWN = 255

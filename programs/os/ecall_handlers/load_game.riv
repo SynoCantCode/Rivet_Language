@@ -1,4 +1,6 @@
 //the load_game syscall: a save from the game card into the game's memory
+include background_load
+include kernel_constants
 include string
 include card_constants
 include fat32_constants
@@ -8,6 +10,10 @@ include save_game
 //read the save called name into dest, room is how many bytes fit there
 //gives back how many bytes it read, or minus an error
 fn int handler(unsigned int name_address, int name_length, unsigned int dest, int room)
+    //the game card is busy with a background load
+    if (background_load.busy())
+        return 0 - kernel_constants.LOAD_RUNNING
+    endif
     int result = save_game.check(name_address, name_length, dest, room)
     if (result != card_constants.OK)
         return 0 - result

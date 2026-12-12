@@ -1,0 +1,44 @@
+//the load_file syscall: a data file (a texture, later a model) from the game's own folder on the game card
+include background_load
+include string
+include kernel_constants
+include card_constants
+include fat32_constants
+include fat32
+include launcher
+include timer
+include external
+
+//read the file called name (BRICK.RTX) from GAMES/<this game>/ into dest, room is how many bytes fit there
+//gives back how many bytes it read, or minus an error
+fn int handler(unsigned int name_address, int name_length, unsigned int dest, int room)
+    //the game card is busy with a background load
+    if (background_load.busy())
+        return 0 - kernel_constants.LOAD_RUNNING
+    endif
+    if (launcher.game_owns(name_address, name_length) == false or launcher.game_owns(dest, room) == false)
+        return 0 - kernel_constants.BAD_ADDRESS
+    endif
+    if (name_length < 1 or name_length > kernel_constants.FILE_NAME_LETTERS)
+        return 0 - fat32_constants.BAD_NAME
+    endif
+    str name = string.make(name_address as char^, name_length)
+    fat32.Reader reader
+    int result = fat32.open(fat32_constants.GAME_CARD, launcher.game_path(name), &reader)
+    if (result != card_constants.OK)
+        return 0 - result
+    endif
+    if (reader.size > room)
+        return 0 - fat32_constants.TOO_BIG
+    endif
+    //a cluster at a time, the controllers and the link get a turn between clusters
+    while (fat32.finished(&reader) == false)
+        result = fat32.read_next(&reader, dest as unsigned char^)
+        if (result != card_constants.OK)
+            return 0 - result
+        endif
+        timer.handler()
+        external.handler()
+    endwhile
+    return reader.size
+endfn

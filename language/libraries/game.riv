@@ -10,5 +10,6 @@ extern fn int enter(unsigned int address)
 extern fn void leave(int result)
 
 // set the memory rules for user mode, once before the first game
-// a game may only touch its own memory (0x1000_0000 to the end of ddr3) and uart2 for print
+// a game may only touch its own memory (0x1000_0000 to the end of ddr3), uart2 for print
+// and read the input spot
 extern fn void limit_memory()

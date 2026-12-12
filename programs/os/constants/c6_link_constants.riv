@@ -1,0 +1,38 @@
+//the link's constants, the board <-> the console's C6 (docs/controllers/link.md)
+
+//the link device, slot 6
+const unsigned int LINK_BASE = 0xE8060000
+
+//the expansion pins lend pmod 1 to the link, the same OWNER register the sd breakout uses
+const unsigned int EXPANSION_PINS_BASE = 0xE80A0000
+const unsigned int OWNER_REG = 0x30
+//owner bit 1 = the link gets pmod 1 pins 8 to 14
+const int LINK_OWNS_PINS = 2
+
+//registers, how far past the base
+const unsigned int CONTROL_REG = 0x00
+const unsigned int DIVIDER_REG = 0x04
+const unsigned int GO_REG = 0x08
+const unsigned int STATUS_REG = 0x0C
+const unsigned int BUFFER_REG = 0x1000
+
+//CONTROL bits, the register is written whole so keep the others
+//chip select on
+const int SELECT_BIT = 1
+//1 = the C6 runs, 0 = held in reset
+const int C6_RUN_BIT = 2
+//1 = the C6 starts normally, 0 = download mode
+const int C6_NORMAL_BOOT_BIT = 4
+//attn may interrupt the CPU
+const int INTERRUPT_BIT = 8
+
+//STATUS bits
+//a swap is running
+const int BUSY_BIT = 1
+//the attn wire right now
+const int ATTN_NOW_BIT = 2
+//attn went up since it was last cleared, write it to clear
+const int ATTN_SEEN_BIT = 4
+
+//DIVIDER 4 = 10 MHz, 20 MHz did not work on the pmod wires (measured 12-08)
+const int TEN_MHZ_DIVIDER = 4

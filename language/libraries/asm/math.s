@@ -154,20 +154,45 @@ pow_done:
     ret
 
 # math.sqrt: the square root of x, rounded down
-# a0 = x (0 or more)
+# a0 = x (0 or more, below 0 gives 0)
 # gives back a0 = the biggest number whose square is x or less
+# bit by bit: one answer bit per step, 16 steps at most, no multiply
+# t0 = the answer so far, t1 = the bit being tried (a power of 4), t2 = answer + bit
 
 math.sqrt:
-    li t0, 1
+    blez a0, sqrt_zero
+    li   t0, 0
+    li   t1, 0x40000000
 
-sqrt_loop:
-    mul t1, t0, t0
-    bgt t1, a0, sqrt_done
-    addi t0, t0, 1
-    j sqrt_loop
+# start at the biggest power of 4 that is not above x
+sqrt_find_top:
+    bleu t1, a0, sqrt_step
+    srli t1, t1, 2
+    j    sqrt_find_top
+
+sqrt_step:
+    beqz t1, sqrt_done
+    add  t2, t0, t1
+    bltu a0, t2, sqrt_bit_off
+    # the bit is in the answer: take it off x
+    sub  a0, a0, t2
+    srli t0, t0, 1
+    add  t0, t0, t1
+    j    sqrt_next
+
+sqrt_bit_off:
+    srli t0, t0, 1
+
+sqrt_next:
+    srli t1, t1, 2
+    j    sqrt_step
 
 sqrt_done:
-    addi a0, t0, -1
+    mv   a0, t0
+    ret
+
+sqrt_zero:
+    li   a0, 0
     ret
 
 

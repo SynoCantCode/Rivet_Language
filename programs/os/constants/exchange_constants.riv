@@ -1,0 +1,41 @@
+//the link's format, the same on both sides (docs/controllers/link.md, the C6's copy is controllers/host/src/protocol.h)
+//header: magic, version, N low, N high, count, ack, session, check
+
+const int LINK_MAGIC = 0xC6
+//2: every body ends with a CRC-16 of its messages
+const int LINK_VERSION = 2
+const int HEADER_BYTES = 8
+//the CRC-16 at the end of a body
+const int CRC_BYTES = 2
+//the most one swap carries, the link's buffer
+const int MOST_BYTES = 512
+
+//where each field is in a header
+const int MAGIC_AT = 0
+const int VERSION_AT = 1
+const int LENGTH_LOW_AT = 2
+const int LENGTH_HIGH_AT = 3
+const int COUNT_AT = 4
+const int ACK_AT = 5
+//the C6 picks a random session at power on, a new one = it restarted
+const int SESSION_AT = 6
+const int CHECK_AT = 7
+
+//message types, one list for both directions
+//C6 -> board, 1 byte: a key typed on the C6's usb serial
+const int KEY_MESSAGE = 1
+//both ways: a mac then a radio packet
+const int RADIO_MESSAGE = 2
+
+//WAITING_BODY longer than this = the C6 never loaded its body, drop the exchange
+const int BODY_WAIT_MS = 2
+
+//keys kept for whoever reads them
+const int KEY_ROOM = 256
+
+//radio packets from the C6 waiting for the kernel
+const int PACKET_ROOM = 2048
+//messages waiting to go to the C6
+const int OUT_ROOM = 2048
+//the most message bytes in one of our bodies
+const int OUT_MOST = 510

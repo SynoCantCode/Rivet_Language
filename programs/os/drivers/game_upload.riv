@@ -1,0 +1,158 @@
+//game upload and install from the PC over the serial line (tools/send_game.py), tools for testing
+//upload: the PC knocks with R V G M, the game runs from memory only
+//install: the PC knocks with R V I N, then the folder name; the game is written onto the card, then runs
+//the kernel ends the running game and answers UPLOAD READY
+//then the PC sends (for install the folder name first) the length (4 bytes), the game, and the sum of its bytes (4 bytes)
+include print
+include string
+include serial
+include clock
+include kernel_constants
+
+//what a knock asks for
+const int UPLOAD = 1
+const int INSTALL = 2
+
+//how many knock letters have come in a row, and which knock
+int matched = 0
+int kind = 0
+//a whole knock came: an upload waits to be taken, and which kind
+bool waiting = false
+int waiting_kind = 0
+//a byte that never came
+bool late = false
+//an install's folder name (8 letters at most)
+char folder_letters[16]
+int folder_length = 0
+
+//letter i of a knock: R V then G M (upload) or I N (install)
+fn int knock_letter(int which, int i)
+    if (i == 0)
+        return 0x52
+    elif (i == 1)
+        return 0x56
+    elif (which == UPLOAD and i == 2)
+        return 0x47
+    elif (which == UPLOAD)
+        return 0x4D
+    elif (i == 2)
+        return 0x49
+    endif
+    return 0x4E
+endfn
+
+//a letter that breaks a knock: start again, or from 1 if it is an R
+fn void restart(int b)
+    matched = 0
+    if (b == knock_letter(UPLOAD, 0))
+        matched = 1
+    endif
+endfn
+
+//called by the timer: read the bytes already waiting, note a whole knock; never waits
+fn void look()
+    while (serial.has_byte())
+        int b = serial.get_byte()
+        if (matched < 2 and b == knock_letter(UPLOAD, matched))
+            matched = matched + 1
+        elif (matched == 2 and b == knock_letter(UPLOAD, 2))
+            kind = UPLOAD
+            matched = 3
+        elif (matched == 2 and b == knock_letter(INSTALL, 2))
+            kind = INSTALL
+            matched = 3
+        elif (matched == 3 and b == knock_letter(kind, 3))
+            matched = 0
+            waiting = true
+            waiting_kind = kind
+        else
+            restart(b)
+        endif
+    endwhile
+endfn
+
+//UPLOAD or INSTALL: what the waiting knock asked for
+fn int what_knocked()
+    return waiting_kind
+endfn
+
+//an install's folder name
+fn str folder()
+    return string.make(&folder_letters[0], folder_length)
+endfn
+
+//true if a knock came and nobody took it yet
+fn bool knocked()
+    return waiting
+endfn
+
+//the next byte, waiting up to 1 s; late = true if it never came
+fn int next_byte()
+    long give_up = clock.timer_now() + 1000 as long * (clock.ticks_per_ms() as long)
+    while (serial.has_byte() == false)
+        if (clock.timer_now() > give_up)
+            late = true
+            return 0
+        endif
+    endwhile
+    return serial.get_byte()
+endfn
+
+//4 bytes, lowest first
+fn int next_word()
+    int b0 = next_byte()
+    int b1 = next_byte()
+    int b2 = next_byte()
+    int b3 = next_byte()
+    return b0 OR (b1 SHL 8) OR (b2 SHL 16) OR (b3 SHL 24)
+endfn
+
+//an install's folder name: 1 byte length, then the letters (8 at most)
+fn bool take_folder()
+    folder_length = next_byte()
+    if (late or folder_length < 1 or folder_length > kernel_constants.SAVE_NAME_LETTERS)
+        print.print("kernel: install: bad folder name\n")
+        return false
+    endif
+    for (int i = 0; i < folder_length; i = i + 1)
+        folder_letters[i] = next_byte() as char
+    endfor
+    return late == false
+endfn
+
+//take the game into the game spot: its size if good, 0 if not
+fn int receive()
+    waiting = false
+    late = false
+    print.print("UPLOAD READY\n")
+    if (waiting_kind == INSTALL and take_folder() == false)
+        return 0
+    endif
+    int length = next_word()
+    if (late or length <= 0 or length > kernel_constants.GAME_ROOM)
+        print.print("kernel: upload: bad length\n")
+        return 0
+    endif
+    unsigned char^ spot = kernel_constants.GAME_ADDRESS as unsigned char^
+    int sum = 0
+    for (int i = 0; i < length; i = i + 1)
+        int b = next_byte()
+        if (late)
+            print.print("kernel: upload: the PC went quiet at byte ")
+            print.num(i)
+            print.nl()
+            return 0
+        endif
+        spot[i] = b as unsigned char
+        sum = sum + b
+    endfor
+    int check = next_word()
+    if (late or check != sum)
+        print.print("kernel: upload: checksum wrong\n")
+        return 0
+    endif
+    print.print("kernel: upload: ")
+    print.num(length)
+    print.print(" bytes, checksum good\n")
+    return length
+endfn

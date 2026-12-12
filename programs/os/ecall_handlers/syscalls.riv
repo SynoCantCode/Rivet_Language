@@ -7,20 +7,37 @@ include sleep
 include exit
 include save_game
 include load_game
+include motion
+include rumble
+include load_commands
+include gpu_setting
+include texture_slot
+include gpu_stats
+include time_ms
+include load_file
+include load_start
+include load_done
 
-//the syscalls, the same numbers as libraries/asm/os.s (SLEEP_SYSCALL, EXIT_SYSCALL, SAVE_GAME_SYSCALL, LOAD_GAME_SYSCALL)
+//the syscalls, the same numbers as libraries/asm/os.s (SLEEP_SYSCALL, EXIT_SYSCALL, SAVE_GAME_SYSCALL, LOAD_GAME_SYSCALL, MOTION_SYSCALL, RUMBLE_SYSCALL, LOAD_COMMANDS_SYSCALL, GPU_SETTING_SYSCALL, TEXTURE_SLOT_SYSCALL, GPU_STATS_SYSCALL, TIME_MS_SYSCALL, LOAD_FILE_SYSCALL)
 enum Syscall
     Sleep
     Exit
     SaveGame
     LoadGame
+    Motion
+    Rumble
+    LoadCommands
+    GpuSetting
+    TextureSlot
+    GpuStats
+    TimeMs
+    LoadFile
+    LoadStart
+    LoadDone
 endenum
 
 //sleep syscall
 fn void sys_sleep(int ms)
-    print.print("kernel: sleep ")
-    print.num(ms)
-    print.nl()
     sleep.handler(ms)
 endfn
 
@@ -54,6 +71,56 @@ fn int sys_load_game(int name_address, int name_length, int dest, int room)
     return load_game.handler(name_address as unsigned int, name_length, dest as unsigned int, room)
 endfn
 
+//motion syscall
+fn void sys_motion(int player, int which)
+    motion.handler(player, which)
+endfn
+
+//rumble syscall
+fn void sys_rumble(int player, int ms)
+    rumble.handler(player, ms)
+endfn
+
+//load_commands syscall
+fn void sys_load_commands(int start, int length)
+    load_commands.handler(start as unsigned int, length)
+endfn
+
+//gpu_setting syscall
+fn void sys_gpu_setting(int which, int value)
+    gpu_setting.handler(which, value as unsigned int)
+endfn
+
+//texture_slot syscall
+fn void sys_texture_slot(int slot, int address, int settings)
+    texture_slot.handler(slot, address as unsigned int, settings)
+endfn
+
+//gpu_stats syscall
+fn void sys_gpu_stats(int address)
+    gpu_stats.handler(address as unsigned int)
+endfn
+
+//time_ms syscall
+fn int sys_time_ms()
+    return time_ms.handler()
+endfn
+
+//load_file syscall, gives back the bytes read or minus an error
+fn int sys_load_file(int name_address, int name_length, int dest, int room)
+    return load_file.handler(name_address as unsigned int, name_length, dest as unsigned int, room)
+endfn
+
+//load_start syscall, gives back the files size or minus an error
+fn int sys_load_start(int name_address, int name_length, int dest, int room)
+    return load_start.handler(name_address as unsigned int, name_length, dest as unsigned int, room)
+endfn
+
+//load_done syscall, 1 finished, 0 loading, or minus an error
+fn int sys_load_done()
+    return load_done.handler()
+endfn
+
 //a game asked for something
 fn void handle_syscall(int address, int^ saved)
     //which syscall
@@ -70,6 +137,34 @@ fn void handle_syscall(int address, int^ saved)
     elif (number == Syscall::LoadGame as int)
         //name (2 values), where to, room, the answer goes back in a0
         saved[kernel_constants.A0] = sys_load_game(saved[kernel_constants.A0], saved[kernel_constants.A1], saved[kernel_constants.A2], saved[kernel_constants.A3])
+    elif (number == Syscall::Motion as int)
+        //player, which motion
+        sys_motion(saved[kernel_constants.A0], saved[kernel_constants.A1])
+    elif (number == Syscall::Rumble as int)
+        //player, ms
+        sys_rumble(saved[kernel_constants.A0], saved[kernel_constants.A1])
+    elif (number == Syscall::LoadCommands as int)
+        //where the frame starts, how many bytes
+        sys_load_commands(saved[kernel_constants.A0], saved[kernel_constants.A1])
+    elif (number == Syscall::GpuSetting as int)
+        //which register, its value
+        sys_gpu_setting(saved[kernel_constants.A0], saved[kernel_constants.A1])
+    elif (number == Syscall::TextureSlot as int)
+        //slot, where the texture is, its settings
+        sys_texture_slot(saved[kernel_constants.A0], saved[kernel_constants.A1], saved[kernel_constants.A2])
+    elif (number == Syscall::GpuStats as int)
+        //where to put the numbers
+        sys_gpu_stats(saved[kernel_constants.A0])
+    elif (number == Syscall::TimeMs as int)
+        //the answer goes back in a0
+        saved[kernel_constants.A0] = sys_time_ms()
+    elif (number == Syscall::LoadFile as int)
+        //name (2 values), where to, room, the answer goes back in a0
+        saved[kernel_constants.A0] = sys_load_file(saved[kernel_constants.A0], saved[kernel_constants.A1], saved[kernel_constants.A2], saved[kernel_constants.A3])
+    elif (number == Syscall::LoadStart as int)
+        saved[kernel_constants.A0] = sys_load_start(saved[kernel_constants.A0], saved[kernel_constants.A1], saved[kernel_constants.A2], saved[kernel_constants.A3])
+    elif (number == Syscall::LoadDone as int)
+        saved[kernel_constants.A0] = sys_load_done()
     endif
     //skip the ecall
     cpu.set_trap_address(address + 4)

@@ -1,0 +1,75 @@
+//the link's driver, moves bytes between the board and the console's C6
+//only knows the registers, what the bytes mean is in link/exchange.riv
+include c6_link_constants
+include time
+
+//take pmod 1's pins, then 10 MHz, the C6 running and starting normally, chip select off, no interrupt yet
+fn void start()
+    //the pins belong to the expansion pins until this, keep the other owner bits (the sd breakout)
+    unsigned int owner_at = c6_link_constants.EXPANSION_PINS_BASE + c6_link_constants.OWNER_REG
+    int owner = load int from owner_at
+    store owner OR c6_link_constants.LINK_OWNS_PINS to owner_at
+    time.wait_ms(100)
+    store c6_link_constants.TEN_MHZ_DIVIDER to c6_link_constants.LINK_BASE + c6_link_constants.DIVIDER_REG
+    int control = c6_link_constants.C6_RUN_BIT OR c6_link_constants.C6_NORMAL_BOOT_BIT
+    store control to c6_link_constants.LINK_BASE + c6_link_constants.CONTROL_REG
+endfn
+
+//chip select on or off the other CONTROL bits stay as they are... hopefully
+fn void select(bool on)
+    int control = load int from c6_link_constants.LINK_BASE + c6_link_constants.CONTROL_REG
+    if (on)
+        control = control OR c6_link_constants.SELECT_BIT
+    else
+        control = control AND (NOT c6_link_constants.SELECT_BIT)
+    endif
+    store control to c6_link_constants.LINK_BASE + c6_link_constants.CONTROL_REG
+endfn
+
+//let attn interrupt the CPU, the other CONTROL bits stay as they are
+fn void interrupt_on()
+    int control = load int from c6_link_constants.LINK_BASE + c6_link_constants.CONTROL_REG
+    store control OR c6_link_constants.INTERRUPT_BIT to c6_link_constants.LINK_BASE + c6_link_constants.CONTROL_REG
+endfn
+
+//swap count bytes of the buffer with the C6 and wait until it is done
+fn void swap(int count)
+    store count to c6_link_constants.LINK_BASE + c6_link_constants.GO_REG
+    int status = load int from c6_link_constants.LINK_BASE + c6_link_constants.STATUS_REG
+    while ((status AND c6_link_constants.BUSY_BIT) != 0)
+        status = load int from c6_link_constants.LINK_BASE + c6_link_constants.STATUS_REG
+    endwhile
+endfn
+
+//the buffer only takes whole 4 byte words, so put and get work on the word that holds the byte
+//byte at is in the word at (at / 4) * 4, at bit (at % 4) * 8
+
+//put one byte into the buffer at at, 0 to 511
+fn void put(int at, int value)
+    unsigned int word_at = c6_link_constants.LINK_BASE + c6_link_constants.BUFFER_REG + ((at / 4) * 4) as unsigned int
+    int shift = (at % 4) * 8
+    int word = load int from word_at
+    word = word AND (NOT (0xFF SHL shift))
+    word = word OR ((value AND 0xFF) SHL shift)
+    store word to word_at
+endfn
+
+//get one byte from the buffer at at, 0 to 511
+fn int get(int at)
+    unsigned int word_at = c6_link_constants.LINK_BASE + c6_link_constants.BUFFER_REG + ((at / 4) * 4) as unsigned int
+    int shift = (at % 4) * 8
+    int word = load int from word_at
+    return (word SHR shift) AND 0xFF
+endfn
+
+//true if attn went up since it was last cleared, the C6 wants an exchange
+fn bool attn_seen()
+    int status = load int from c6_link_constants.LINK_BASE + c6_link_constants.STATUS_REG
+    return (status AND c6_link_constants.ATTN_SEEN_BIT) != 0
+endfn
+
+//lower attn_seen again, then read status once so the write is done before anything after it
+fn void clear_attn()
+    store c6_link_constants.ATTN_SEEN_BIT to c6_link_constants.LINK_BASE + c6_link_constants.STATUS_REG
+    int status = load int from c6_link_constants.LINK_BASE + c6_link_constants.STATUS_REG
+endfn

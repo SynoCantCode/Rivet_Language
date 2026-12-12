@@ -1,0 +1,7 @@
+//the rumble syscall
+include controllers
+
+//rumble player's controller for ms, 0 = stop
+fn void handler(int player, int ms)
+    controllers.rumble(player, ms)
+endfn

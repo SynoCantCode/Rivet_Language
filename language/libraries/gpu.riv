@@ -1,0 +1,630 @@
+// gpu: a game's drawing, through the command ring (docs/GPU_driver_plan.md)
+// each call adds one 64-byte command to the frame, end_frame_and_stop hands the frame to the gpu
+// start once, then every frame: matrix and draw for each object, then end_frame_and_stop
+include os
+
+// the command ring: 8 MB, a frame may use half
+const int AREA_SIZE = 8388608
+const int BIGGEST_FRAME = 4194304
+const int COMMAND_BYTES = 64
+// room always kept for END FRAME and STOP
+const int ENDING_BYTES = 128
+
+// the command kinds, the top 4 bits of a command's last word
+const int KIND_MATRIX = 0x1
+const int KIND_TRIANGLE = 0x2
+const int KIND_END_FRAME = 0x3
+const int KIND_DRAW = 0x5
+const int KIND_SUN_LIGHTS = 0x6
+const int KIND_LAMPS = 0x7
+const int KIND_TEXTURE = 0x8
+const int KIND_UV = 0x9
+const int KIND_SHINE = 0xA
+const int KIND_REFLECT = 0xB
+const int KIND_REFLECT_SETUP = 0xC
+const int KIND_STOP = 0xF
+
+// a triangle's switches, put together with OR
+// draw only where it is closer than what is there
+const int DEPTH_TEST = 0x01
+// remember its distance so things behind it are hidden
+const int DEPTH_WRITE = 0x02
+// write its color
+const int COLOR_WRITE = 0x04
+// skip it when its back faces the camera
+const int HIDE_BACK = 0x08
+// the everyday solid triangle
+const int SOLID = 0x07
+// shaded by the suns and lamps, needs normals
+const int LIT = 0x10
+// fades toward the fog color far away
+const int FOGGED = 0x20
+// uses its uv numbers for a texture
+const int HAS_UV = 0x40
+
+// a triangle's blend: how it mixes with what is behind it
+// replace it
+const int BLEND_OFF = 0
+// see-through by its alpha
+const int BLEND_NORMAL = 1
+// adds light, for glows
+const int BLEND_ADD = 2
+// darkens by its alpha, for shadows
+const int BLEND_DARKEN = 3
+
+// os.gpu_setting's which, the same numbers as the kernel's gpu_constants
+const int SET_BACKGROUND = 0
+const int SET_NEAR_LIMIT = 1
+const int SET_FOG_COLOR = 2
+const int SET_FOG_ROW = 3
+const int SET_LAMP_ROW = 4
+const int SET_SHINE_ROW = 5
+
+// a texture's settings, put together with OR and texture_size
+// 16-bit texels: 5 red 6 green 5 blue, or 1 alpha bit, or 4 bits each
+const int RGB565 = 0x00000
+const int ARGB1555 = 0x10000
+const int ARGB4444 = 0x20000
+// blend the 4 nearest texels
+const int BILINEAR = 0x40000
+// past the edge: repeat (0), clamp or mirror, u then v
+const int CLAMP_U = 0x080000
+const int MIRROR_U = 0x100000
+const int CLAMP_V = 0x200000
+const int MIRROR_V = 0x400000
+// the texture alone, not times the corner color
+const int TEXTURE_ONLY = 0x800000
+// texels under half alpha leave the pixel alone
+const int CUTOUT = 0x1000000
+
+// a texture file's 32 byte header: tag version bytes log2w log2h format spare spare
+// RTEX as a word (R is the lowest byte)
+const unsigned int RTEX_TAG = 0x58455452
+const int HEADER_BYTES = 32
+// load_texture errors (minus these)
+// the file has no RTEX tag
+const int NOT_A_TEXTURE = 30
+// the file is shorter than its header says
+const int CUT_SHORT = 31
+
+// the gpu's own number formats
+// a corner, a matrix number, a lamp place: Q16.16
+const int ONE = 65536
+// a normal: 512 = 1.0 (stored as at most 511: 10 signed bits)
+const int NORMAL_ONE = 512
+// a sun direction, a reflection frame number: 16384 = 1.0
+const int DIRECTION_ONE = 16384
+// a uv number: 256 = one texel
+const int TEXEL = 256
+
+// one triangle: x, y, z of each corner (Q16.16, 65536 = 1.0), a color for each corner (0xAARRGGBB)
+// the same color three times is one flat color, three colors blend across it
+// normals: x, y, z of each corner's facing (512 = 1.0), used when LIT
+// blend: BLEND_OFF to BLEND_DARKEN
+// uv: u, v of each corner in the texture (256 = one texel), used when HAS_UV
+struct TriangleStruct
+    int corners[9]
+    unsigned int colors[3]
+    int switches = 0x07
+    int normals[9]
+    int blend = 0
+    int uv[6]
+endstruct
+
+// the light for lit triangles: a color everywhere, then 2 suns
+// sun_directions: x, y, z toward sun 0, then sun 1 (16384 = 1.0, camera space)
+// colors are 0xRRGGBB
+struct Lights
+    unsigned int ambient
+    int sun_directions[6]
+    unsigned int sun_colors[2]
+endstruct
+
+// 2 lamps: x, y, z of each (Q16.16, camera space), color 0xRRGGBB (0 = off)
+// range -8 to 7 slides how far its light reaches
+struct Lamps
+    int places[6]
+    unsigned int colors[2]
+    int ranges[2]
+endstruct
+
+// reflections: the picture's 3 x 3 turn (16384 = 1.0) row by row
+// the texture slot of reflect kind 1, 2, 3, and log2 of the picture's size (3 to 10)
+struct ReflectSetup
+    int frame[9]
+    int slots[3]
+    int size_log2
+endstruct
+
+// where the ring lives: an 8 MB spot in the game's own memory (0x1000_0000 to 0x4000_0000)
+// far above the game's code and 256 MB below its stack
+// not a variable, so it isn't stored in the game's file
+const unsigned int RING_ADDRESS = 0x30000000
+
+// where the ring is, where the next command goes, where this frame began
+unsigned int area_start = 0
+unsigned int area_end = 0
+unsigned int write_at = 0
+unsigned int frame_start = 0
+
+// commands left out because a frame passed BIGGEST_FRAME
+int too_big = 0
+
+// the near limit the gpu uses (Q16.16), 0.3 until near_limit changes it, fog rows count from it
+int near_distance = 19661
+
+// set up the ring, once before the first frame
+fn void start()
+    start_at(RING_ADDRESS)
+endfn
+
+// set up the ring at address (a multiple of 32), for tests that run somewhere else
+fn void start_at(unsigned int address)
+    area_start = address
+    area_end = area_start + AREA_SIZE as unsigned int
+    write_at = area_start
+    frame_start = area_start
+    too_big = 0
+endfn
+
+// true if bytes more still fit in this frame, with END FRAME and STOP
+fn bool has_room(int bytes)
+    unsigned int used = write_at - frame_start
+    if (used + (bytes + ENDING_BYTES) as unsigned int > BIGGEST_FRAME as unsigned int)
+        too_big = too_big + 1
+        return false
+    endif
+    return true
+endfn
+
+// a blank command of this kind at write_at, 0 if the frame is full
+fn unsigned int^ new_command(int kind)
+    if (has_room(COMMAND_BYTES) == false)
+        return 0 as unsigned int^
+    endif
+    return blank(kind)
+endfn
+
+// value's low width bits into a blank record at bit at, width under 32
+// a field may cross into the next word
+fn void put_bits(unsigned int^ record, int at, int width, int value)
+    unsigned int field = (value as unsigned int) AND (((1 SHL width) - 1) as unsigned int)
+    int i = at / 32
+    int shift = at % 32
+    record[i] = record[i] OR (field SHL shift)
+    if (shift + width > 32)
+        record[i + 1] = record[i + 1] OR (field SHR (32 - shift))
+    endif
+endfn
+
+// zero the 16 words at write_at, put the kind in, move write_at on
+fn unsigned int^ blank(int kind)
+    unsigned int^ command = write_at as unsigned int^
+    for (int i = 0; i < 15; i = i + 1)
+        command[i] = 0
+    endfor
+    command[15] = (kind SHL 28) as unsigned int
+    write_at = write_at + COMMAND_BYTES as unsigned int
+    return command
+endfn
+
+// value kept inside lowest to highest, so a field never wraps to a different number
+fn int fit(int value, int lowest, int highest)
+    if (value < lowest)
+        return lowest
+    endif
+    if (value > highest)
+        return highest
+    endif
+    return value
+endfn
+
+// value kept inside what width signed bits hold: -2^(width-1) to 2^(width-1) - 1
+fn int fit_signed(int value, int width)
+    int top = 1 SHL (width - 1)
+    return fit(value, 0 - top, top - 1)
+endfn
+
+// a solid color 0xFFRRGGBB from red, green, blue (each kept in 0-255, so none wraps)
+fn unsigned int rgb(int red, int green, int blue)
+    return rgba(red, green, blue, 255)
+endfn
+
+// a color 0xAARRGGBB, alpha 0 see-through to 255 solid (each kept in 0-255)
+fn unsigned int rgba(int red, int green, int blue, int alpha)
+    int c = (fit(alpha, 0, 255) SHL 24) OR (fit(red, 0, 255) SHL 16) OR (fit(green, 0, 255) SHL 8) OR fit(blue, 0, 255)
+    return c as unsigned int
+endfn
+
+// MATRIX: the 12 numbers (Q16.16, 65536 = 1.0) for the shapes drawn after it
+// row by row: x row m[0] to m[3], y row m[4] to m[7], z row m[8] to m[11], the 4th of each row is the move
+fn void matrix(int^ m)
+    sized_matrix(m, ONE)
+endfn
+
+// MATRIX for a sized object: normal_scale = 1 / its size (Q16.16), so lighting stays right
+fn void sized_matrix(int^ m, int normal_scale)
+    unsigned int^ command = new_command(KIND_MATRIX)
+    if (command == 0 as unsigned int^)
+        return
+    endif
+    for (int i = 0; i < 12; i = i + 1)
+        command[i] = m[i] as unsigned int
+    endfor
+    command[12] = normal_scale as unsigned int
+endfn
+
+// DRAW: count triangles stored at address (a multiple of 32), placed by the last matrix
+fn void draw(unsigned int address, int count)
+    unsigned int^ command = new_command(KIND_DRAW)
+    if (command == 0 as unsigned int^)
+        return
+    endif
+    command[0] = address SHR 5
+    command[1] = count as unsigned int
+endfn
+
+// a normal's 10 bits, kept in range, ready to shift into place
+fn unsigned int normal_field(int n)
+    //the same clamp as normal_bits, written out: this runs 9 times a triangle
+    if (n > 511)
+        return 511 as unsigned int
+    endif
+    if (n < -512)
+        return 0x200 as unsigned int
+    endif
+    return (n AND 0x3FF) as unsigned int
+endfn
+
+// a whole 64-byte TRIANGLE record from a TriangleStruct, every word written (nothing to blank first)
+// corners words 0-8, colors 9-11, switches bits 384-390, normals 10 bits each from bit 392, blend bits 482-483, kind on top
+// the normals are shifted straight into words 12-15 (3 of them cross a word edge), not put one at a time
+fn void pack(unsigned int^ record, TriangleStruct^ t)
+    for (int i = 0; i < 9; i = i + 1)
+        record[i] = t.corners[i] as unsigned int
+    endfor
+    record[9] = t.colors[0]
+    record[10] = t.colors[1]
+    record[11] = t.colors[2]
+    unsigned int n0 = normal_field(t.normals[0])
+    unsigned int n1 = normal_field(t.normals[1])
+    unsigned int n2 = normal_field(t.normals[2])
+    unsigned int n3 = normal_field(t.normals[3])
+    unsigned int n4 = normal_field(t.normals[4])
+    unsigned int n5 = normal_field(t.normals[5])
+    unsigned int n6 = normal_field(t.normals[6])
+    unsigned int n7 = normal_field(t.normals[7])
+    unsigned int n8 = normal_field(t.normals[8])
+    unsigned int switches = (t.switches AND 0x7F) as unsigned int
+    unsigned int blend = fit(t.blend, 0, 3) as unsigned int
+    //word 12: switches, normal 0 at bit 8, 1 at 18, the low 4 bits of 2 at 28
+    record[12] = switches OR (n0 SHL 8) OR (n1 SHL 18) OR (n2 SHL 28)
+    //word 13: the rest of 2, normal 3 at bit 6, 4 at 16, the low 6 bits of 5 at 26
+    record[13] = (n2 SHR 4) OR (n3 SHL 6) OR (n4 SHL 16) OR (n5 SHL 26)
+    //word 14: the rest of 5, normal 6 at bit 4, 7 at 14, the low 8 bits of 8 at 24
+    record[14] = (n5 SHR 6) OR (n6 SHL 4) OR (n7 SHL 14) OR (n8 SHL 24)
+    //word 15: the rest of 8, blend at bit 2, the kind at 28
+    record[15] = (n8 SHR 8) OR (blend SHL 2) OR ((KIND_TRIANGLE SHL 28) as unsigned int)
+endfn
+
+// a normal number as 10 signed bits hold it: -512 to 511, so 1.0 (512) is kept as 511
+// (512 would wrap to -512 and flip the facing)
+fn int normal_bits(int n)
+    return fit_signed(n, 10)
+endfn
+
+// a whole UV record from a TriangleStruct: u, v of corner k in words 2k, 2k + 1, words 6-14 zero, the kind on top
+fn void pack_uv(unsigned int^ record, TriangleStruct^ t)
+    for (int i = 0; i < 6; i = i + 1)
+        record[i] = t.uv[i] as unsigned int
+    endfor
+    for (int i = 6; i < 15; i = i + 1)
+        record[i] = 0
+    endfor
+    record[15] = (KIND_UV SHL 28) as unsigned int
+endfn
+
+// the next 64 bytes of the frame for a record that writes every word itself, write_at moves on
+fn unsigned int^ take_record()
+    unsigned int^ record = write_at as unsigned int^
+    write_at = write_at + COMMAND_BYTES as unsigned int
+    return record
+endfn
+
+// the record at address made blank with its kind set, not in the frame
+fn unsigned int^ blank_at(unsigned int address, int kind)
+    unsigned int^ record = address as unsigned int^
+    for (int i = 0; i < 15; i = i + 1)
+        record[i] = 0
+    endfor
+    record[15] = (kind SHL 28) as unsigned int
+    return record
+endfn
+
+// how many 64-byte records a triangle takes: 2 with a uv record
+fn int records_of(TriangleStruct^ t)
+    if ((t.switches AND HAS_UV) != 0)
+        return 2
+    endif
+    return 1
+endfn
+
+// TRIANGLE: one triangle right in the frame, placed by the last matrix
+// with HAS_UV its UV record comes right after it
+fn void triangle(TriangleStruct^ t)
+    int records = records_of(t)
+    if (has_room(records * COMMAND_BYTES) == false)
+        return
+    endif
+    pack(take_record(), t)
+    if (records == 2)
+        pack_uv(take_record(), t)
+    endif
+endfn
+
+// a TriangleStruct into a stored shape at record number slot, for a draw later
+// shape is a multiple of 32, each record 64 bytes
+// with HAS_UV it takes slot and slot + 1, draw's count still counts triangles
+fn void put_in_shape(unsigned int shape, int slot, TriangleStruct^ t)
+    unsigned int address = shape + (slot * COMMAND_BYTES) as unsigned int
+    pack(address as unsigned int^, t)
+    if (records_of(t) == 2)
+        pack_uv((address + COMMAND_BYTES as unsigned int) as unsigned int^, t)
+    endif
+endfn
+
+// SUN LIGHTS: ambient and 2 suns for the lit triangles after it
+// ambient bits 0-23, sun k's x, y, z 16 bits each from bit 24 + 48k, sun k's color at bit 216 + 24k
+fn void sun_lights(Lights^ l)
+    unsigned int^ command = new_command(KIND_SUN_LIGHTS)
+    if (command == 0 as unsigned int^)
+        return
+    endif
+    put_bits(command, 0, 24, l.ambient as int)
+    for (int i = 0; i < 6; i = i + 1)
+        put_bits(command, 24 + 16 * i, 16, fit_signed(l.sun_directions[i], 16))
+    endfor
+    put_bits(command, 216, 24, l.sun_colors[0] as int)
+    put_bits(command, 240, 24, l.sun_colors[1] as int)
+endfn
+
+// LAMPS: 2 lamps for the lit triangles after it
+// lamp k from word 4k: x, y, z, then color bits 0-23 and range bits 24-27
+fn void lamps(Lamps^ l)
+    unsigned int^ command = new_command(KIND_LAMPS)
+    if (command == 0 as unsigned int^)
+        return
+    endif
+    for (int k = 0; k < 2; k = k + 1)
+        command[4 * k] = l.places[3 * k] as unsigned int
+        command[4 * k + 1] = l.places[3 * k + 1] as unsigned int
+        command[4 * k + 2] = l.places[3 * k + 2] as unsigned int
+        put_bits(command, 128 * k + 96, 24, l.colors[k] as int)
+        put_bits(command, 128 * k + 120, 4, fit_signed(l.ranges[k], 4))
+    endfor
+endfn
+
+// TEXTURE: the triangles after it with uv use texture slot (0-255)
+fn void texture(int slot)
+    unsigned int^ command = new_command(KIND_TEXTURE)
+    if (command == 0 as unsigned int^)
+        return
+    endif
+    command[0] = (fit(slot, 0, 255) OR 0x100) as unsigned int
+endfn
+
+// TEXTURE off: plain colors again
+fn void no_texture()
+    new_command(KIND_TEXTURE)
+endfn
+
+// SHINE: kind 1-3 for the lit triangles after it, 0 = none
+fn void shine(int kind)
+    unsigned int^ command = new_command(KIND_SHINE)
+    if (command == 0 as unsigned int^)
+        return
+    endif
+    command[0] = fit(kind, 0, 3) as unsigned int
+endfn
+
+// REFLECT: kind 1-3 for the lit triangles after it, 0 = none
+fn void reflect(int kind)
+    unsigned int^ command = new_command(KIND_REFLECT)
+    if (command == 0 as unsigned int^)
+        return
+    endif
+    command[0] = fit(kind, 0, 3) as unsigned int
+endfn
+
+// REFLECT SETUP: the frame 16 bits each from bit 0, the 3 slots from bit 144, size_log2 at bit 168
+fn void reflect_setup(ReflectSetup^ r)
+    unsigned int^ command = new_command(KIND_REFLECT_SETUP)
+    if (command == 0 as unsigned int^)
+        return
+    endif
+    for (int i = 0; i < 9; i = i + 1)
+        put_bits(command, 16 * i, 16, fit_signed(r.frame[i], 16))
+    endfor
+    for (int k = 0; k < 3; k = k + 1)
+        put_bits(command, 144 + 8 * k, 8, fit(r.slots[k], 0, 255))
+    endfor
+    put_bits(command, 168, 4, fit(r.size_log2, 3, 10))
+endfn
+
+// settings bits for a texture 2^width_log2 by 2^height_log2 texels (3 to 10 each)
+fn int texture_size(int width_log2, int height_log2)
+    return (width_log2 SHL 8) OR (height_log2 SHL 12)
+endfn
+
+// texture slot (0-255) is the picture at address (a multiple of 32)
+// settings: texture_size OR a format OR switches
+fn void set_texture(int slot, unsigned int address, int settings)
+    os.texture_slot(slot, address, settings)
+endfn
+
+// load the texture file called name (made by tools/make_texture.py) from the game's folder into where
+// (a multiple of 32), then make it texture slot
+// size and format come from the file's header; switches = BILINEAR, CLAMP_U, CUTOUT and so on, or 0
+// gives back the file's size in bytes, or minus an error
+fn int load_texture(int slot, str name, unsigned int where, int room, int switches)
+    int size = os.load_file(name, where, room)
+    if (size < 0)
+        return size
+    endif
+    unsigned int^ header = where as unsigned int^
+    if (size < HEADER_BYTES or header[0] != RTEX_TAG)
+        return 0 - NOT_A_TEXTURE
+    endif
+    if (size < HEADER_BYTES + header[2] as int)
+        return 0 - CUT_SHORT
+    endif
+    int format = (header[5] SHL 16) as int
+    int settings = texture_size(header[3] as int, header[4] as int) OR format OR switches
+    // the picture starts after the header
+    set_texture(slot, where + HEADER_BYTES as unsigned int, settings)
+    return size
+endfn
+
+// every frame starts as this color, 0xAARRGGBB
+fn void background(unsigned int color)
+    os.gpu_setting(SET_BACKGROUND, color as int)
+endfn
+
+// triangles closer than this are cut (Q16.16, under 2048)
+fn void near_limit(int distance)
+    near_distance = distance
+    os.gpu_setting(SET_NEAR_LIMIT, distance)
+endfn
+
+// fogged triangles fade toward this color, 0xRRGGBB
+fn void fog_color(unsigned int color)
+    os.gpu_setting(SET_FOG_COLOR, color as int)
+endfn
+
+// fog row 0-255: amount 0 clear to 255 all fog, next = the next row's amount
+// 16 rows per doubling of distance
+fn void fog_row(int row, int amount, int next)
+    // a row outside the table is skipped: it must not land on another row
+    if (row < 0 or row > 255)
+        return
+    endif
+    os.gpu_setting(SET_FOG_ROW, (row SHL 16) OR (fit(next, 0, 255) SHL 8) OR fit(amount, 0, 255))
+endfn
+
+// the fog table row for distance (Q16.16): 16 rows per doubling from the near limit
+// no log: whole doublings first, then single rows of about x 1.045 (2 to the 1/16)
+fn int fog_row_of(int distance)
+    int d = near_distance
+    int row = 0
+    while (row < 240 and d <= distance / 2)
+        d = d * 2
+        row = row + 16
+    endwhile
+    // x 1.0449: 1 + 1/32 + 1/64 - 1/512
+    while (row < 255 and d < distance)
+        d = d + (d SHR 5) + (d SHR 6) - (d SHR 9)
+        row = row + 1
+    endwhile
+    return row
+endfn
+
+// fog at row: 0 up to near_row, 255 from far_row, a straight ramp between
+fn int fog_amount(int row, int near_row, int far_row)
+    if (row <= near_row)
+        return 0
+    endif
+    if (row >= far_row)
+        return 255
+    endif
+    return (row - near_row) * 255 / (far_row - near_row)
+endfn
+
+// fill the whole fog table: clear up to near units away, full fog from far units, smooth between
+fn void fog_between(int near, int far)
+    int near_row = fog_row_of(near * ONE)
+    int far_row = fog_row_of(far * ONE)
+    if (far_row <= near_row)
+        far_row = near_row + 1
+    endif
+    for (int row = 0; row < 256; row = row + 1)
+        fog_row(row, fog_amount(row, near_row, far_row), fog_amount(row + 1, near_row, far_row))
+    endfor
+endfn
+
+// lamp 0 or 1's fade row 0-255: fade 0 dark to 255 full, next = the next row's
+// write it only between frames
+fn void lamp_row(int lamp, int row, int fade, int next)
+    if (lamp < 0 or lamp > 1 or row < 0 or row > 255)
+        return
+    endif
+    os.gpu_setting(SET_LAMP_ROW, (lamp SHL 24) OR (row SHL 16) OR (fit(next, 0, 255) SHL 8) OR fit(fade, 0, 255))
+endfn
+
+// a lamp row's distance squared / half squared (Q16.16): 1/256 at row 0, doubling every 16 rows
+// no log: whole doublings by a shift, then single rows of about x 1.045
+fn int lamp_ratio(int row)
+    int ratio = 256 SHL (row / 16)
+    for (int i = 0; i < row % 16; i = i + 1)
+        ratio = ratio + (ratio SHR 5) + (ratio SHR 6) - (ratio SHR 9)
+    endfor
+    return ratio
+endfn
+
+// a real bulb's brightness at row: 255 / (1 + distance squared / half squared)
+// half strength at row 128, pulled down to 0 over the last 32 rows so the light ends softly
+fn int bulb_fade(int row)
+    if (row > 255)
+        return 0
+    endif
+    int fade = (255 * ONE) / (ONE + lamp_ratio(row))
+    if (row >= 224)
+        fade = fade * (255 - row) / 31
+    endif
+    return fade
+endfn
+
+// fill lamp 0 or 1's fade table like a real bulb
+// half strength at row 128: 1 unit away with range 0, the LAMPS range slides it (2 = 2 units, 4 = 4)
+fn void real_lamp_fade(int lamp)
+    for (int row = 0; row < 256; row = row + 1)
+        lamp_row(lamp, row, bulb_fade(row), bulb_fade(row + 1))
+    endfor
+endfn
+
+// shine kind 1-3's row 0-511: highlight 0-255, next = the next row's
+fn void shine_row(int kind, int row, int highlight, int next)
+    if (kind < 1 or kind > 3 or row < 0 or row > 511)
+        return
+    endif
+    os.gpu_setting(SET_SHINE_ROW, (kind SHL 25) OR (row SHL 16) OR (fit(next, 0, 255) SHL 8) OR fit(highlight, 0, 255))
+endfn
+
+// shine kind 1-3's strength, 255 = the light's full color
+fn void shine_strength(int kind, int strength)
+    if (kind < 1 or kind > 3)
+        return
+    endif
+    os.gpu_setting(SET_SHINE_ROW, (1 SHL 31) OR (kind SHL 25) OR fit(strength, 0, 255))
+endfn
+
+// the gpu's speed for the last second, see os.gpu_stats: stats needs room for STATS_WORDS ints
+const int STATS_WORDS = 10
+const int STAT_FPS = 0
+const int STAT_BACK = 1
+const int STAT_FRONT = 2
+const int STAT_ERRORS = 9
+fn void stats(int^ into)
+    os.gpu_stats(into)
+endfn
+
+// END FRAME and STOP, hand the frame to the gpu, then get ready for the next one
+fn void end_frame_and_stop()
+    blank(KIND_END_FRAME)
+    blank(KIND_STOP)
+    os.load_commands(frame_start, (write_at - frame_start) as int)
+    // a new frame must have room for a whole biggest frame before the end
+    if (area_end - write_at < BIGGEST_FRAME as unsigned int)
+        write_at = area_start
+    endif
+    frame_start = write_at
+endfn

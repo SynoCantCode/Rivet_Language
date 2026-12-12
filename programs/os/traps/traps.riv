@@ -3,6 +3,7 @@ include print
 include cpu
 include kernel_constants
 include timer
+include external
 include fake_sd
 include syscalls
 include launcher
@@ -11,6 +12,8 @@ include launcher
 fn void handle_interrupt(int code, int address)
     if (code == kernel_constants.TIMER)
         timer.handler()
+    elif (code == kernel_constants.EXTERNAL)
+        external.handler()
     else
         print.print("kernel: unknown interrupt ")
         print.num(code)

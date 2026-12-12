@@ -23,6 +23,8 @@ const unsigned int STATUS_REG = 0x08
 const unsigned int CLOCK_REG = 0x0C
 const unsigned int RESPONSE_REG = 0x10
 const unsigned int BUS_REG = 0x20
+//reading many blocks, 1 = next block 2 = no more
+const unsigned int MORE_REG = 0x24
 const unsigned int BUFFER_REG = 0x1000
 
 //clock speeds
@@ -32,6 +34,10 @@ const int FAST_CLOCK = 1
 
 //data wires, BUS_REG
 const int FOUR_WIRE_BUS = 1
+//BUS_REG bit 1, many blocks fill two buffers in turn (known good 22)
+const int DOUBLE_BUFFER = 2
+//the second buffer, right after the first
+const unsigned int BUFFER_1_REG = 0x1200
 
 //commands, number + answer kind + data kind
 //cmd0 no answer back to the start
@@ -62,6 +68,10 @@ const int BUS_WIDTH_ACMD6 = 0x046
 const int FOUR_WIRES = 2
 //cmd17 short answer read a block
 const int READ_BLOCK_CMD17 = 0x151
+//cmd18 short answer read many blocks in a row
+const int READ_MANY_CMD18 = 0x352
+//cmd12 short answer stop sending blocks
+const int STOP_CMD12 = 0x04C
 //cmd24 short answer write a block
 const int WRITE_BLOCK_CMD24 = 0x258
 
@@ -74,6 +84,20 @@ const int DATA_CRC_BIT = 16
 const int REFUSED_BIT = 32
 //the dat0 wire, 0 = the card is busy
 const int DAT0_BIT = 64
+//reading many blocks, a block is in the buffer
+const int BLOCK_READY_BIT = 0x800
+//which buffer holds the ready block, 1 = BUFFER_1_REG
+const int READY_BUFFER_BIT = 0x1000
+//the other buffer holds a ready block too, both are full
+const int BOTH_READY_BIT = 0x2000
+//how many status checks a background wait gets before it gives up, about 10 ms
+const int WAIT_TRIES = 200000
+//a background wait ran out of tries
+const int TIMED_OUT = 9
+
+//MORE_REG
+const int NEXT_BLOCK = 1
+const int NO_MORE = 2
 
 const int BLOCK = 512
 const int WORDS = 128
@@ -89,3 +113,10 @@ const int REFUSED = 5
 const int WRONG_VOLTAGE = 6
 //wake_up only, never said ready
 const int NOT_READY = 7
+
+//interrupts (known good 22), 1 = on for that event
+const unsigned int IRQ_ENABLE_REG = 0x28
+//which events happened, write 1s to clear them
+const unsigned int IRQ_STATUS_REG = 0x2C
+const int IRQ_COMMAND_DONE = 1
+const int IRQ_BLOCK_READY = 2

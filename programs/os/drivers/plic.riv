@@ -1,0 +1,20 @@
+//the plic's driver: turn a source on, ask who interrupted, say it is done
+include plic_constants
+
+//let source interrupt the CPU, with this priority (1 or more)
+fn void enable(int source, int priority)
+    store priority to plic_constants.PRIORITY_BASE + (4 * source) as unsigned int
+    int enabled = load int from plic_constants.ENABLE_REG
+    store enabled OR (1 SHL source) to plic_constants.ENABLE_REG
+    store 0 to plic_constants.THRESHOLD_REG
+endfn
+
+//which source interrupted, 0 if none, it stays blocked until complete
+fn int claim()
+    return load int from plic_constants.CLAIM_REG
+endfn
+
+//done with source, it may interrupt again
+fn void complete(int source)
+    store source to plic_constants.CLAIM_REG
+endfn

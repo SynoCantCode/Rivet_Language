@@ -1,0 +1,273 @@
+//loads a file while the game keeps running
+//the card streams, the dma copies, the game card interrupt brings the kernel back for a moment each block
+include cpu
+include card_constants
+include card
+include dma
+include dma_constants
+include fat32_constants
+include fat32
+include plic_constants
+include plic
+include load_constants
+include kernel_constants
+
+//IDLE, BUSY, FINISHED, or minus an error
+int state = 0
+//the file being loaded and where it goes
+fat32.Reader reader
+unsigned char^ where
+//the card's controller
+unsigned int base = 0
+//BUS_REG before the load
+int old_bus = 0
+//blocks still to come in this run
+int blocks_left = 0
+//a block is being copied, its buffer is freed at the next interrupt
+bool copying = false
+
+//start loading the file at path into dest, room is how many bytes fit there
+//gives back the files size, or minus an error
+fn int start(int which, str path, unsigned int dest, int room)
+    if (state == load_constants.BUSY)
+        return 0 - kernel_constants.LOAD_RUNNING
+    endif
+    if ((dest AND 3) != 0)
+        return 0 - kernel_constants.NOT_LINED_UP
+    endif
+    int result = fat32.open(which, path, &reader)
+    if (result != card_constants.OK)
+        return 0 - result
+    endif
+    if (reader.size > room)
+        return 0 - fat32_constants.TOO_BIG
+    endif
+    if (reader.size == 0)
+        state = load_constants.FINISHED
+        return 0
+    endif
+    where = dest as unsigned char^
+    base = fat32.base_of(which)
+    copying = false
+    //no old copies of dest left in the cache
+    cpu.cache_empty()
+    //two buffers, an interrupt for each block that lands
+    old_bus = load int from base + card_constants.BUS_REG
+    store old_bus OR card_constants.DOUBLE_BUFFER to base + card_constants.BUS_REG
+    store card_constants.IRQ_BLOCK_READY to base + card_constants.IRQ_STATUS_REG
+    store card_constants.IRQ_BLOCK_READY to base + card_constants.IRQ_ENABLE_REG
+    plic.enable(plic_constants.GAME_CARD_SOURCE, 1)
+    state = load_constants.BUSY
+    start_run()
+    return reader.size
+endfn
+
+//wait until the controller isnt busy, gives back OK or TIMED_OUT
+fn int wait_free()
+    for (int i = 0; i < card_constants.WAIT_TRIES; i = i + 1)
+        int status = load int from base + card_constants.STATUS_REG
+        if ((status AND card_constants.BUSY_BIT) == 0)
+            return card_constants.OK
+        endif
+    endfor
+    return card_constants.TIMED_OUT
+endfn
+
+//wait until the dma has copied the block, gives back OK or TIMED_OUT
+fn int wait_copied()
+    unsigned int dma_base = dma_constants.DMA_BASE
+    for (int i = 0; i < card_constants.WAIT_TRIES; i = i + 1)
+        int flags = load int from dma_base + dma_constants.FLAGS_REG
+        if ((flags AND dma_constants.FINISHED_BITS) != 0)
+            store dma_constants.FINISHED_BITS to dma_base + dma_constants.FLAGS_REG
+            return card_constants.OK
+        endif
+    endfor
+    return card_constants.TIMED_OUT
+endfn
+
+//send CMD18 for the run reader is on, the card streams it
+fn void start_run()
+    int which = reader.which
+    int r = reader.run_at
+    int block = fat32.cluster_block(which, reader.run_start[r])
+    blocks_left = reader.run_length[r] * fat32.blocks_per_cluster(which)
+    //the last run stops at the files end
+    int file_blocks = (reader.size - reader.done + card_constants.BLOCK - 1) / card_constants.BLOCK
+    if (blocks_left > file_blocks)
+        blocks_left = file_blocks
+    endif
+    wait_free()
+    store block to base + card_constants.ARGUMENT_REG
+    store card_constants.READ_MANY_CMD18 to base + card_constants.COMMAND_REG
+endfn
+
+//the game card interrupt: a block landed
+fn void on_interrupt()
+    store card_constants.IRQ_BLOCK_READY to base + card_constants.IRQ_STATUS_REG
+    if (state != load_constants.BUSY)
+        return
+    endif
+    //the last block is copied by now, give its buffer back
+    if (free_buffer() == false)
+        return
+    endif
+    int status = load int from base + card_constants.STATUS_REG
+    bool more = (status AND card_constants.BLOCK_READY_BIT) != 0
+    while (more and state == load_constants.BUSY)
+        int result = card.check_status(status)
+        if (result != card_constants.OK)
+            fail(result)
+            return
+        endif
+        bool both_full = (status AND card_constants.BOTH_READY_BIT) != 0
+        take_block(status)
+        //both buffers were full, the card is stopped and no interrupt will come, so free this one now
+        more = false
+        if (both_full and state == load_constants.BUSY)
+            if (free_buffer() == false)
+                return
+            endif
+            status = load int from base + card_constants.STATUS_REG
+            more = (status AND card_constants.BLOCK_READY_BIT) != 0
+        endif
+    endwhile
+endfn
+
+//the block being copied is done, give its buffer back to the card
+//gives back false after an error
+fn bool free_buffer()
+    if (copying)
+        copying = false
+        if (wait_copied() != card_constants.OK)
+            fail(card_constants.TIMED_OUT)
+            return false
+        endif
+        store card_constants.NEXT_BLOCK to base + card_constants.MORE_REG
+    endif
+    return true
+endfn
+
+//start the dma on the ready block, end the run after its last block
+fn void take_block(int status)
+    unsigned int buffer = base + card_constants.BUFFER_REG
+    if ((status AND card_constants.READY_BUFFER_BIT) != 0)
+        buffer = base + card_constants.BUFFER_1_REG
+    endif
+    //a whole block, or only what is left of the file
+    int bytes = reader.size - reader.done
+    if (bytes > card_constants.BLOCK)
+        bytes = card_constants.BLOCK
+    endif
+    int words = bytes / 4
+    unsigned int spot = (where as unsigned int) + reader.done as unsigned int
+    if (words > 0)
+        dma.copy_words(buffer, spot, words)
+        copying = true
+    endif
+    blocks_left = blocks_left - 1
+    if (blocks_left > 0)
+        reader.done = reader.done + bytes
+        return
+    endif
+    //the runs last block, wait for it here then stop the card
+    if (copying)
+        copying = false
+        if (wait_copied() != card_constants.OK)
+            fail(card_constants.TIMED_OUT)
+            return
+        endif
+    endif
+    //the 1 to 3 bytes past the last whole word
+    int extra = bytes - words * 4
+    if (extra > 0)
+        int word = load int from buffer + (words * 4) as unsigned int
+        for (int i = 0; i < extra; i = i + 1)
+            where[reader.done + words * 4 + i] = ((word SHR (8 * i)) AND 0xFF) as unsigned char
+        endfor
+    endif
+    reader.done = reader.done + bytes
+    end_run()
+endfn
+
+//stop the card, then the next run or the end
+fn void end_run()
+    int result = stop_card()
+    if (result != card_constants.OK)
+        fail(result)
+        return
+    endif
+    if (fat32.finished(&reader))
+        stop_interrupts()
+        state = load_constants.FINISHED
+        return
+    endif
+    reader.run_at = reader.run_at + 1
+    //every run used up, map the next ones
+    if (reader.run_at >= reader.run_count)
+        result = fat32.map_runs(&reader)
+        if (result != card_constants.OK)
+            fail(result)
+            return
+        endif
+    endif
+    start_run()
+endfn
+
+//no more blocks, then CMD12, waits with a time limit
+//gives back OK or an error
+fn int stop_card()
+    store card_constants.NO_MORE to base + card_constants.MORE_REG
+    if (wait_free() != card_constants.OK)
+        return card_constants.TIMED_OUT
+    endif
+    store 0 to base + card_constants.ARGUMENT_REG
+    store card_constants.STOP_CMD12 to base + card_constants.COMMAND_REG
+    if (wait_free() != card_constants.OK)
+        return card_constants.TIMED_OUT
+    endif
+    //the card lets go of dat0 when it has stopped
+    for (int i = 0; i < card_constants.WAIT_TRIES; i = i + 1)
+        int status = load int from base + card_constants.STATUS_REG
+        if ((status AND card_constants.DAT0_BIT) != 0)
+            return card_constants.OK
+        endif
+    endfor
+    return card_constants.TIMED_OUT
+endfn
+
+//the card interrupt off and one buffer again
+fn void stop_interrupts()
+    store 0 to base + card_constants.IRQ_ENABLE_REG
+    store card_constants.IRQ_BLOCK_READY to base + card_constants.IRQ_STATUS_REG
+    store old_bus to base + card_constants.BUS_REG
+endfn
+
+//stop everything after an error
+fn void fail(int error)
+    if (copying)
+        copying = false
+        wait_copied()
+    endif
+    stop_card()
+    stop_interrupts()
+    state = 0 - error
+endfn
+
+//IDLE, BUSY, FINISHED, or minus an error
+fn int now()
+    return state
+endfn
+
+//true while blocks are coming in
+fn bool busy()
+    return state == load_constants.BUSY
+endfn
+
+//the game ended, stop any load
+fn void cancel()
+    if (state == load_constants.BUSY)
+        fail(0)
+    endif
+    state = load_constants.IDLE
+endfn

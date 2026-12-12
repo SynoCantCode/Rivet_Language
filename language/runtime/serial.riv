@@ -1,0 +1,7 @@
+//reading the serial port (runtime/board/uart.s, runtime/qemu/uart.s); print sends on it
+
+//true if a byte has come in (never waits)
+extern fn bool has_byte()
+
+//the byte that came in, 0-255 (call has_byte first: it does not wait)
+extern fn int get_byte()

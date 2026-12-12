@@ -4,6 +4,8 @@ const vscode = require("vscode");
 const path = require("path");
 const { instructions, registers, directives } = require("./riscv_words");
 const rivet = require("./rivet_index");
+const textureViewer = require("./texture_viewer");
+const modelViewer = require("./model_viewer");
 
 // the project folder is the one that holds language/ and programs/
 function findRoot(fsPath) {
@@ -125,6 +127,8 @@ const callHierarchyProvider = {
 };
 
 function activate(context) {
+    textureViewer.register(context);
+    modelViewer.register(context);
     const provider = {
         provideHover(document, position) {
             // a word is letters, numbers and dots like fadd.s or .globl

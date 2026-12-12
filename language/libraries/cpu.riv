@@ -14,6 +14,12 @@ extern fn void timer_on()
 // block the timer interrupt
 extern fn void timer_off()
 
+// allow interrupts from devices, they come through the plic
+extern fn void external_on()
+
+// block interrupts from devices
+extern fn void external_off()
+
 // why the last trap happened
 extern fn int cause()
 
@@ -35,6 +41,14 @@ extern fn void wait()
 // run the code at address, never comes back
 // for code that was just copied into memory, like the kernel
 extern fn void jump_to(unsigned int address)
+
+// copy every changed line of the data cache out to ddr3, the lines stay in the cache
+// before a device like the gpu reads what the cpu just wrote
+extern fn void cache_write_back()
+
+// copy every changed line out to ddr3, then empty the data cache
+// before a device like the dma writes memory the cpu will read
+extern fn void cache_empty()
 
 // ask the kernel for system call number, gives back the kernel's answer
 // a to f are its six inputs, pass 0 for the ones that system call does not use

@@ -1,0 +1,18 @@
+//the load_done syscall: is the background load finished
+include load_constants
+include kernel_constants
+include background_load
+
+//gives back 1 when every byte is in, 0 while it is still loading, or minus an error
+//NO_LOAD when no load was started
+fn int handler()
+    int now = background_load.now()
+    if (now == load_constants.FINISHED)
+        return 1
+    elif (now == load_constants.BUSY)
+        return 0
+    elif (now == load_constants.IDLE)
+        return 0 - kernel_constants.NO_LOAD
+    endif
+    return now
+endfn

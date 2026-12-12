@@ -1,0 +1,121 @@
+// input: the controllers, for games
+// the kernel writes each player's buttons and stick into the input spot, a game only reads it
+// players are 1 to 14
+
+// where the input spot is, 16 bytes per player (os/constants/controllers_constants.riv)
+const unsigned int SPOT = 0x00FFFF00
+
+// the buttons
+const int L = 0x01
+const int R = 0x02
+const int B = 0x04
+const int S = 0x10
+
+// motion for os.motion, put together with OR
+const int TILT = 0x01
+const int SHAKE = 0x02
+const int TURN = 0x04
+
+// the last press count this game saw, 4 per player: L R B S
+int seen[60]
+
+// the last shake count this game saw, 1 per player
+int shakes_seen[15]
+
+// one byte of a player's spot
+fn int byte_at(int player, int at)
+    unsigned char^ spot = (SPOT + (player * 16 + at) as unsigned int) as unsigned char^
+    return spot[0] as int
+endfn
+
+// true if a controller is this player right now
+fn bool connected(int player)
+    return byte_at(player, 0) != 0
+endfn
+
+// true while the button is held
+fn bool held(int player, int button)
+    return (byte_at(player, 1) AND button) != 0
+endfn
+
+// which press count a button has, 0 to 3
+fn int press_slot(int button)
+    if (button == L)
+        return 0
+    elif (button == R)
+        return 1
+    elif (button == B)
+        return 2
+    endif
+    return 3
+endfn
+
+// true if the button was pressed since the last time this asked
+fn bool pressed(int player, int button)
+    int slot = press_slot(button)
+    int count = byte_at(player, 4 + slot)
+    int at = player * 4 + slot
+    if (count == seen[at])
+        return false
+    endif
+    seen[at] = count
+    return true
+endfn
+
+// a stick byte as -127 to 127
+fn int signed_byte(int value)
+    if (value >= 128)
+        return value - 256
+    endif
+    return value
+endfn
+
+// the stick, -127 left to 127 right
+fn int stick_x(int player)
+    return signed_byte(byte_at(player, 2))
+endfn
+
+// the stick, -127 down to 127 up
+fn int stick_y(int player)
+    return signed_byte(byte_at(player, 3))
+endfn
+
+// tilt left right, -90 left to 90 right
+fn int tilt_x(int player)
+    return signed_byte(byte_at(player, 8))
+endfn
+
+// tilt forward back, -90 back to 90 forward
+fn int tilt_y(int player)
+    return signed_byte(byte_at(player, 9))
+endfn
+
+// true if the controller was shaken since the last time this asked
+fn bool shaken(int player)
+    int count = byte_at(player, 10)
+    if (count == shakes_seen[player])
+        return false
+    endif
+    shakes_seen[player] = count
+    return true
+endfn
+
+// turned since the zero point, 0 to 255 for one full circle
+fn int turn(int player)
+    return byte_at(player, 11)
+endfn
+
+// the battery, 0 to 100 percent, -1 if not known yet
+fn int battery(int player)
+    int value = byte_at(player, 12)
+    if (value == 255)
+        return -1
+    endif
+    return value AND 0x7F
+endfn
+
+// true while the controller is charging
+fn bool charging(int player)
+    int value = byte_at(player, 12)
+    return value != 255 and (value AND 0x80) != 0
+endfn

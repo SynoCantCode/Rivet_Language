@@ -1,0 +1,24 @@
+//a device interrupt (cause 11): ask the plic which device, run its handler, tell the plic it is done
+include print
+include plic_constants
+include plic
+include attn
+include background_load
+
+//every device interrupt waiting, one at a time
+fn void handler()
+    int source = plic.claim()
+    while (source != 0)
+        if (source == plic_constants.ATTN_SOURCE)
+            attn.handler()
+        elif (source == plic_constants.GAME_CARD_SOURCE)
+            background_load.on_interrupt()
+        else
+            print.print("kernel: unknown device interrupt ")
+            print.num(source)
+            print.nl()
+        endif
+        plic.complete(source)
+        source = plic.claim()
+    endwhile
+endfn

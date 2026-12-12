@@ -1,0 +1,63 @@
+//the list of games on the game card, one per folder in GAMES
+include print
+include string
+include kernel_constants
+include card_constants
+include fat32_constants
+include fat32
+include info
+
+//one game, its folder name, where the folder starts and its title from INFO.TXT
+struct GameInfo
+    char folder[8]
+    int length
+    int first
+    char title[32]
+    int title_length
+endstruct
+
+GameInfo games[64]
+int game_count = 0
+
+//fill games with every folder in GAMES on the game card
+fn void find_games()
+    game_count = 0
+    while (game_count < kernel_constants.MAX_GAMES)
+        int result = fat32.nth_folder(fat32_constants.GAME_CARD, "GAMES", game_count, &games[game_count].first, &games[game_count].folder[0], &games[game_count].length)
+        if (result != card_constants.OK)
+            break
+        endif
+        info.read_info(name_of(game_count), &games[game_count].title[0], &games[game_count].title_length)
+        game_count = game_count + 1
+    endwhile
+    if (game_count == kernel_constants.MAX_GAMES)
+        print.print("kernel: only the first 64 games are listed")
+        print.nl()
+    endif
+endfn
+
+//game n's folder name as a str
+fn str name_of(int n)
+    return string.make(&games[n].folder[0], games[n].length)
+endfn
+
+//game n's title as a str
+fn str title_of(int n)
+    return string.make(&games[n].title[0], games[n].title_length)
+endfn
+
+//print every game found, one per line
+fn void print_games()
+    print.print("kernel: ")
+    print.num(game_count)
+    print.print(" games")
+    print.nl()
+    for (int n = 0; n < game_count; n = n + 1)
+        print.print("  ")
+        print.print(title_of(n))
+        print.print(" (")
+        print.print(name_of(n))
+        print.print(")")
+        print.nl()
+    endfor
+endfn

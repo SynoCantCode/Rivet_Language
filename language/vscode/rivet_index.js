@@ -19,7 +19,7 @@ function rank(rel) {
     if (rel.startsWith("language/libraries")) return 0;
     if (rel.startsWith("language/runtime")) return 1;
     if (rel.startsWith("programs/os")) return 2;
-    if (rel.startsWith("helpful_things")) return 9;
+    if (rel.startsWith("docs/notes/tests")) return 9;
     return 3;
 }
 

@@ -15,3 +15,43 @@ extern fn int save_game(str name, unsigned char^ data, int size)
 // load the save called name into dest, room is how many bytes fit there
 // gives back how many bytes it read, or a negative error number
 extern fn int load_game(str name, unsigned char^ dest, int room)
+
+// which motion player's controller sends: input.TILT, input.SHAKE, input.TURN put together with OR
+// it sets them all at once, 0 = all off, they turn off when the game ends
+extern fn void motion(int player, int which)
+
+// rumble player's controller for ms thousandths of a second (up to 2550), 0 = stop now
+// a new rumble runs until whichever end is later, they never add up
+extern fn void rumble(int player, int ms)
+
+// hand a finished frame's commands to the gpu: start (a multiple of 32) and length in bytes
+// it comes back once the gpu has taken it, so a game runs at most 1 frame ahead
+// games use gpu.end_frame_and_stop, which calls this
+extern fn void load_commands(unsigned int start, int length)
+
+// set one gpu register a game may set: which is a gpu.SET_ name
+// games use gpu.background, gpu.fog_color and the other gpu helpers, which call this
+extern fn void gpu_setting(int which, int value)
+
+// texture slot (0-255) is the picture at address (a multiple of 32), settings = its size and switches
+// games use gpu.set_texture, which calls this
+extern fn void texture_slot(int slot, unsigned int address, int settings)
+
+// the gpu's speed for the last second into stats (10 ints): fps, then the 8 counters in gpu clocks
+// (80,000 a ms: back half, front half, tile wait, shelf wait, raster wait, no card, write-out, frame period), then errors
+extern fn void gpu_stats(int^ stats)
+
+// thousandths of a second since the board's timer started (wraps after about 24 days)
+// subtract two readings to time something: a frame, a level, a jump
+extern fn int time_ms()
+
+// load the data file called name (like "BRICK.RTX") from this game's own folder on the game card into where
+// room = how many bytes fit there; gives back the bytes read, or minus an error
+extern fn int load_file(str name, unsigned int where, int room)
+
+// start loading the data file called name into where (a multiple of 4), the game keeps running
+// don't touch where until load_done says 1; gives back the file's size, or minus an error
+extern fn int load_start(str name, unsigned int where, int room)
+
+// 1 when the load_start file is all in memory, 0 while it is still loading, or minus an error (-23: no load started)
+extern fn int load_done()

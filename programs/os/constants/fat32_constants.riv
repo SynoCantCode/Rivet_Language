@@ -94,3 +94,11 @@ const int FOLDER_FULL = 16
 const int NOT_A_FILE = 17
 //make_folder: something with that name is already there
 const int ALREADY_THERE = 18
+//delete: the folder still has things in it
+const int NOT_EMPTY = 19
+
+//reading a file by runs, clusters next to each other on the card
+//how many runs a reader keeps at once, more are found when these are used up
+const int MAX_RUNS = 16
+//at most this many clusters with one command, then the caller gets a turn
+const int PIECE_CLUSTERS = 4

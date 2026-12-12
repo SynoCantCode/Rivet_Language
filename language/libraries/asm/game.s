@@ -6,7 +6,8 @@
 .equ GAME_START_RULE, 0x04000000
 .equ GAME_END_RULE, 0x10000000
 .equ UART2_RULE, 0x3C0C1FFF
-.equ RULE_BYTES, 0x001B0F00
+.equ INPUT_RULE, 0x003FFFDF
+.equ RULE_BYTES, 0x191B0F00
 
     .text
 
@@ -21,7 +22,8 @@
 # step 2: mstatus bits 12 and 11 (MPP, 0x1800) say which mode mret goes to, 00 = user mode
 # step 3: mepc says where mret goes, the game's first instruction
 # step 4: fence.i, the game's code was just copied in as data
-# step 5: mret, into the game
+# step 5: a clean float state, round to nearest and no flags
+# step 6: mret, into the game
 
 game.enter:
     la   t0, kernel_saved
@@ -46,6 +48,7 @@ game.enter:
     csrc mstatus, t1
     csrw mepc, a0
     fence.i
+    csrw fcsr, zero
     mret
 
 # game.leave: leave the game, the kernel carries on right after game.enter
@@ -85,7 +88,9 @@ game.leave:
 #         read, write and run. Its byte is 0x0F
 # rule 2: uart2, 64 KB from 0xF030_0000. NAPOT: (0xF030_0000 / 4) with 0x1FFF in the low bits = 64 KB.
 #         read and write, not run. Its byte is 0x1B
-# pmpcfg0 holds rules 0 to 3, one byte each: rule 0 in bits 7-0, rule 1 in 15-8, rule 2 in 23-16
+# rule 3: the input spot, 256 bytes from 0x00FF_FF00. NAPOT: (0x00FF_FF00 / 4) with 0x1F in the low bits = 256 bytes.
+#         read only. Its byte is 0x19
+# pmpcfg0 holds rules 0 to 3, one byte each: rule 0 in bits 7-0, rule 1 in 15-8, rule 2 in 23-16, rule 3 in 31-24
 # anything else a game touches traps into the kernel
 
 game.limit_memory:
@@ -95,6 +100,8 @@ game.limit_memory:
     csrw pmpaddr1, t0
     li   t0, UART2_RULE
     csrw pmpaddr2, t0
+    li   t0, INPUT_RULE
+    csrw pmpaddr3, t0
     li   t0, RULE_BYTES
     csrw pmpcfg0, t0
     ret

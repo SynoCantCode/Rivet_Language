@@ -1,0 +1,7 @@
+//the motion syscall
+include controllers
+
+//which motion player's controller sends, for the game
+fn void handler(int player, int which)
+    controllers.set_game_motion(player, which)
+endfn

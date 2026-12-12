@@ -1,0 +1,421 @@
+//the board's half of the link's protocol (docs/controllers/link.md)
+//every ATTN from the C6 = its next swap is loaded: swap 1 = the headers, swap 2 = the bodies
+include clock
+include c6_link
+include exchange_constants
+
+enum LinkState
+    Idle
+    WaitingBody
+endenum
+
+//LinkState::Idle is 0
+int state = 0
+
+//what the C6's header said
+int c6_bytes = 0
+int c6_count = 0
+int body_bytes = 0
+//when swap 1 was done, for the timeout
+long waiting_since = 0
+
+//the last C6 body we kept, our ack (0 = none yet)
+int last_c6_count = 0
+//the C6's session, a new one = it restarted and counts from 1 again
+int c6_session = 0
+
+//our session, picked at start
+int session = 0
+//our body's count, 1 to 255
+int our_count = 0
+//our messages in flight until the C6 acks them
+unsigned char flight[510]
+int flight_bytes = 0
+bool flight_sent = false
+//what our header said
+int announced = 0
+
+//counters
+int exchanges = 0
+int bad_headers = 0
+int duplicates = 0
+int timeouts = 0
+int refused = 0
+int bad_bodies = 0
+int resends = 0
+int out_dropped = 0
+
+//keys from the C6, a ring buffer
+int keys[256]
+int key_write = 0
+int key_read = 0
+
+//radio packets from the C6, a ring of bytes: length, then the bytes
+unsigned char packets[2048]
+int packet_write = 0
+int packet_read = 0
+
+//messages for the C6, a ring of bytes: type, length, data
+unsigned char out_ring[2048]
+int out_write = 0
+int out_read = 0
+
+//a session from the timer, never 0
+fn void start()
+    session = 1 + ((clock.timer_now() AND 0xFF) as int) % 255
+endfn
+
+//add bytes 0 to 6 of the buffer, the low 8 bits
+fn int header_check()
+    int sum = 0
+    for (int i = 0; i < exchange_constants.CHECK_AT; i = i + 1)
+        sum = sum + c6_link.get(i)
+    endfor
+    return sum AND 0xFF
+endfn
+
+//the count after this one, skips 0
+fn int next_count(int count)
+    if (count == 255)
+        return 1
+    endif
+    return count + 1
+endfn
+
+//bytes waiting in the out ring
+fn int out_used()
+    return (out_write - out_read + exchange_constants.OUT_ROOM) % exchange_constants.OUT_ROOM
+endfn
+
+//one byte into the out ring
+fn void out_put(int value)
+    out_ring[out_write] = value as unsigned char
+    out_write = (out_write + 1) % exchange_constants.OUT_ROOM
+endfn
+
+//byte i of the out ring from its front
+fn int out_byte(int i)
+    return out_ring[(out_read + i) % exchange_constants.OUT_ROOM] as int
+endfn
+
+//queue one message for the C6, false if no room
+fn bool send_message(int type, unsigned char^ data, int length)
+    int space = exchange_constants.OUT_ROOM - 1 - out_used()
+    if (length > 255 or length + 2 > space)
+        out_dropped = out_dropped + 1
+        return false
+    endif
+    out_put(type)
+    out_put(length)
+    for (int i = 0; i < length; i = i + 1)
+        out_put(data[i] as int)
+    endfor
+    return true
+endfn
+
+//move whole messages from the out ring into flight
+fn void fill_flight()
+    flight_bytes = 0
+    while (out_used() >= 2)
+        int length = out_ring[(out_read + 1) % exchange_constants.OUT_ROOM] as int
+        if (flight_bytes + 2 + length > exchange_constants.OUT_MOST)
+            return
+        endif
+        for (int i = 0; i < 2 + length; i = i + 1)
+            flight[flight_bytes] = out_ring[out_read]
+            flight_bytes = flight_bytes + 1
+            out_read = (out_read + 1) % exchange_constants.OUT_ROOM
+        endfor
+    endwhile
+endfn
+
+//CRC-16 of our flight bytes
+fn int flight_crc()
+    int crc = 0xFFFF
+    for (int i = 0; i < flight_bytes; i = i + 1)
+        crc = crc XOR ((flight[i] as int) SHL 8)
+        for (int bit = 0; bit < 8; bit = bit + 1)
+            if ((crc AND 0x8000) != 0)
+                crc = ((crc SHL 1) XOR 0x1021) AND 0xFFFF
+            else
+                crc = (crc SHL 1) AND 0xFFFF
+            endif
+        endfor
+    endfor
+    return crc
+endfn
+
+//our header into the buffer
+fn void put_header()
+    if (flight_bytes == 0 and out_used() > 0)
+        fill_flight()
+        flight_sent = false
+        our_count = next_count(our_count)
+    endif
+    announced = 0
+    if (flight_bytes > 0 and flight_sent == false)
+        announced = flight_bytes + exchange_constants.CRC_BYTES
+    endif
+    c6_link.put(exchange_constants.MAGIC_AT, exchange_constants.LINK_MAGIC)
+    c6_link.put(exchange_constants.VERSION_AT, exchange_constants.LINK_VERSION)
+    c6_link.put(exchange_constants.LENGTH_LOW_AT, announced AND 0xFF)
+    c6_link.put(exchange_constants.LENGTH_HIGH_AT, announced SHR 8)
+    c6_link.put(exchange_constants.COUNT_AT, our_count)
+    c6_link.put(exchange_constants.ACK_AT, last_c6_count)
+    c6_link.put(exchange_constants.SESSION_AT, session)
+    c6_link.put(exchange_constants.CHECK_AT, header_check())
+endfn
+
+//true if the C6's header in the buffer is right: magic, version, check, a length that fits
+fn bool header_ok()
+    if (c6_link.get(exchange_constants.MAGIC_AT) != exchange_constants.LINK_MAGIC)
+        return false
+    endif
+    if (c6_link.get(exchange_constants.VERSION_AT) != exchange_constants.LINK_VERSION)
+        return false
+    endif
+    if (c6_link.get(exchange_constants.CHECK_AT) != header_check())
+        return false
+    endif
+    int length = c6_link.get(exchange_constants.LENGTH_LOW_AT) OR (c6_link.get(exchange_constants.LENGTH_HIGH_AT) SHL 8)
+    return length <= exchange_constants.MOST_BYTES
+endfn
+
+//CRC-16 (CCITT: polynomial 0x1021, start 0xFFFF) of the first count bytes in the buffer
+//the C6 works out the same number, the two must match
+fn int body_crc(int count)
+    int crc = 0xFFFF
+    for (int i = 0; i < count; i = i + 1)
+        crc = crc XOR (c6_link.get(i) SHL 8)
+        for (int bit = 0; bit < 8; bit = bit + 1)
+            if ((crc AND 0x8000) != 0)
+                crc = ((crc SHL 1) XOR 0x1021) AND 0xFFFF
+            else
+                crc = (crc SHL 1) AND 0xFFFF
+            endif
+        endfor
+    endfor
+    return crc
+endfn
+
+//how many more keys the ring can take
+fn int key_space()
+    int used = (key_write - key_read + exchange_constants.KEY_ROOM) % exchange_constants.KEY_ROOM
+    return exchange_constants.KEY_ROOM - 1 - used
+endfn
+
+//keep one key, read_messages checked there is room
+fn void keep_key(int key)
+    keys[key_write] = key
+    key_write = (key_write + 1) % exchange_constants.KEY_ROOM
+endfn
+
+//how many more packet bytes the ring can take
+fn int packet_space()
+    int used = (packet_write - packet_read + exchange_constants.PACKET_ROOM) % exchange_constants.PACKET_ROOM
+    return exchange_constants.PACKET_ROOM - 1 - used
+endfn
+
+//keep one radio message from the buffer: its length then its bytes
+fn void keep_packet(int at, int length)
+    packets[packet_write] = length as unsigned char
+    packet_write = (packet_write + 1) % exchange_constants.PACKET_ROOM
+    for (int i = 0; i < length; i = i + 1)
+        packets[packet_write] = c6_link.get(at + i) as unsigned char
+        packet_write = (packet_write + 1) % exchange_constants.PACKET_ROOM
+    endfor
+endfn
+
+//how many KEY messages are in the body, count bytes of it
+fn int count_keys(int count)
+    int found = 0
+    int at = 0
+    while (at + 2 <= count)
+        int length = c6_link.get(at + 1)
+        if (at + 2 + length > count)
+            return found
+        endif
+        if (c6_link.get(at) == exchange_constants.KEY_MESSAGE)
+            found = found + 1
+        endif
+        at = at + 2 + length
+    endwhile
+    return found
+endfn
+
+//how many packet ring bytes the RADIO messages in the body need
+fn int count_packet_bytes(int count)
+    int needed = 0
+    int at = 0
+    while (at + 2 <= count)
+        int length = c6_link.get(at + 1)
+        if (at + 2 + length > count)
+            return needed
+        endif
+        if (c6_link.get(at) == exchange_constants.RADIO_MESSAGE)
+            needed = needed + 1 + length
+        endif
+        at = at + 2 + length
+    endwhile
+    return needed
+endfn
+
+//the C6's messages in the buffer, count bytes of them
+fn void read_messages(int count)
+    int at = 0
+    while (at + 2 <= count)
+        int type = c6_link.get(at)
+        int length = c6_link.get(at + 1)
+        if (at + 2 + length > count)
+            return
+        endif
+        if (type == exchange_constants.KEY_MESSAGE and length >= 1)
+            keep_key(c6_link.get(at + 2))
+        elif (type == exchange_constants.RADIO_MESSAGE and length >= 1)
+            keep_packet(at + 2, length)
+        endif
+        at = at + 2 + length
+    endwhile
+endfn
+
+//swap 1: the headers
+fn void do_headers()
+    put_header()
+    c6_link.select(true)
+    c6_link.swap(exchange_constants.HEADER_BYTES)
+    c6_link.select(false)
+    if (header_ok() == false)
+        bad_headers = bad_headers + 1
+        return
+    endif
+    c6_bytes = c6_link.get(exchange_constants.LENGTH_LOW_AT) OR (c6_link.get(exchange_constants.LENGTH_HIGH_AT) SHL 8)
+    c6_count = c6_link.get(exchange_constants.COUNT_AT)
+    //the C6 restarted: forget its old body numbers
+    int session_now = c6_link.get(exchange_constants.SESSION_AT)
+    if (session_now != c6_session)
+        c6_session = session_now
+        last_c6_count = 0
+    endif
+    //the C6's ack for our last body
+    if (flight_sent)
+        if (c6_link.get(exchange_constants.ACK_AT) == our_count)
+            flight_bytes = 0
+        else
+            resends = resends + 1
+        endif
+        flight_sent = false
+    endif
+    //the body is the bigger of the two
+    body_bytes = c6_bytes
+    if (announced > body_bytes)
+        body_bytes = announced
+    endif
+    if (body_bytes == 0)
+        exchanges = exchanges + 1
+        return
+    endif
+    state = LinkState::WaitingBody as int
+    waiting_since = clock.timer_now()
+endfn
+
+//our flight and its CRC-16 into the buffer, zeros after
+fn void put_body()
+    int at = 0
+    if (announced > 0)
+        for (int i = 0; i < flight_bytes; i = i + 1)
+            c6_link.put(i, flight[i] as int)
+        endfor
+        int crc = flight_crc()
+        c6_link.put(flight_bytes, crc SHR 8)
+        c6_link.put(flight_bytes + 1, crc AND 0xFF)
+        at = announced
+    endif
+    for (int i = at; i < body_bytes; i = i + 1)
+        c6_link.put(i, 0)
+    endfor
+endfn
+
+//swap 2: the bodies
+fn void do_body()
+    put_body()
+    c6_link.select(true)
+    c6_link.swap(body_bytes)
+    c6_link.select(false)
+    state = LinkState::Idle as int
+    exchanges = exchanges + 1
+    if (announced > 0)
+        flight_sent = true
+    endif
+    //the C6 sent no body
+    if (c6_bytes == 0)
+        return
+    endif
+    //the C6's body = its messages + a CRC-16, a wrong one = damaged: keep nothing, no ack, the C6 sends it again
+    int messages = c6_bytes - exchange_constants.CRC_BYTES
+    if (messages < 0)
+        bad_bodies = bad_bodies + 1
+        return
+    endif
+    int sent_crc = (c6_link.get(messages) SHL 8) OR c6_link.get(messages + 1)
+    if (body_crc(messages) != sent_crc)
+        bad_bodies = bad_bodies + 1
+        return
+    endif
+    //a body we already have (our ack got lost), ignore it
+    if (c6_count == last_c6_count)
+        duplicates = duplicates + 1
+        return
+    endif
+    //no room for all of it: keep none and dont ack, the C6 sends it again later
+    if (count_keys(messages) > key_space() or count_packet_bytes(messages) > packet_space())
+        refused = refused + 1
+        return
+    endif
+    read_messages(messages)
+    last_c6_count = c6_count
+endfn
+
+//the C6 pulsed ATTN: its next swap is loaded
+fn void on_attn()
+    drop_old_exchange()
+    if (state == LinkState::Idle as int)
+        do_headers()
+    else
+        do_body()
+    endif
+endfn
+
+//waited too long for a body (the C6 never loaded it): drop that exchange, this ATTN starts a new one
+fn void drop_old_exchange()
+    if (state == LinkState::WaitingBody as int)
+        long waited = clock.timer_now() - waiting_since
+        if (waited > (exchange_constants.BODY_WAIT_MS * clock.ticks_per_ms()) as long)
+            state = LinkState::Idle as int
+            timeouts = timeouts + 1
+        endif
+    endif
+endfn
+
+//the oldest key from the C6, -1 if none
+fn int next_key()
+    if (key_read == key_write)
+        return -1
+    endif
+    int key = keys[key_read]
+    key_read = (key_read + 1) % exchange_constants.KEY_ROOM
+    return key
+endfn
+
+//the oldest radio message into out, gives back its length, 0 if none
+fn int next_packet(unsigned char^ out)
+    if (packet_read == packet_write)
+        return 0
+    endif
+    int length = packets[packet_read] as int
+    packet_read = (packet_read + 1) % exchange_constants.PACKET_ROOM
+    for (int i = 0; i < length; i = i + 1)
+        out[i] = packets[packet_read]
+        packet_read = (packet_read + 1) % exchange_constants.PACKET_ROOM
+    endfor
+    return length
+endfn

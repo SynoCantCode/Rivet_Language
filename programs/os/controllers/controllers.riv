@@ -1,0 +1,467 @@
+//the controllers: the kernel's table and the input spot (docs/controllers/architecture.md)
+include print
+include clock
+include exchange
+include exchange_constants
+include controllers_constants
+
+//one row per controller number, row 0 unused
+unsigned char macs[90]
+int players[15]
+long last_heard[15]
+int batteries[15]
+int last_buttons[15]
+//1 = lost: silent, not connected, its player kept for it
+int lost[15]
+
+//per player, not per controller: which motion the game wants, which the kernel wants
+unsigned char game_motion[15]
+unsigned char kernel_motion[15]
+
+//TEMPORARY until the HOME menu
+bool home_pressed = false
+
+//counters
+int packets = 0
+int junk = 0
+int claims = 0
+
+//one packet from the link, then one going out
+unsigned char packet[256]
+unsigned char out[16]
+
+//where the input spot is, start sets it
+unsigned int spot_base = 0
+
+//one byte of a player's input spot
+fn int spot_get(int player, int at)
+    unsigned char^ spot = (spot_base + (player * controllers_constants.PLAYER_BYTES + at) as unsigned int) as unsigned char^
+    return spot[0] as int
+endfn
+
+fn void spot_put(int player, int at, int value)
+    unsigned char^ spot = (spot_base + (player * controllers_constants.PLAYER_BYTES + at) as unsigned int) as unsigned char^
+    spot[0] = value as unsigned char
+endfn
+
+//empty spot at base, tests give their own
+fn void start(unsigned int base)
+    spot_base = base
+    for (int row = 0; row <= controllers_constants.MOST; row = row + 1)
+        batteries[row] = controllers_constants.BATTERY_UNKNOWN
+    endfor
+    unsigned char^ spot = spot_base as unsigned char^
+    for (int i = 0; i < controllers_constants.SPOT_BYTES; i = i + 1)
+        spot[i] = 0 as unsigned char
+    endfor
+endfn
+
+//a player leaves: no buttons no stick
+fn void clear_player(int player)
+    for (int at = 0; at < controllers_constants.PRESSES_AT; at = at + 1)
+        spot_put(player, at, 0)
+    endfor
+endfn
+
+//true if the row has a mac
+fn bool mac_set(int row)
+    for (int i = 0; i < controllers_constants.MAC_BYTES; i = i + 1)
+        if (macs[row * controllers_constants.MAC_BYTES + i] != 0 as unsigned char)
+            return true
+        endif
+    endfor
+    return false
+endfn
+
+//true if the packet came from the row's mac
+fn bool mac_same(int row)
+    for (int i = 0; i < controllers_constants.MAC_BYTES; i = i + 1)
+        if (macs[row * controllers_constants.MAC_BYTES + i] != packet[i])
+            return false
+        endif
+    endfor
+    return true
+endfn
+
+//the lowest player no controller has, 0 if none
+fn int lowest_free_player()
+    for (int player = 1; player <= controllers_constants.MOST; player = player + 1)
+        bool taken = false
+        for (int row = 1; row <= controllers_constants.MOST; row = row + 1)
+            if (players[row] == player)
+                taken = true
+            endif
+        endfor
+        if (taken == false)
+            return player
+        endif
+    endfor
+    return 0
+endfn
+
+//the motion player's controller should send: both wants together
+fn int motion_of(int player)
+    return (game_motion[player] as int) OR (kernel_motion[player] as int)
+endfn
+
+//which row is player, 0 = none
+fn int row_of(int player)
+    for (int row = 1; row < 15; row = row + 1)
+        if (players[row] == player)
+            return row
+        endif
+    endfor
+    return 0
+endfn
+
+//the head of a packet to the row's mac: type and length still to fill
+fn void start_out(int row)
+    for (int i = 0; i < controllers_constants.MAC_BYTES; i = i + 1)
+        out[i] = macs[row * controllers_constants.MAC_BYTES + i]
+    endfor
+    out[controllers_constants.MAGIC_AT] = controllers_constants.RADIO_MAGIC as unsigned char
+    out[controllers_constants.VERSION_AT] = controllers_constants.RADIO_VERSION as unsigned char
+    out[controllers_constants.FROM_AT] = controllers_constants.ID_CONSOLE as unsigned char
+    out[controllers_constants.TO_AT] = ((row SHL 4) OR players[row]) as unsigned char
+endfn
+
+//SETTINGS to the row: its player's motion
+fn void send_settings(int row)
+    start_out(row)
+    out[controllers_constants.TYPE_AT] = controllers_constants.MSG_SETTINGS as unsigned char
+    out[controllers_constants.LENGTH_AT] = 1 as unsigned char
+    out[controllers_constants.DATA_AT] = motion_of(players[row]) as unsigned char
+    exchange.send_message(exchange_constants.RADIO_MESSAGE, &out[0], controllers_constants.DATA_AT + 1)
+endfn
+
+//the game wants this motion for player, SETTINGS if it changed and the player is here
+fn void set_game_motion(int player, int which)
+    if (player < 1 or player > controllers_constants.MOST)
+        return
+    endif
+    int before = motion_of(player)
+    game_motion[player] = (which AND controllers_constants.MOTION_BITS) as unsigned char
+    int row = row_of(player)
+    if (row != 0 and lost[row] == 0 and motion_of(player) != before)
+        send_settings(row)
+    endif
+endfn
+
+//DATA with one RUMBLE item to the row
+fn void send_rumble(int row, int steps)
+    start_out(row)
+    out[controllers_constants.TYPE_AT] = controllers_constants.MSG_DATA as unsigned char
+    out[controllers_constants.LENGTH_AT] = (controllers_constants.ITEM_HEAD + controllers_constants.RUMBLE_BYTES) as unsigned char
+    out[controllers_constants.DATA_AT] = controllers_constants.ITEM_RUMBLE as unsigned char
+    out[controllers_constants.DATA_AT + 1] = controllers_constants.RUMBLE_BYTES as unsigned char
+    out[controllers_constants.DATA_AT + 2] = steps as unsigned char
+    exchange.send_message(exchange_constants.RADIO_MESSAGE, &out[0], controllers_constants.DATA_AT + 3)
+endfn
+
+//rumble player for ms, rounded up to 10 ms steps, 0 = stop, nothing if the player is not here
+fn void rumble(int player, int ms)
+    if (player < 1 or player > controllers_constants.MOST)
+        return
+    endif
+    int row = row_of(player)
+    if (row == 0 or lost[row] == 1)
+        return
+    endif
+    int steps = (ms + controllers_constants.RUMBLE_STEP_MS - 1) / controllers_constants.RUMBLE_STEP_MS
+    if (steps > controllers_constants.RUMBLE_MOST_STEPS)
+        steps = controllers_constants.RUMBLE_MOST_STEPS
+    endif
+    if (steps < 0)
+        steps = 0
+    endif
+    send_rumble(row, steps)
+endfn
+
+//the game is gone: its motion wants too
+fn void game_ended()
+    for (int player = 1; player <= controllers_constants.MOST; player = player + 1)
+        if (game_motion[player] != 0 as unsigned char)
+            set_game_motion(player, 0)
+        endif
+    endfor
+endfn
+
+//WELCOME to the row's mac: player and settings
+fn void send_welcome(int row)
+    start_out(row)
+    out[controllers_constants.TYPE_AT] = controllers_constants.MSG_WELCOME as unsigned char
+    out[controllers_constants.LENGTH_AT] = 2 as unsigned char
+    out[controllers_constants.DATA_AT] = players[row] as unsigned char
+    out[controllers_constants.DATA_AT + 1] = motion_of(players[row]) as unsigned char
+    exchange.send_message(exchange_constants.RADIO_MESSAGE, &out[0], controllers_constants.DATA_AT + 2)
+endfn
+
+//HELLO: a player if it has none, then WELCOME
+fn void on_hello(int row)
+    if (mac_set(row) and mac_same(row) == false)
+        claims = claims + 1
+        print.print("controllers: a second controller claims number ")
+        print.num(row)
+        print.nl()
+        return
+    endif
+    if (players[row] == 0)
+        int player = lowest_free_player()
+        if (player == 0)
+            return
+        endif
+        for (int i = 0; i < controllers_constants.MAC_BYTES; i = i + 1)
+            macs[row * controllers_constants.MAC_BYTES + i] = packet[i]
+        endfor
+        players[row] = player
+        last_buttons[row] = 0
+        clear_player(player)
+        spot_put(player, controllers_constants.CONNECTED_AT, 1)
+        spot_put(player, controllers_constants.BATTERY_AT, batteries[row])
+        //TEMPORARY
+        print.print("controllers: controller ")
+        print.num(row)
+        print.print(" is player ")
+        print.num(player)
+        print.nl()
+    endif
+    send_welcome(row)
+endfn
+
+//count a press if bit went from up to down
+fn void count_press(int player, int now, int before, int bit, int at)
+    if ((now AND bit) != 0 and (before AND bit) == 0)
+        int count = spot_get(player, at)
+        spot_put(player, at, (count + 1) AND 0xFF)
+    endif
+endfn
+
+//INPUT item at packet[at]: buttons and stick into the player's spot
+fn void on_input(int row, int at, int length)
+    int player = players[row]
+    if (player == 0 or length < 3)
+        return
+    endif
+    int buttons = packet[at] as int
+    int before = last_buttons[row]
+    last_buttons[row] = buttons
+    count_press(player, buttons, before, controllers_constants.L_BIT, controllers_constants.PRESSES_AT)
+    count_press(player, buttons, before, controllers_constants.R_BIT, controllers_constants.PRESSES_AT + 1)
+    count_press(player, buttons, before, controllers_constants.B_BIT, controllers_constants.PRESSES_AT + 2)
+    count_press(player, buttons, before, controllers_constants.S_BIT, controllers_constants.PRESSES_AT + 3)
+    spot_put(player, controllers_constants.BUTTONS_AT, buttons AND (NOT controllers_constants.H_BIT))
+    spot_put(player, controllers_constants.X_AT, packet[at + 1] as int)
+    spot_put(player, controllers_constants.Y_AT, packet[at + 2] as int)
+endfn
+
+//TILT item: left right then forward back, signed degrees
+fn void on_tilt(int row, int at, int length)
+    if (length != controllers_constants.TILT_BYTES)
+        junk = junk + 1
+        return
+    endif
+    spot_put(players[row], controllers_constants.TILT_X_AT, packet[at] as int)
+    spot_put(players[row], controllers_constants.TILT_Y_AT, packet[at + 1] as int)
+endfn
+
+//SHAKE item: the controller's shake count
+fn void on_shake(int row, int at, int length)
+    if (length != controllers_constants.SHAKE_BYTES)
+        junk = junk + 1
+        return
+    endif
+    spot_put(players[row], controllers_constants.SHAKES_AT, packet[at] as int)
+endfn
+
+//TURN item: turned since zero, 256 steps a circle
+fn void on_turn(int row, int at, int length)
+    if (length != controllers_constants.TURN_BYTES)
+        junk = junk + 1
+        return
+    endif
+    spot_put(players[row], controllers_constants.TURN_AT, packet[at] as int)
+endfn
+
+//DATA: hand each item to its handler, unknown items are skipped
+fn void on_data(int row, int length)
+    if (players[row] == 0)
+        return
+    endif
+    int at = controllers_constants.DATA_AT
+    int end = at + length
+    while (at + controllers_constants.ITEM_HEAD <= end)
+        int type = packet[at] as int
+        int item_length = packet[at + 1] as int
+        int first = at + controllers_constants.ITEM_HEAD
+        if (first + item_length > end)
+            junk = junk + 1
+            return
+        endif
+        if (type == controllers_constants.ITEM_INPUT)
+            on_input(row, first, item_length)
+        elif (type == controllers_constants.ITEM_TILT)
+            on_tilt(row, first, item_length)
+        elif (type == controllers_constants.ITEM_SHAKE)
+            on_shake(row, first, item_length)
+        elif (type == controllers_constants.ITEM_TURN)
+            on_turn(row, first, item_length)
+        endif
+        at = first + item_length
+    endwhile
+endfn
+
+//HOME: the controller saw a Home tap
+fn void on_home(int row)
+    if (players[row] == 0)
+        return
+    endif
+    home_pressed = true
+    //TEMPORARY until the HOME menu
+    print.print("controllers: HOME from player ")
+    print.num(players[row])
+    print.nl()
+endfn
+
+//the row's player is free again
+fn void free_row(int row)
+    int player = players[row]
+    players[row] = 0
+    lost[row] = 0
+    clear_player(player)
+endfn
+
+//GOODBYE: the controller is turning off, its player is free now
+fn void on_goodbye(int row)
+    int player = players[row]
+    if (player == 0)
+        return
+    endif
+    free_row(row)
+    //TEMPORARY
+    print.print("controllers: controller ")
+    print.num(row)
+    print.print(" said goodbye, player ")
+    print.num(player)
+    print.print(" free")
+    print.nl()
+endfn
+
+//HEARTBEAT: the battery, one with no player came back so it counts as HELLO
+fn void on_heartbeat(int row, int length)
+    if (players[row] == 0)
+        on_hello(row)
+    endif
+    if (length >= 1)
+        batteries[row] = packet[controllers_constants.DATA_AT] as int
+        if (players[row] != 0)
+            spot_put(players[row], controllers_constants.BATTERY_AT, batteries[row])
+        endif
+    endif
+endfn
+
+//one packet from the link, length bytes in packet
+fn void on_packet(int length)
+    packets = packets + 1
+    if (length < controllers_constants.DATA_AT)
+        junk = junk + 1
+        return
+    endif
+    if (packet[controllers_constants.MAGIC_AT] as int != controllers_constants.RADIO_MAGIC or packet[controllers_constants.VERSION_AT] as int != controllers_constants.RADIO_VERSION)
+        junk = junk + 1
+        return
+    endif
+    int row = (packet[controllers_constants.FROM_AT] as int) SHR 4
+    if (row < 1 or row > controllers_constants.MOST)
+        junk = junk + 1
+        return
+    endif
+    int data_length = length - controllers_constants.DATA_AT
+    last_heard[row] = clock.timer_now()
+    //a lost controller is back: connected again, the same player
+    if (lost[row] == 1)
+        lost[row] = 0
+        spot_put(players[row], controllers_constants.CONNECTED_AT, 1)
+        //the game may have changed its motion while it was lost
+        send_settings(row)
+        //TEMPORARY
+        print.print("controllers: controller ")
+        print.num(row)
+        print.print(" back")
+        print.nl()
+    endif
+    int type = packet[controllers_constants.TYPE_AT] as int
+    if (type == controllers_constants.MSG_HELLO)
+        on_hello(row)
+    elif (type == controllers_constants.MSG_DATA)
+        on_data(row, data_length)
+    elif (type == controllers_constants.MSG_HEARTBEAT)
+        on_heartbeat(row, data_length)
+    elif (type == controllers_constants.MSG_HOME)
+        on_home(row)
+    elif (type == controllers_constants.MSG_GOODBYE)
+        on_goodbye(row)
+    endif
+endfn
+
+//one packet from somewhere else, tests use it
+fn void handle(unsigned char^ bytes, int length)
+    for (int i = 0; i < length; i = i + 1)
+        packet[i] = bytes[i]
+    endfor
+    on_packet(length)
+endfn
+
+//the player a controller has, 0 = none
+fn int player_of(int row)
+    return players[row]
+endfn
+
+//a controller's last battery level
+fn int battery_of(int row)
+    return batteries[row]
+endfn
+
+//every packet the link brought in
+fn void take_packets()
+    int length = exchange.next_packet(&packet[0])
+    while (length > 0)
+        on_packet(length)
+        length = exchange.next_packet(&packet[0])
+    endwhile
+endfn
+
+//silent too long: lost, then gone (the row stays)
+fn void check_gone()
+    check_gone_at(clock.timer_now())
+endfn
+
+//the same at any time, tests use a later one
+fn void check_gone_at(long now)
+    long ms = clock.ticks_per_ms() as long
+    long lost_limit = (controllers_constants.LOST_MS as long) * ms
+    long gone_limit = (controllers_constants.GONE_MS as long) * ms
+    for (int row = 1; row <= controllers_constants.MOST; row = row + 1)
+        int player = players[row]
+        long silent = now - last_heard[row]
+        if (player != 0 and silent > gone_limit)
+            free_row(row)
+            //TEMPORARY
+            print.print("controllers: controller ")
+            print.num(row)
+            print.print(" gone, player ")
+            print.num(player)
+            print.print(" free")
+            print.nl()
+        elif (player != 0 and silent > lost_limit and lost[row] == 0)
+            lost[row] = 1
+            clear_player(player)
+            //TEMPORARY
+            print.print("controllers: controller ")
+            print.num(row)
+            print.print(" lost, player ")
+            print.num(player)
+            print.print(" kept")
+            print.nl()
+        endif
+    endfor
+endfn

@@ -30,7 +30,7 @@ trap.setup:
 #         a0 = why it happened (mcause)
 #         a1 = where the program was (mepc)
 #         a2 = the address of the saved registers
-# step 4: load every register back
+# step 4: load every register back, fcsr after the float registers (a cpu quirk: fscsr right after its lw gets the wrong value)
 # step 5: give the room back, swap back to the program's stack, and return with mret
 # the room:
 #   0            the float status register (fcsr)
@@ -118,7 +118,6 @@ trap_entry:
     call handle_trap
 
     lw t0, 0(sp)
-    fscsr t0
     fld ft0, 128(sp)
     fld ft1, 136(sp)
     fld ft2, 144(sp)
@@ -151,6 +150,8 @@ trap_entry:
     fld ft9, 360(sp)
     fld ft10, 368(sp)
     fld ft11, 376(sp)
+    # fcsr last: right after its lw the cpu writes the wrong value
+    fscsr t0
 
     lw ra, 4(sp)
     lw gp, 12(sp)

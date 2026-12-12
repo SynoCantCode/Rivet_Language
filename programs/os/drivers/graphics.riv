@@ -1,0 +1,46 @@
+//the GPU's doorbell and frame counter (docs/GPU_driver_plan.md)
+include gpu_constants
+
+//one GPU register
+fn unsigned int^ register(unsigned int offset)
+    return (gpu_constants.GPU_BASE + offset) as unsigned int^
+endfn
+
+//start the list at address, it joins the GPU's queue
+fn void ring(unsigned int address)
+    unsigned int^ doorbell = register(gpu_constants.DOORBELL_REG)
+    doorbell[0] = address
+endfn
+
+//write value to the register at offset
+fn void set(unsigned int offset, unsigned int value)
+    unsigned int^ r = register(offset)
+    r[0] = value
+endfn
+
+//how many lists are waiting in the queue
+fn int waiting()
+    unsigned int^ doorbell = register(gpu_constants.DOORBELL_REG)
+    return ((doorbell[0] as int) AND gpu_constants.WAITING_BITS) SHR 1
+endfn
+
+//counter n (0-7) for the last whole frame, in GPU clocks
+fn int perf(int n)
+    unsigned int^ r = register(gpu_constants.PERF_REG)
+    r[0] = n as unsigned int
+    return r[0] as int
+endfn
+
+//what went wrong since the last look, then cleared
+fn int errors()
+    unsigned int^ r = register(gpu_constants.ERRORS_REG)
+    unsigned int found = r[0] AND 0x1F
+    r[0] = found
+    return found as int
+endfn
+
+//frames the GPU has finished
+fn int frames_drawn()
+    unsigned int^ frames = register(gpu_constants.FRAMES_DRAWN_REG)
+    return frames[0] as int
+endfn

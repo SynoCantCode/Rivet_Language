@@ -1,0 +1,19 @@
+//the plic, it gathers the devices' interrupt wires and hands them to the CPU one at a time
+//measured on the board 12-08 (docs/controllers/link.md)
+
+//each source's priority, at PRIORITY_BASE + 4 x source, 0 = never
+const unsigned int PRIORITY_BASE = 0xE4000000
+//one bit per source: may it interrupt
+const unsigned int ENABLE_REG = 0xE4002000
+//only priorities above this get through
+const unsigned int THRESHOLD_REG = 0xE4200000
+//read = which source it is (0 = none), write the source back = done with it
+const unsigned int CLAIM_REG = 0xE4200004
+
+//the C6 link's attn, EXT_INT bit 0
+const int ATTN_SOURCE = 4
+
+//the game card (sd b), EXT_INT bit 1, measured on known good 22
+const int GAME_CARD_SOURCE = 11
+//the os card (sd a), EXT_INT bit 2
+const int OS_CARD_SOURCE = 12

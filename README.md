@@ -8,8 +8,8 @@ The language puts types first like C++, doesn't use semicolons, and closes every
 ## Documentation
 
 - [Compiler Information](docs/compiler-information.pdf) (PDF): how the compiler works, stage by stage (lexer, parser, checker, code generator), with real output, and how the assembly runs
-- [Library Manual](docs/library-manual.pdf) (PDF): how to run a program and every flag of `run.sh`, then the runtime (the parts that differ between the board and QEMU) and every library function (`print`, `mem`, `math`, `fmath`, `string`, `time`, `input`, `gpu`, and for the operating system `cpu`, `trap`, `os`, `game`): what it does, how it works, and its RISC-V assembly
-- [Kernel Manual](docs/kernel-manual.pdf) (PDF): the console's OS written in Rivet: start-up and the boot program, the full memory map, traps and system calls, the SD card driver and FAT32, running games in user mode with memory protection, the save and load system calls, the GPU driver and its system calls, and how it's tested in QEMU and on the board
+- [Library Manual](docs/library-manual.pdf) (PDF): how to run a program and every flag of `run.sh`, then the runtime (the parts that differ between the board and QEMU) and every library function (`print`, `mem`, `math`, `fmath`, `string`, `time`, `input`, `gpu`, and for the operating system `cpu`, `trap`, `os`, `game`); the VS Code extension in `language/vscode` also shows `.RTX` textures and `.MDL` models: what it does, how it works, and its RISC-V assembly
+- [Kernel Manual](docs/kernel-manual.pdf) (PDF): the console's OS written in Rivet: start-up and the boot program, the full memory map, traps and system calls, the SD card driver and FAT32, running games in user mode with memory protection, the save and load system calls, the GPU driver and its system calls, loading files (the DMA, many-block card reads into a double buffer, and background loading on the game card's interrupt), game uploads over the serial line, and how it's tested in QEMU and on the board
 
 ## Progress reports
 

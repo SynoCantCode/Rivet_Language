@@ -1,0 +1,8 @@
+//the time_ms syscall: a clock games can read
+include clock
+
+//thousandths of a second since the board's timer started (wraps after about 24 days)
+fn int handler()
+    long ticks = clock.timer_now() / (clock.ticks_per_ms() as long)
+    return ticks as int
+endfn

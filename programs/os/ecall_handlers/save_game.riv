@@ -1,4 +1,5 @@
-//the save_game syscall: a game's bytes onto the game card as SAVES/NAME.SAV
+//the save_game syscall: a game's bytes onto the game card as GAMES/GAME/NAME.SAV
+include background_load
 include string
 include kernel_constants
 include card_constants
@@ -6,14 +7,13 @@ include fat32_constants
 include fat32
 include launcher
 
-//room to build the path in, "SAVES/" then up to 8 letters then ".SAV"
-char front_room[16]
-char path_room[24]
+//room to build the file name in, up to 8 letters then ".SAV"
+char file_room[16]
 
-//the path for a save name, "SLOT1" gives "SAVES/SLOT1.SAV"
+//the path for a save name, "SLOT1" gives "GAMES/TEST/SLOT1.SAV"
 fn str path(str name)
-    str front = string.join(&front_room[0], 16, "SAVES/", name)
-    return string.join(&path_room[0], 24, front, ".SAV")
+    str file = string.join(&file_room[0], 16, name, ".SAV")
+    return launcher.game_path(file)
 endfn
 
 //the game gave a name and some memory, are they its own and is the name short enough
@@ -31,19 +31,17 @@ fn int check(unsigned int name_address, int name_length, unsigned int address, i
     return card_constants.OK
 endfn
 
-//write size bytes from data as the save called name, the first save makes the SAVES folder
+//write size bytes from data as the save called name, in the game's own folder
 //gives back OK or an error
 fn int handler(unsigned int name_address, int name_length, unsigned int data, int size)
+    //the game card is busy with a background load
+    if (background_load.busy())
+        return 0 - kernel_constants.LOAD_RUNNING
+    endif
     int result = check(name_address, name_length, data, size)
     if (result != card_constants.OK)
         return result
     endif
     str name = string.make(name_address as char^, name_length)
-    if (fat32.folder_exists(fat32_constants.GAME_CARD, "SAVES") == false)
-        result = fat32.make_folder(fat32_constants.GAME_CARD, "SAVES")
-        if (result != card_constants.OK)
-            return result
-        endif
-    endif
     return fat32.write(fat32_constants.GAME_CARD, path(name), data as unsigned char^, size)
 endfn

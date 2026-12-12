@@ -1,0 +1,56 @@
+//the load_commands syscall: a game's finished frame to the GPU (docs/GPU_driver_plan.md)
+include print
+include cpu
+include launcher
+include gpu_constants
+include graphics
+include gpu_profiler
+include timer
+include external
+
+//frames refused because of a bad address, size or ending
+int refused = 0
+
+//is the list the game's own, lined up, whole commands, ending in STOP
+fn bool list_ok(unsigned int start, int length)
+    if (launcher.game_owns(start, length) == false)
+        return false
+    endif
+    if ((start AND (gpu_constants.LIST_ALIGN - 1) as unsigned int) != 0)
+        return false
+    endif
+    if (length < gpu_constants.SMALLEST_LIST or length % gpu_constants.COMMAND_BYTES != 0)
+        return false
+    endif
+    //the last word of the last command
+    unsigned int^ last = (start + (length - 4) as unsigned int) as unsigned int^
+    int kind = ((last[0] SHR gpu_constants.KIND_SHIFT) AND 0xF) as int
+    return kind == gpu_constants.KIND_STOP
+endfn
+
+//check the frame, write the cache out, ring the GPU, wait until it takes it
+fn void handler(unsigned int start, int length)
+    if (list_ok(start, length) == false)
+        refused = refused + 1
+        print.print("kernel: frame refused, list ")
+        print.hex(start as int)
+        print.nl()
+        return
+    endif
+    cpu.cache_write_back()
+    graphics.ring(start)
+    //TEMPORARY, off while the profiler prints
+    if (gpu_constants.FRAME_LINES == 1)
+        print.print("kernel: frame ")
+        print.num(graphics.frames_drawn())
+        print.print(" sent, list ")
+        print.hex(start as int)
+        print.nl()
+    endif
+    gpu_profiler.check()
+    //1 frame ahead: wait until the GPU takes it, the timer and the link still run
+    while (graphics.waiting() != 0)
+        timer.handler()
+        external.handler()
+    endwhile
+endfn

@@ -1,0 +1,38 @@
+//the gpu_setting syscall: a game sets one allowed GPU register
+include print
+include gpu_constants
+include graphics
+
+//settings refused because which is not allowed
+int refused = 0
+
+//the register for which, 0xFFFFFFFF if not allowed
+fn unsigned int register_of(int which)
+    if (which == gpu_constants.SET_BACKGROUND)
+        return gpu_constants.BACKGROUND_REG
+    elif (which == gpu_constants.SET_NEAR_LIMIT)
+        return gpu_constants.NEAR_LIMIT_REG
+    elif (which == gpu_constants.SET_FOG_COLOR)
+        return gpu_constants.FOG_COLOR_REG
+    elif (which == gpu_constants.SET_FOG_ROW)
+        return gpu_constants.FOG_TABLE_REG
+    elif (which == gpu_constants.SET_LAMP_ROW)
+        return gpu_constants.LAMP_TABLE_REG
+    elif (which == gpu_constants.SET_SHINE_ROW)
+        return gpu_constants.SHINE_TABLE_REG
+    endif
+    return 0xFFFFFFFF as unsigned int
+endfn
+
+//write value to which's register, anything else is refused
+fn void handler(int which, unsigned int value)
+    unsigned int offset = register_of(which)
+    if (offset == 0xFFFFFFFF as unsigned int)
+        refused = refused + 1
+        print.print("kernel: gpu setting refused, which ")
+        print.num(which)
+        print.nl()
+        return
+    endif
+    graphics.set(offset, value)
+endfn

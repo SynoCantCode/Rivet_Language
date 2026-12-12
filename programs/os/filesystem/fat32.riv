@@ -19,6 +19,10 @@ int cluster_count_per_card[2]
 
 //one block to work in, unsigned so a byte reads as 0 to 255
 unsigned char work[512]
+//the last fat block next_cluster read, and which card and block it is, -1 = none
+unsigned char fat_cache[512]
+int fat_cache_card = -1
+int fat_cache_block = -1
 //the card name find_path is looking for, like "HELLO   TXT"
 unsigned char wanted[11]
 
@@ -70,6 +74,8 @@ endfn
 //learn where things are on the card, once after card.wake_up
 //gives back OK or an error
 fn int start(int which)
+    //a new or swapped card, the cached fat block is old
+    fat_cache_block = -1
     unsigned int base = base_of(which)
     //block 0 says where the partition starts
     int result = card.read_block(base, 0, &work[0])
@@ -106,6 +112,11 @@ fn int start(int which)
     return card_constants.OK
 endfn
 
+//how many blocks a cluster has on this card
+fn int blocks_per_cluster(int which)
+    return blocks_per_cluster_per_card[which]
+endfn
+
 //the first block of a cluster yippee!
 fn int cluster_block(int which, int cluster)
     int clusters_in = cluster - fat32_constants.FIRST_CLUSTER
@@ -120,11 +131,18 @@ fn int next_cluster(int which, int cluster, int^ answer)
     int at = cluster * fat32_constants.FAT_ENTRY_BYTES
     int fat_block = fat_start_per_card[which] + at / card_constants.BLOCK
     int in_block = at % card_constants.BLOCK
-    int result = card.read_block(base_of(which), fat_block, &work[0])
-    if (result != card_constants.OK)
-        return result
+    //read the fat block only when it isnt the one already here
+    if (fat_cache_card != which or fat_cache_block != fat_block)
+        int result = card.read_block(base_of(which), fat_block, &fat_cache[0])
+        if (result != card_constants.OK)
+            fat_cache_block = -1
+            return result
+        endif
+        fat_cache_card = which
+        fat_cache_block = fat_block
     endif
-    answer^ = read32(in_block) AND fat32_constants.CLUSTER_BITS
+    int entry = fat_cache[in_block] as int OR (fat_cache[in_block + 1] as int SHL 8) OR (fat_cache[in_block + 2] as int SHL 16) OR (fat_cache[in_block + 3] as int SHL 24)
+    answer^ = entry AND fat32_constants.CLUSTER_BITS
     return card_constants.OK
 endfn
 
@@ -180,6 +198,77 @@ fn int find(int which, int folder, unsigned char^ name, Entry^ found)
         int chain_result = next_cluster(which, cluster, &cluster)
         if (chain_result != card_constants.OK)
             return chain_result
+        endif
+    endwhile
+    return fat32_constants.NOT_FOUND
+endfn
+
+//true if the entry at at in work is a folder that is really there
+//not deleted, not "." or "..", not a long name piece, not a file
+fn bool is_real_folder(int at)
+    int mark = work[at] as int
+    int attributes = work[at + fat32_constants.ATTRIBUTES_AT] as int
+    if (mark == fat32_constants.DELETED or mark == fat32_constants.DOT_CHAR)
+        return false
+    endif
+    if (attributes == fat32_constants.LONG_NAME)
+        return false
+    endif
+    return (attributes AND fat32_constants.FOLDER_BIT) != 0
+endfn
+
+//the entry at at in work's name without the padding spaces, "RACER   " gives "RACER"
+//only the first 8 letters, a folder has no ending
+fn void copy_name(int at, char^ name, int^ length)
+    length^ = 0
+    for (int i = 0; i < fat32_constants.NAME_PART_BYTES; i = i + 1)
+        if (work[at + i] as int == fat32_constants.SPACE_CHAR)
+            return
+        endif
+        name[i] = work[at + i] as char
+        length^ = i + 1
+    endfor
+endfn
+
+//the folder at spot n inside the folder at path, n 0 is the first one
+//puts its first cluster into first and its name into name and length
+//gives back OK, NOT_FOUND when there are no more folders, or an error
+fn int nth_folder(int which, str path, int n, int^ first, char^ name, int^ length)
+    int cluster = 0
+    int size = 0
+    int result = find_path(which, path, &cluster, &size)
+    if (result != card_constants.OK)
+        return result
+    endif
+    int seen = 0
+    //a folder can be more than one cluster, follow its chain
+    while (cluster < fat32_constants.END_OF_CHAIN)
+        int block = cluster_block(which, cluster)
+        for (int b = 0; b < blocks_per_cluster_per_card[which]; b = b + 1)
+            result = card.read_block(base_of(which), block + b, &work[0])
+            if (result != card_constants.OK)
+                return result
+            endif
+            //16 entries in each block
+            for (int at = 0; at < card_constants.BLOCK; at = at + fat32_constants.ENTRY_BYTES)
+                if (work[at] as int == fat32_constants.END_OF_FOLDER)
+                    return fat32_constants.NOT_FOUND
+                endif
+                if (is_real_folder(at))
+                    if (seen == n)
+                        int high = read16(at + fat32_constants.CLUSTER_HIGH_AT)
+                        int low = read16(at + fat32_constants.CLUSTER_LOW_AT)
+                        first^ = (high SHL 16) OR low
+                        copy_name(at, name, length)
+                        return card_constants.OK
+                    endif
+                    seen = seen + 1
+                endif
+            endfor
+        endfor
+        result = next_cluster(which, cluster, &cluster)
+        if (result != card_constants.OK)
+            return result
         endif
     endwhile
     return fat32_constants.NOT_FOUND
@@ -317,38 +406,163 @@ fn int find_path(int which, str path, int^ first, int^ size)
     return result
 endfn
 
+//a file being read a piece at a time, open fills it, read_next moves it on
+struct Reader
+    //which card
+    int which
+    //the first cluster not in the runs yet
+    int cluster
+    //bytes copied so far
+    int done
+    //the files size in bytes
+    int size
+    //the files path on the card as runs: first cluster and how many in a row
+    int run_start[16]
+    int run_length[16]
+    int run_count
+    //the run being read and how many of its clusters are done
+    int run_at
+    int run_done
+endstruct
+
+//how many clusters the file still has to read, runs are only mapped once the old ones are used up
+fn int clusters_left_to_map(Reader^ reader)
+    int cluster_bytes = blocks_per_cluster_per_card[reader.which] * card_constants.BLOCK
+    return (reader.size - reader.done + cluster_bytes - 1) / cluster_bytes
+endfn
+
+//follow the chain from reader.cluster and write it down as runs, up to MAX_RUNS
+//gives back OK or an error
+fn int map_runs(Reader^ reader)
+    reader.run_count = 0
+    reader.run_at = 0
+    reader.run_done = 0
+    int left = clusters_left_to_map(reader)
+    int result = card_constants.OK
+    while (left > 0 and reader.run_count < fat32_constants.MAX_RUNS)
+        //a new run starts at reader.cluster
+        int r = reader.run_count
+        reader.run_start[r] = reader.cluster
+        reader.run_length[r] = 0
+        reader.run_count = r + 1
+        bool in_a_row = true
+        while (left > 0 and in_a_row)
+            int here = reader.cluster
+            reader.run_length[r] = reader.run_length[r] + 1
+            left = left - 1
+            if (left > 0)
+                int next = 0
+                result = next_cluster(reader.which, here, &next)
+                if (result != card_constants.OK)
+                    return result
+                endif
+                reader.cluster = next
+                in_a_row = next == here + 1
+            endif
+        endwhile
+    endwhile
+    return result
+endfn
+
+//find the file at path and map its clusters for read_next
+//gives back OK, NOT_FOUND or an error
+fn int open(int which, str path, Reader^ reader)
+    int first = 0
+    int size = 0
+    int result = find_path(which, path, &first, &size)
+    reader.which = which
+    reader.cluster = first
+    reader.done = 0
+    reader.size = size
+    reader.run_count = 0
+    if (result != card_constants.OK)
+        return result
+    endif
+    return map_runs(reader)
+endfn
+
+//true once every byte of the file is copied
+fn bool finished(Reader^ reader)
+    return reader.done >= reader.size
+endfn
+
+//copy the files next piece to where + reader.done, where is the files start
+//a piece is up to PIECE_CLUSTERS clusters in a row, read with one command
+//gives back OK or an error
+fn int read_next(Reader^ reader, unsigned char^ where)
+    int which = reader.which
+    int result = card_constants.OK
+    //every run used up, map the next ones
+    if (reader.run_at >= reader.run_count)
+        result = map_runs(reader)
+        if (result != card_constants.OK)
+            return result
+        endif
+    endif
+    int r = reader.run_at
+    //how many clusters this piece takes
+    int take = reader.run_length[r] - reader.run_done
+    if (take > fat32_constants.PIECE_CLUSTERS)
+        take = fat32_constants.PIECE_CLUSTERS
+    endif
+    int block = cluster_block(which, reader.run_start[r] + reader.run_done)
+    int blocks = take * blocks_per_cluster_per_card[which]
+    //the pieces whole blocks inside the file
+    int whole = (reader.size - reader.done) / card_constants.BLOCK
+    if (whole > blocks)
+        whole = blocks
+    endif
+    int b = 0
+    //with one command, the dma needs a multiple of 4
+    if (((where as unsigned int) AND 3) == 0 and whole > 0)
+        result = card.read_many(base_of(which), block, whole, &where[reader.done])
+        if (result != card_constants.OK)
+            return result
+        endif
+        reader.done = reader.done + whole * card_constants.BLOCK
+        b = whole
+    endif
+    //the rest one block at a time, the files last part
+    while (b < blocks and reader.done < reader.size)
+        result = card.read_block(base_of(which), block + b, &work[0])
+        if (result != card_constants.OK)
+            return result
+        endif
+        //a whole block, or only what is left in the last one
+        int count = reader.size - reader.done
+        if (count > card_constants.BLOCK)
+            count = card_constants.BLOCK
+        endif
+        for (int i = 0; i < count; i = i + 1)
+            where[reader.done + i] = work[i]
+        endfor
+        reader.done = reader.done + count
+        b = b + 1
+    endwhile
+    //move along the run
+    reader.run_done = reader.run_done + take
+    if (reader.run_done >= reader.run_length[r])
+        reader.run_at = r + 1
+        reader.run_done = 0
+    endif
+    return result
+endfn
+
 //copy a whole file into where, room is how many bytes fit there
 //path is like "saves/game1.sav", puts the file's size into size
 //gives back OK, NOT_FOUND, TOO_BIG or an error
 fn int read(int which, str path, unsigned char^ where, int room, int^ size)
-    int cluster = 0
-    int result = find_path(which, path, &cluster, size)
+    Reader reader
+    int result = open(which, path, &reader)
     if (result != card_constants.OK)
         return result
     endif
-    if (size^ > room)
+    size^ = reader.size
+    if (reader.size > room)
         return fat32_constants.TOO_BIG
     endif
-    int done = 0
-    //cluster by cluster, until the whole size is copied
-    while (done < size^)
-        int block = cluster_block(which, cluster)
-        for (int b = 0; b < blocks_per_cluster_per_card[which] and done < size^; b = b + 1)
-            result = card.read_block(base_of(which), block + b, &work[0])
-            if (result != card_constants.OK)
-                return result
-            endif
-            //a whole block, or only what is left in the last one
-            int count = size^ - done
-            if (count > card_constants.BLOCK)
-                count = card_constants.BLOCK
-            endif
-            for (int i = 0; i < count; i = i + 1)
-                where[done + i] = work[i]
-            endfor
-            done = done + count
-        endfor
-        result = next_cluster(which, cluster, &cluster)
+    while (finished(&reader) == false)
+        result = read_next(&reader, where)
         if (result != card_constants.OK)
             return result
         endif
@@ -359,6 +573,8 @@ endfn
 //set a cluster's entry in every copy of the fat
 //gives back OK or an error
 fn int set_fat_entry(int which, int cluster, int value)
+    //the fat is changing, next_cluster must read it again
+    fat_cache_block = -1
     int at = cluster * fat32_constants.FAT_ENTRY_BYTES
     int in_block = at % card_constants.BLOCK
     for (int copy = 0; copy < fat_count_per_card[which]; copy = copy + 1)
@@ -678,8 +894,36 @@ fn int make_folder(int which, str path)
     return write_entry(which, block, at, cluster, 0, fat32_constants.FOLDER_BIT)
 endfn
 
-//remove the file at path and free its clusters
-//gives back OK, NOT_FOUND, NOT_A_FILE, a find_path error or a card error
+//true if the folder starting at cluster has nothing in it but "." and ".."
+//a card error counts as not empty so delete leaves it alone
+fn bool folder_is_empty(int which, int cluster)
+    while (cluster < fat32_constants.END_OF_CHAIN)
+        int block = cluster_block(which, cluster)
+        for (int b = 0; b < blocks_per_cluster_per_card[which]; b = b + 1)
+            if (card.read_block(base_of(which), block + b, &work[0]) != card_constants.OK)
+                return false
+            endif
+            for (int at = 0; at < card_constants.BLOCK; at = at + fat32_constants.ENTRY_BYTES)
+                int mark = work[at] as int
+                int attributes = work[at + fat32_constants.ATTRIBUTES_AT] as int
+                if (mark == fat32_constants.END_OF_FOLDER)
+                    return true
+                endif
+                bool skip = mark == fat32_constants.DELETED or mark == fat32_constants.DOT_CHAR or attributes == fat32_constants.LONG_NAME
+                if (skip == false)
+                    return false
+                endif
+            endfor
+        endfor
+        if (next_cluster(which, cluster, &cluster) != card_constants.OK)
+            return false
+        endif
+    endwhile
+    return true
+endfn
+
+//remove the file or empty folder at path and free its clusters
+//gives back OK, NOT_FOUND, NOT_EMPTY, a find_path error or a card error
 fn int delete(int which, str path)
     int folder = 0
     int name_start = 0
@@ -696,9 +940,11 @@ fn int delete(int which, str path)
     if (result != card_constants.OK)
         return result
     endif
-    //folders later, they have to be empty first
+    //a folder has to be empty first
     if ((found.attributes AND fat32_constants.FOLDER_BIT) != 0)
-        return fat32_constants.NOT_A_FILE
+        if (folder_is_empty(which, found.first) == false)
+            return fat32_constants.NOT_EMPTY
+        endif
     endif
     //mark the entry deleted first, then free the clusters
     result = card.read_block(base_of(which), found.block, &work[0])

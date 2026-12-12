@@ -1,23 +1,57 @@
 //the timer interrupt
-include print
+include cpu
+include clock
 include timer_constants
-include runtime
+include controllers
+include game_upload
+include launcher
 
-//how many ticks so far
-int ticks = 0
+//when the next controller check is due
+long next_check = 0
+//when a sleeping game wakes, 0 = none
+long wake_at = 0
 
-//alarm one tick from now
-fn void set_alarm()
-    long now = runtime.timer_now()
-    long tick = (timer_constants.TICK_MS as long) * (runtime.ticks_per_ms() as long)
-    runtime.set_alarm(now + tick)
+//the alarm at whichever comes first
+fn void arm()
+    long when = next_check
+    if (wake_at != 0 as long and wake_at < when)
+        when = wake_at
+    endif
+    clock.set_alarm(when)
+endfn
+
+//the first check one period from now
+fn void start()
+    long period = (timer_constants.CHECK_MS as long) * (clock.ticks_per_ms() as long)
+    next_check = clock.timer_now() + period
+    arm()
+    cpu.timer_on()
 endfn
 
 //the timer went off
 fn void handler()
-    ticks = ticks + 1
-    print.print("timer: tick ")
-    print.num(ticks)
-    print.nl()
-    set_alarm()
+    //a game upload from the PC (a test tool): a running game ends, the launcher takes the upload
+    game_upload.look()
+    if (game_upload.knocked() and launcher.game_running)
+        launcher.end_game_for_upload()
+    endif
+    long now = clock.timer_now()
+    if (now >= next_check)
+        controllers.check_gone()
+        long period = (timer_constants.CHECK_MS as long) * (clock.ticks_per_ms() as long)
+        next_check = now + period
+    endif
+    arm()
+endfn
+
+//a game sleeps until wake
+fn void sleep_until(long wake)
+    wake_at = wake
+    arm()
+endfn
+
+//the game woke up
+fn void sleep_done()
+    wake_at = 0 as long
+    arm()
 endfn

@@ -8,6 +8,8 @@
 .globl cpu.interrupts_off
 .globl cpu.timer_on
 .globl cpu.timer_off
+.globl cpu.external_on
+.globl cpu.external_off
 .globl cpu.cause
 .globl cpu.trap_mode
 .globl cpu.trap_address
@@ -15,6 +17,8 @@
 .globl cpu.set_trap_address
 .globl cpu.wait
 .globl cpu.jump_to
+.globl cpu.cache_write_back
+.globl cpu.cache_empty
 .globl cpu.syscall
 
 # cpu.interrupts_on: allow interrupts
@@ -51,6 +55,25 @@ cpu.timer_on:
 
 cpu.timer_off:
     li t0, 128
+    csrc mie, t0
+    ret
+
+# cpu.external_on: allow interrupts from devices (they come through the plic)
+# takes nothing
+# gives back nothing
+# bit 11 of mie is MEIE, the switch for device interrupts, and 2048 is that bit
+
+cpu.external_on:
+    li t0, 2048
+    csrs mie, t0
+    ret
+
+# cpu.external_off: block interrupts from devices
+# takes nothing
+# gives back nothing
+
+cpu.external_off:
+    li t0, 2048
     csrc mie, t0
     ret
 
@@ -113,6 +136,29 @@ cpu.wait:
 cpu.jump_to:
     fence.i
     jr   a0
+
+# cpu.cache_write_back: changed data cache lines go out to ddr3
+# takes nothing
+# gives back nothing
+# 0x7CC is mcctlcommand, Andes' cache command CSR
+# command 7 = L1D_WB_ALL: write back all, the lines stay in the cache
+# machine mode only
+
+cpu.cache_write_back:
+    li   t0, 7
+    csrw 0x7CC, t0
+    ret
+
+# cpu.cache_empty: copy every changed line out to ddr3, then empty the data cache
+# takes nothing
+# gives back nothing
+# command 6 = L1D_WBINVAL_ALL: write back all, then drop every line
+# machine mode only
+
+cpu.cache_empty:
+    li   t0, 6
+    csrw 0x7CC, t0
+    ret
 
 # cpu.syscall: ask the kernel for something
 # a0 = the number of the system call

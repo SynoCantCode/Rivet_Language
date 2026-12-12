@@ -1,19 +1,20 @@
 //the sleep syscall
 include cpu
-include runtime
-include timer_constants
+include clock
+include timer
+include external
 
 //wait ms milliseconds, the cpu rests
 fn void handler(int ms)
-    long now = runtime.timer_now()
-    long wake = now + (ms as long) * (runtime.ticks_per_ms() as long)
-    //alarm at wake
-    runtime.set_alarm(wake)
-    cpu.timer_on()
-    //rest until wake
+    long now = clock.timer_now()
+    long wake = now + (ms as long) * (clock.ticks_per_ms() as long)
+    timer.sleep_until(wake)
+    //rest until wake, the controller check and the link still run
     while (now < wake)
         cpu.wait()
-        now = runtime.timer_now()
+        timer.handler()
+        external.handler()
+        now = clock.timer_now()
     endwhile
-    cpu.timer_off()
+    timer.sleep_done()
 endfn

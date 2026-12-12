@@ -1,0 +1,85 @@
+//the GPU profiler: once a second, the GPU's own speed counters, printed as one line and kept for os.gpu_stats
+include print
+include clock
+include gpu_constants
+include graphics
+
+//the last second's numbers: fps, the 8 counters (GPU clocks), errors
+int stats[10]
+//when the next line is due, and the frame count a second ago
+long next_at = 0
+int frames_before = 0
+
+//one of the last second's numbers (arrays can't be read from another file)
+fn int stat(int i)
+    return stats[i]
+endfn
+
+//clocks as ms with 2 decimals: 769,000 -> 9.61
+fn void print_ms(int clocks)
+    int hundredths = clocks / gpu_constants.CLOCKS_PER_HUNDREDTH_MS
+    print.num(hundredths / 100)
+    print.print(".")
+    int rest = hundredths % 100
+    if (rest < 10)
+        print.print("0")
+    endif
+    print.num(rest)
+endfn
+
+//one counter with its name: " back 9.61"
+fn void print_counter(str name, int n)
+    print.print(" ")
+    print.print(name)
+    print.print(" ")
+    print_ms(stats[1 + n])
+endfn
+
+//the line: gpu: 60 fps back 9.61 front 6.30 ... errors 0x0
+fn void print_line()
+    print.print("gpu: ")
+    print.num(stats[0])
+    print.print(" fps, ms:")
+    print_counter("back", 0)
+    print_counter("front", 1)
+    print_counter("tile", 2)
+    print_counter("shelf", 3)
+    print_counter("raster", 4)
+    print_counter("nocard", 5)
+    print_counter("wo", 6)
+    print_counter("period", 7)
+    print.print(" errors ")
+    print.hex(stats[9])
+    print.nl()
+endfn
+
+//read everything into stats
+fn void measure()
+    int frames = graphics.frames_drawn()
+    stats[0] = frames - frames_before
+    frames_before = frames
+    for (int n = 0; n < gpu_constants.PERF_COUNTERS; n = n + 1)
+        stats[1 + n] = graphics.perf(n)
+    endfor
+    stats[9] = graphics.errors()
+endfn
+
+//called for every frame sent: once a second, measure and maybe print
+fn void check()
+    long now = clock.timer_now()
+    if (now < next_at)
+        return
+    endif
+    long second = 1000 as long * (clock.ticks_per_ms() as long)
+    if (next_at == 0 as long)
+        //the first call only starts the count
+        frames_before = graphics.frames_drawn()
+        next_at = now + second
+        return
+    endif
+    next_at = next_at + second
+    measure()
+    if (gpu_constants.PROFILER_PRINT == 1)
+        print_line()
+    endif
+endfn

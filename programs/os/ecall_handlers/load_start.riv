@@ -1,0 +1,19 @@
+//the load_start syscall: start loading a data file from the game's own folder, the game keeps running
+include string
+include kernel_constants
+include fat32_constants
+include launcher
+include background_load
+
+//start reading the file called name from GAMES/<this game>/ into dest, room is how many bytes fit there
+//gives back the files size, or minus an error
+fn int handler(unsigned int name_address, int name_length, unsigned int dest, int room)
+    if (launcher.game_owns(name_address, name_length) == false or launcher.game_owns(dest, room) == false)
+        return 0 - kernel_constants.BAD_ADDRESS
+    endif
+    if (name_length < 1 or name_length > kernel_constants.FILE_NAME_LETTERS)
+        return 0 - fat32_constants.BAD_NAME
+    endif
+    str name = string.make(name_address as char^, name_length)
+    return background_load.start(fat32_constants.GAME_CARD, launcher.game_path(name), dest, room)
+endfn

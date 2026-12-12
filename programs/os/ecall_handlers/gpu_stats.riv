@@ -1,0 +1,18 @@
+//the gpu_stats syscall: the profiler's last second into a game's array
+include print
+include launcher
+include gpu_constants
+include gpu_profiler
+
+//copy STATS_WORDS ints to the game's address, if it is the game's own
+fn void handler(unsigned int address)
+    int bytes = gpu_constants.STATS_WORDS * 4
+    if ((address AND 3) != 0 or launcher.game_owns(address, bytes) == false)
+        print.print("kernel: gpu stats refused\n")
+        return
+    endif
+    int^ into = address as int^
+    for (int i = 0; i < gpu_constants.STATS_WORDS; i = i + 1)
+        into[i] = gpu_profiler.stat(i)
+    endfor
+endfn
