@@ -9,7 +9,7 @@ include launcher
 include timer
 include external
 
-//read the file called name (BRICK.RTX) from GAMES/<this game>/ into dest, room is how many bytes fit there
+//read the file called name (BRICK.TTX) from GAMES/<this game>/ into dest, room is how many bytes fit there
 //gives back how many bytes it read, or minus an error
 fn int handler(unsigned int name_address, int name_length, unsigned int dest, int room)
     //the game card is busy with a background load

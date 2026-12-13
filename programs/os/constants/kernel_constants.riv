@@ -38,7 +38,7 @@ const int GAME_ROOM = 0x30000000
 const int BAD_ADDRESS = 20
 //save and load: the longest save name, the card's names are 8 letters
 const int SAVE_NAME_LETTERS = 8
-//a game's data files: 8 letters, a dot, 3 letters (BRICK.RTX)
+//a game's data files: 8 letters, a dot, 3 letters (BRICK.TTX)
 const int FILE_NAME_LETTERS = 12
 
 //the most games game_list keeps, one per folder in GAMES

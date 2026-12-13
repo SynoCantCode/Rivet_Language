@@ -1,7 +1,7 @@
 //the PC link, uploads from tools/test_game.py send_file.py run_game.py over uart2
 //the PC knocks R V then G M test a game, F L send a file, R N run a game, D L delete
 //the kernel answers UPLOAD READY, then the PC sends the header
-//test: length, file: folder then name then length, run: folder, delete: folder then name, an empty name is the folder
+//test: folder then length, file: folder then name then length, run: folder, delete: folder then name, an empty name is the folder
 //a name is its length in one byte then its letters, a length is 4 bytes lowest first
 //after the header the kernel says GO FAST and both sides switch to 2,000,000
 //the dma takes the data and the 4 byte sum of its bytes, the cpu is free meanwhile
@@ -166,13 +166,7 @@ fn void match_knock(int b)
     endif
     print.print("UPLOAD READY\n")
     result = pc_link_constants.OK
-    if (kind == pc_link_constants.TEST)
-        step = LENGTH
-        left = 4
-        length = 0
-    else
-        step = FOLDER_LENGTH
-    endif
+    step = FOLDER_LENGTH
 endfn
 
 //a name length, 1 to most letters
@@ -241,6 +235,10 @@ fn void take(int b)
         left = left - 1
         if (left == 0 and kind == pc_link_constants.RUN)
             step = FINISHED
+        elif (left == 0 and kind == pc_link_constants.TEST)
+            step = LENGTH
+            left = 4
+            length = 0
         elif (left == 0)
             step = NAME_LENGTH
         endif

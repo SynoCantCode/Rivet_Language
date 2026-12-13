@@ -45,7 +45,7 @@ extern fn void gpu_stats(int^ stats)
 // subtract two readings to time something: a frame, a level, a jump
 extern fn int time_ms()
 
-// load the data file called name (like "BRICK.RTX") from this game's own folder on the game card into where
+// load the data file called name (like "BRICK.TTX") from this game's own folder on the game card into where
 // room = how many bytes fit there; gives back the bytes read, or minus an error
 extern fn int load_file(str name, unsigned int where, int room)
 

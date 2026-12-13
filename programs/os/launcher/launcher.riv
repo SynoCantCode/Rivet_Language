@@ -31,6 +31,11 @@ fn str game_path(str file)
     return string.join(&path_room[0], 32, middle, file)
 endfn
 
+//the folder the next game belongs to, for its saves and files
+fn void set_folder(str name)
+    current_game = name
+endfn
+
 //run the game that is in the game spot (size bytes), until it exits or crashes
 fn void run_loaded(int size)
     //the PC is not heard while a game runs

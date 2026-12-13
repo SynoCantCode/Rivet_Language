@@ -154,7 +154,7 @@ os.time_ms:
     ret
 
 # os.load_file: a data file from the game's own folder on the game card into the game's memory
-# a0, a1 = the name (a str: where and how long, like "BRICK.RTX"), a2 = where to, a3 = room in bytes
+# a0, a1 = the name (a str: where and how long, like "BRICK.TTX"), a2 = where to, a3 = room in bytes
 # gives back a0 = the bytes read, or minus an error
 
 os.load_file:

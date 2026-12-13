@@ -1,5 +1,5 @@
 // AI generated
-// shows a .RTX texture file as pictures: every mip level, as the GPU will show it
+// shows a .TTX texture file as pictures: every mip level, as the GPU will show it
 const vscode = require("vscode");
 
 const FORMAT_NAMES = ["565", "1555", "4444"];

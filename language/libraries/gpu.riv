@@ -85,10 +85,10 @@ const int NOT_A_TEXTURE = 30
 // file shorter than its header says
 const int CUT_SHORT = 31
 
-// model file tag RMDL
-const unsigned int RMDL_TAG = 0x4C444D52
-// not a model file
-const int NOT_A_MODEL = 32
+// triangle records file tag RTRR
+const unsigned int RTRR_TAG = 0x52525452
+// not a triangle records file
+const int NOT_A_TRR = 32
 
 // the gpu's own number formats
 // a corner, a matrix number, a lamp place: Q16.16
@@ -138,6 +138,26 @@ struct ReflectSetup
     int slots[3]
     int size_log2
 endstruct
+
+// a loaded model, its ready made commands and how many there are
+struct Model
+    unsigned int list
+    int commands
+endstruct
+
+// model and material file tags, RMDL and RMAT
+const unsigned int RMDL_TAG = 0x4C444D52
+const unsigned int RMAT_TAG = 0x54414D52
+// a block load_model does not know
+const int BAD_BLOCK = 33
+const int NOT_A_MATERIAL = 34
+// the kernel wants textures at a multiple of 32
+const int NOT_LINED_UP = 22
+
+// what the game last set, draw_model puts it back after a model
+int texture_set = 0
+int shine_set = 0
+int reflect_set = 0
 
 // where the ring lives: an 8 MB spot in the game's own memory (0x1000_0000 to 0x4000_0000)
 // far above the game's code and 256 MB below its stack
@@ -413,11 +433,13 @@ fn void texture(int slot)
     if (command == 0 as unsigned int^)
         return
     endif
-    command[0] = (fit(slot, 0, 255) OR 0x100) as unsigned int
+    texture_set = fit(slot, 0, 255) OR 0x100
+    command[0] = texture_set as unsigned int
 endfn
 
 // TEXTURE off: plain colors again
 fn void no_texture()
+    texture_set = 0
     new_command(KIND_TEXTURE)
 endfn
 
@@ -427,7 +449,8 @@ fn void shine(int kind)
     if (command == 0 as unsigned int^)
         return
     endif
-    command[0] = fit(kind, 0, 3) as unsigned int
+    shine_set = fit(kind, 0, 3)
+    command[0] = shine_set as unsigned int
 endfn
 
 // REFLECT: kind 1-3 for the lit triangles after it, 0 = none
@@ -436,7 +459,15 @@ fn void reflect(int kind)
     if (command == 0 as unsigned int^)
         return
     endif
-    command[0] = fit(kind, 0, 3) as unsigned int
+    reflect_set = fit(kind, 0, 3)
+    command[0] = reflect_set as unsigned int
+endfn
+
+// back to no texture, no shine, no reflect
+fn void reset_look()
+    no_texture()
+    shine(0)
+    reflect(0)
 endfn
 
 // REFLECT SETUP: the frame 16 bits each from bit 0, the 3 slots from bit 144, size_log2 at bit 168
@@ -465,13 +496,12 @@ fn void set_texture(int slot, unsigned int address, int settings)
     os.texture_slot(slot, address, settings)
 endfn
 
-// load a texture file into where and set slot to it
+// check the texture already in memory at where, size bytes are there, and set slot to it
 // switches like BILINEAR or 0
 // gives back the size or minus an error
-fn int load_texture(int slot, str name, unsigned int where, int room, int switches)
-    int size = os.load_file(name, where, room)
-    if (size < 0)
-        return size
+fn int check_rtx(int slot, unsigned int where, int size, int switches)
+    if ((where AND 31 as unsigned int) != 0 as unsigned int)
+        return 0 - NOT_LINED_UP
     endif
     unsigned int^ header = where as unsigned int^
     if (size < HEADER_BYTES or header[0] != RTEX_TAG)
@@ -482,27 +512,183 @@ fn int load_texture(int slot, str name, unsigned int where, int room, int switch
     endif
     int format = (header[5] SHL 16) as int
     int settings = texture_size(header[3] as int, header[4] as int) OR format OR switches
+    // the file says smooth or blocky
+    if ((header[6] AND 1 as unsigned int) != 0)
+        settings = settings OR BILINEAR
+    endif
     // picture after the header
     set_texture(slot, where + HEADER_BYTES as unsigned int, settings)
     return size
 endfn
 
-// load a model file into where
-// triangles start at where + 32
-// gives back the triangle count or minus an error
-fn int load_model(str name, unsigned int where, int room)
+// load a texture file into where and set slot to it
+// switches like BILINEAR or 0
+// gives back the size or minus an error
+fn int load_texture(int slot, str name, unsigned int where, int room, int switches)
     int size = os.load_file(name, where, room)
     if (size < 0)
         return size
     endif
+    return check_rtx(slot, where, size, switches)
+endfn
+
+// check the triangle records already in memory at where, size bytes are there
+// gives back the triangle count or minus an error
+fn int check_trr(unsigned int where, int size)
     unsigned int^ header = where as unsigned int^
-    if (size < HEADER_BYTES or header[0] != RMDL_TAG)
-        return 0 - NOT_A_MODEL
+    if (size < HEADER_BYTES or header[0] != RTRR_TAG)
+        return 0 - NOT_A_TRR
     endif
     if (size < HEADER_BYTES + header[2] as int)
         return 0 - CUT_SHORT
     endif
     return header[3] as int
+endfn
+
+// check the material in memory at where, size bytes are there
+// word 3 is the shine kind, word 4 the reflect kind
+fn int check_mat(unsigned int where, int size)
+    unsigned int^ header = where as unsigned int^
+    if (size < HEADER_BYTES or header[0] != RMAT_TAG)
+        return 0 - NOT_A_MATERIAL
+    endif
+    return HEADER_BYTES
+endfn
+
+// one more command at the end of a model's list, 0 if there is no room before limit
+fn unsigned int^ add_command(Model^ model, unsigned int limit, int kind)
+    unsigned int at = model.list + (model.commands * COMMAND_BYTES) as unsigned int
+    if (at + COMMAND_BYTES as unsigned int > limit)
+        return 0 as unsigned int^
+    endif
+    model.commands = model.commands + 1
+    return blank_at(at, kind)
+endfn
+
+// a DRAW for the triangle records at where, gives back the triangle count or minus an error
+fn int add_draw(Model^ model, unsigned int limit, unsigned int where, int size)
+    int triangles = check_trr(where, size)
+    if (triangles < 0)
+        return triangles
+    endif
+    unsigned int^ command = add_command(model, limit, KIND_DRAW)
+    if (command == 0 as unsigned int^)
+        return 0 - CUT_SHORT
+    endif
+    command[0] = (where + HEADER_BYTES as unsigned int) SHR 5
+    command[1] = triangles as unsigned int
+    return triangles
+endfn
+
+// set up slot from the texture at where and add the TEXTURE command for it
+fn int add_texture(Model^ model, unsigned int limit, int slot, unsigned int where, int size)
+    int got = check_rtx(slot, where, size, 0)
+    if (got < 0)
+        return got
+    endif
+    unsigned int^ command = add_command(model, limit, KIND_TEXTURE)
+    if (command == 0 as unsigned int^)
+        return 0 - CUT_SHORT
+    endif
+    command[0] = (slot OR 0x100) as unsigned int
+    return 0
+endfn
+
+// SHINE and REFLECT from the material at where
+fn int add_material(Model^ model, unsigned int limit, unsigned int where, int size)
+    int got = check_mat(where, size)
+    if (got < 0)
+        return got
+    endif
+    unsigned int^ header = where as unsigned int^
+    unsigned int^ shine_command = add_command(model, limit, KIND_SHINE)
+    unsigned int^ reflect_command = add_command(model, limit, KIND_REFLECT)
+    if (shine_command == 0 as unsigned int^ or reflect_command == 0 as unsigned int^)
+        return 0 - CUT_SHORT
+    endif
+    shine_command[0] = header[3]
+    reflect_command[0] = header[4]
+    return 0
+endfn
+
+// load a model into where and make its command list after the file
+// a .TRR is one part, a .MDL is a header then whole .TTX .MAT .TRR files one after another
+// textures in it go into slot first_slot and the ones after it
+// what the model leaves on stays on, a .TRR uses whatever is on
+// gives back the triangle count or minus an error
+fn int load_model(str name, unsigned int where, int room, int first_slot, Model^ into)
+    into.commands = 0
+    int size = os.load_file(name, where, room)
+    if (size < 0)
+        return size
+    endif
+    if (size < HEADER_BYTES)
+        return 0 - CUT_SHORT
+    endif
+    // the list starts at the next 64 bytes after the file
+    int used = (size + 63) / COMMAND_BYTES * COMMAND_BYTES
+    into.list = where + used as unsigned int
+    unsigned int limit = where + room as unsigned int
+    unsigned int^ header = where as unsigned int^
+    if (header[0] == RTRR_TAG)
+        return add_draw(into, limit, where, size)
+    endif
+    if (header[0] != RMDL_TAG or size < HEADER_BYTES + header[2] as int)
+        return 0 - BAD_BLOCK
+    endif
+    unsigned int at = where + HEADER_BYTES as unsigned int
+    unsigned int stop = at + header[2]
+    int slot = first_slot
+    int triangles = 0
+    while (at < stop)
+        unsigned int^ block = at as unsigned int^
+        int left = (stop - at) as int
+        int got = 0
+        if (block[0] == RTRR_TAG)
+            got = add_draw(into, limit, at, left)
+            if (got > 0)
+                triangles = triangles + got
+            endif
+        elif (block[0] == RTEX_TAG)
+            got = add_texture(into, limit, slot, at, left)
+            slot = slot + 1
+        elif (block[0] == RMAT_TAG)
+            got = add_material(into, limit, at, left)
+        else
+            got = 0 - BAD_BLOCK
+        endif
+        if (got < 0)
+            into.commands = 0
+            return got
+        endif
+        at = at + HEADER_BYTES as unsigned int + block[2]
+    endwhile
+    return triangles
+endfn
+
+// put your texture, shine and reflect back on
+fn void restore_look()
+    unsigned int^ command = new_command(KIND_TEXTURE)
+    if (command != 0 as unsigned int^)
+        command[0] = texture_set as unsigned int
+    endif
+    shine(shine_set)
+    reflect(reflect_set)
+endfn
+
+// put a loaded model in the frame, the last matrix places it
+// your texture, shine and reflect are the same after it
+fn void draw_model(Model^ model)
+    for (int i = 0; i < model.commands; i = i + 1)
+        if (has_room(COMMAND_BYTES))
+            unsigned int^ source = (model.list + (i * COMMAND_BYTES) as unsigned int) as unsigned int^
+            unsigned int^ record = take_record()
+            for (int w = 0; w < 16; w = w + 1)
+                record[w] = source[w]
+            endfor
+        endif
+    endfor
+    restore_look()
 endfn
 
 // every frame starts as this color, 0xAARRGGBB
@@ -642,9 +828,12 @@ fn void end_frame_and_stop()
     blank(KIND_END_FRAME)
     blank(KIND_STOP)
     os.load_commands(frame_start, (write_at - frame_start) as int)
-    // a new frame must have room for a whole biggest frame before the end
-    if (area_end - write_at < BIGGEST_FRAME as unsigned int)
-        write_at = area_start
+    // the ring is two halves and frames take turns
+    // the gpu may still read this frame while the next one is written
+    if (frame_start == area_start)
+        frame_start = area_start + BIGGEST_FRAME as unsigned int
+    else
+        frame_start = area_start
     endif
-    frame_start = write_at
+    write_at = frame_start
 endfn

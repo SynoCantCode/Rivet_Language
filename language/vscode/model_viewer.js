@@ -1,5 +1,5 @@
 // AI generated
-// shows a .MDL model file in 3D: drag to turn it, scroll to zoom, the records as numbers below
+// shows a .TRR triangle records file in 3D: drag to turn it, scroll to zoom, the records as numbers below
 const vscode = require("vscode");
 
 const KIND_TRIANGLE = 2;
@@ -18,7 +18,7 @@ function signed10(v) {
     return v & 0x200 ? v - 1024 : v;
 }
 
-// the header: RMDL version data_bytes triangles records flags
+// the header: RTRR version data_bytes triangles records flags
 function readHeader(view) {
     const tag = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3));
     return {
@@ -68,7 +68,7 @@ function readModel(bytes) {
     if (bytes.length < 32) return { error: "too short for a header" };
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
     const header = readHeader(view);
-    if (header.tag !== "RMDL") return { error: "not a model: the tag is " + JSON.stringify(header.tag) };
+    if (header.tag !== "RTRR") return { error: "not a triangle records file: the tag is " + JSON.stringify(header.tag) };
     const triangles = [];
     let at = 32;
     while (at + 64 <= bytes.length) {

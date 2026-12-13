@@ -8,6 +8,9 @@
 .equ UART2_RULE, 0x3C0C1FFF
 .equ INPUT_RULE, 0x003FFFDF
 .equ RULE_BYTES, 0x191B0F00
+# the timer, 16 bytes at 0xE6000000, read only, so time.wait_ms works in a game
+.equ TIMER_RULE, 0x39800001
+.equ TIMER_RULE_BYTE, 0x19
 
     .text
 
@@ -104,6 +107,10 @@ game.limit_memory:
     csrw pmpaddr3, t0
     li   t0, RULE_BYTES
     csrw pmpcfg0, t0
+    li   t0, TIMER_RULE
+    csrw pmpaddr4, t0
+    li   t0, TIMER_RULE_BYTE
+    csrw pmpcfg1, t0
     ret
 
 # the kernel's registers while a game runs: ra, sp, s0 to s11, mstatus, 4 bytes each
