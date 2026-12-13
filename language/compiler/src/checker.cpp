@@ -1537,6 +1537,37 @@ bool earlier_line(Node* a, Node* b) {
     return a->line < b->line;
 }
 
+// true if a file holds nothing but includes
+bool only_includes(Node* file) {
+    bool found = false;
+    for (size_t i = 0; i < file->children.size(); i = i + 1) {
+        NodeKind kind = file->children[i]->kind;
+        if (kind != NodeKind::Include && kind != NodeKind::Blank) {
+            return false;
+        }
+        if (kind == NodeKind::Include) {
+            found = true;
+        }
+    }
+    return found;
+}
+
+// a file made only of includes hands them on to whoever includes it
+void hand_on_includes(Node* include) {
+    Node* file = include->left;
+    if (file == nullptr || only_includes(file) == false) {
+        return;
+    }
+    for (size_t i = 0; i < file->children.size(); i = i + 1) {
+        Node* inner = file->children[i];
+        // one the file already has by name is fine
+        if (inner->kind == NodeKind::Include && find_name(inner->text) == nullptr) {
+            declare_name(inner->text, inner);
+            hand_on_includes(inner);
+        }
+    }
+}
+
 // the start of the checker which takes the parsers tree and fills errors with the mistakes it finds
 void check(Node* program, vector<Node*> &errors) {
     symbols.clear();
@@ -1555,6 +1586,14 @@ void check(Node* program, vector<Node*> &errors) {
             if (problem != nullptr) {
                 checker_errors.push_back(problem);
             }
+        }
+    }
+
+    // after all the names are in, so a file that asks for one twice is fine
+    for (size_t i = 0; i < program->children.size(); i = i + 1) {
+        Node* line = program->children[i];
+        if (line->kind == NodeKind::Include) {
+            hand_on_includes(line);
         }
     }
 
