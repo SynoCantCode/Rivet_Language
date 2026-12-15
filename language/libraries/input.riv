@@ -2,6 +2,9 @@
 // the kernel writes each player's buttons and stick into the input spot, a game only reads it
 // players are 1 to 14
 
+// stick direction uses fmath.length_2d
+include fmath
+
 // where the input spot is, 16 bytes per player (os/constants/controllers_constants.riv)
 const unsigned int SPOT = 0x00FFFF00
 
@@ -78,6 +81,28 @@ endfn
 // the stick, -127 down to 127 up
 fn int stick_y(int player)
     return signed_byte(byte_at(player, 3))
+endfn
+
+// a stick pushed x right and y up (each -1.0 to 1.0) as a direction and a strength
+// out[0] is the right amount and out[1] the up amount, both -1.0 to 1.0
+// pushes shorter than dead_zone (0.0 to under 1.0) count as nothing
+// the strength starts at 0.0 just past the dead zone and reaches 1.0 at a full push
+fn void stick_direction(float x, float y, float dead_zone, float^ out)
+    float length = fmath.length_2d(x, y)
+    if (length <= dead_zone or length == 0.0 or dead_zone >= 1.0)
+        out[0] = 0.0
+        out[1] = 0.0
+        return
+    endif
+    float strength = fmath.min((length - dead_zone) / (1.0 - dead_zone), 1.0)
+    out[0] = x / length * strength
+    out[1] = y / length * strength
+endfn
+
+// the stick of a player as a direction and a strength, see stick_direction
+// out[0] is the right amount and out[1] the up amount, both -1.0 to 1.0
+fn void stick(int player, float dead_zone, float^ out)
+    stick_direction((stick_x(player) as float) / 127.0, (stick_y(player) as float) / 127.0, dead_zone, out)
 endfn
 
 // tilt left right, -90 left to 90 right
