@@ -34,3 +34,159 @@ extern fn float sin(float angle)
 
 // cosine of an angle in radians
 extern fn float cos(float angle)
+
+// ---- the parts below are written in Rivet, not assembly ----
+// every angle in this library is in radians (a full turn is TAU)
+
+// pi, half of it, a full turn and the size of one degree in radians
+// 90.0 * DEGREES is a quarter turn
+const float PI = 3.14159265
+const float HALF_PI = 1.57079633
+const float TAU = 6.28318531
+const float DEGREES = 0.017453292
+
+// an angle in degrees turned into radians
+fn float to_radians(float degrees)
+    return degrees * DEGREES
+endfn
+
+// an angle in radians turned into degrees
+fn float to_degrees(float radians)
+    return radians / DEGREES
+endfn
+
+// a when t is 0.0, b when t is 1.0, and along the line between them
+fn float lerp(float a, float b, float t)
+    return a + (b - a) * t
+endfn
+
+// like lerp but it starts and ends slowly, t is kept from 0.0 to 1.0
+fn float smooth_lerp(float a, float b, float t)
+    float kept = clamp(t, 0.0, 1.0)
+    float eased = kept * kept * (3.0 - 2.0 * kept)
+    return lerp(a, b, eased)
+endfn
+
+// move value toward goal by at most step and never past it
+fn float move_toward(float value, float goal, float step)
+    if (goal - value > step)
+        return value + step
+    elif (value - goal > step)
+        return value - step
+    endif
+    return goal
+endfn
+
+// how long an arrow of x and y is
+fn float length_2d(float x, float y)
+    return sqrt(x * x + y * y)
+endfn
+
+// how long an arrow of x and y and z is
+fn float length_3d(float x, float y, float z)
+    return sqrt(x * x + y * y + z * z)
+endfn
+
+// how far apart two points are, flat
+fn float distance_2d(float x1, float y1, float x2, float y2)
+    return length_2d(x2 - x1, y2 - y1)
+endfn
+
+// how far apart two points are, in 3D
+fn float distance_3d(float x1, float y1, float z1, float x2, float y2, float z2)
+    return length_3d(x2 - x1, y2 - y1, z2 - z1)
+endfn
+
+// x rounded down, so 2.7 is 2.0 and -2.3 is -3.0 (x must be under about 2 billion)
+fn float floor(float x)
+    int whole = x as int
+    // a cut toward zero went the wrong way for a negative number
+    if ((whole as float) > x)
+        whole = whole - 1
+    endif
+    return whole as float
+endfn
+
+// x rounded up, so 2.1 is 3.0 and -2.7 is -2.0
+fn float ceil(float x)
+    return 0.0 - floor(0.0 - x)
+endfn
+
+// x rounded to the nearest whole number, halves go up
+fn float round(float x)
+    return floor(x + 0.5)
+endfn
+
+// the part of x after the point, 5.25 is 0.25 and -5.25 is 0.75
+fn float fraction_part(float x)
+    return x - floor(x)
+endfn
+
+// x with whole laps of size taken away, so the answer is from 0.0 up to size
+// size must be above 0.0
+fn float mod(float x, float size)
+    return x - size * floor(x / size)
+endfn
+
+// an angle turned into the same angle from -PI to PI
+fn float wrap_angle(float angle)
+    return angle - TAU * round(angle / TAU)
+endfn
+
+// the angle of a number from 0.0 to 1.0 (a short polynomial, the last step of atan2)
+fn float atan_up_to_one(float r)
+    float r2 = r * r
+    float sum = -0.01172120
+    sum = sum * r2 + 0.05265332
+    sum = sum * r2 - 0.11643287
+    sum = sum * r2 + 0.19354346
+    sum = sum * r2 - 0.33262347
+    sum = sum * r2 + 0.99997726
+    return sum * r
+endfn
+
+// which way the point x y is from the middle, from -PI to PI
+// 0.0 is along +x, HALF_PI along +y, 0.0 if x and y are both 0.0
+fn float atan2(float y, float x)
+    float ax = abs(x)
+    float ay = abs(y)
+    if (ax == 0.0 and ay == 0.0)
+        return 0.0
+    endif
+    // the short side over the long side is from 0.0 to 1.0
+    float angle = atan_up_to_one(min(ax, ay) / max(ax, ay))
+    // if y is the long side the angle is the other way round in the quarter
+    if (ay > ax)
+        angle = HALF_PI - angle
+    endif
+    // a negative x is in the left half
+    if (x < 0.0)
+        angle = PI - angle
+    endif
+    // a negative y is in the bottom half
+    if (y < 0.0)
+        angle = 0.0 - angle
+    endif
+    return angle
+endfn
+
+// tangent of an angle in radians (the angle must not be a quarter turn)
+fn float tan(float angle)
+    return sin(angle) / cos(angle)
+endfn
+
+// the angle whose sine is x, from -HALF_PI to HALF_PI (x is kept from -1.0 to 1.0)
+fn float asin(float x)
+    float kept = clamp(x, -1.0, 1.0)
+    return atan2(kept, sqrt(1.0 - kept * kept))
+endfn
+
+// the angle whose cosine is x, from 0.0 to PI (x is kept from -1.0 to 1.0)
+fn float acos(float x)
+    return HALF_PI - asin(x)
+endfn
+
+// a random float from low up to (not including) high
+fn float random_float_between(float low, float high)
+    return low + random() * (high - low)
+endfn
