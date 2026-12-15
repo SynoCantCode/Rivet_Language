@@ -68,7 +68,7 @@ fn float smooth_lerp(float a, float b, float t)
 endfn
 
 // move value toward goal by at most step and never past it
-fn float move_toward(float value, float goal, float step)
+fn float step_toward(float value, float goal, float step)
     if (goal - value > step)
         return value + step
     elif (value - goal > step)
