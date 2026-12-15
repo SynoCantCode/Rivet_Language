@@ -1,0 +1,127 @@
+// kinematics: things that move, in meters and seconds
+// layer 1 is the constant acceleration equations, one small function each
+// layer 2 is a Body that keeps a position and a velocity and runs the equations on them
+// a Body is moved by accelerations: gravity, a jump boost, drag and so on all add up
+
+include fmath
+
+// the time one frame takes, in seconds (60 frames a second)
+const float FRAME = 0.016666667
+
+// one moving thing
+// x y z is where it is, vx vy vz how fast it goes in meters per second
+// ax ay az is the acceleration it gets this frame in meters per second per second
+struct Body
+    float x
+    float y
+    float z
+    float vx
+    float vy
+    float vz
+    float ax
+    float ay
+    float az
+endstruct
+
+// ---- layer 1: the equations, each on one axis ----
+
+// v = v0 + a t: the velocity after t seconds of acceleration a
+fn float final_velocity(float v0, float a, float t)
+    return v0 + a * t
+endfn
+
+// dx = v0 t + a t t / 2: how far it moves in t seconds
+fn float displacement(float v0, float a, float t)
+    return v0 * t + 0.5 * a * t * t
+endfn
+
+// x = x0 + dx: where it is after t seconds
+fn float final_position(float x0, float v0, float a, float t)
+    return x0 + displacement(v0, a, t)
+endfn
+
+// v v = v0 v0 + 2 a d: how fast it is going after moving a distance
+// gives the speed (0.0 or more), 0.0 too if it stops before that distance
+fn float final_speed_after(float v0, float a, float distance)
+    float squared = v0 * v0 + 2.0 * a * distance
+    if (squared <= 0.0)
+        return 0.0
+    endif
+    return fmath.sqrt(squared)
+endfn
+
+// seconds until the velocity v0 becomes v, minus 1.0 if it never does (a is 0.0)
+fn float time_to_reach_velocity(float v0, float a, float v)
+    if (a == 0.0)
+        return 0.0 - 1.0
+    endif
+    return (v - v0) / a
+endfn
+
+// how far it moves until the velocity v0 becomes v, minus 1.0 if it never does (a is 0.0)
+fn float distance_to_reach_velocity(float v0, float a, float v)
+    if (a == 0.0)
+        return 0.0 - 1.0
+    endif
+    return (v * v - v0 * v0) / (2.0 * a)
+endfn
+
+// the acceleration drag gives to a velocity on one axis, it always works against it
+fn float drag_acceleration(float velocity, float strength)
+    return 0.0 - strength * velocity
+endfn
+
+// ---- layer 2: a body ----
+
+// put a body at x y z, standing still and with nothing pushing it
+fn void start(Body^ b, float x, float y, float z)
+    b.x = x
+    b.y = y
+    b.z = z
+    set_velocity(b, 0.0, 0.0, 0.0)
+    clear_acceleration(b)
+endfn
+
+// set how fast it is going right now
+fn void set_velocity(Body^ b, float vx, float vy, float vz)
+    b.vx = vx
+    b.vy = vy
+    b.vz = vz
+endfn
+
+// add an acceleration for this frame, accelerations from different sources add up
+fn void add_acceleration(Body^ b, float ax, float ay, float az)
+    b.ax = b.ax + ax
+    b.ay = b.ay + ay
+    b.az = b.az + az
+endfn
+
+// forget this frame's accelerations
+fn void clear_acceleration(Body^ b)
+    b.ax = 0.0
+    b.ay = 0.0
+    b.az = 0.0
+endfn
+
+// move the body for t seconds: the position and velocity it has now are the starting ones
+// the answers are written back, then the accelerations are cleared
+fn void advance(Body^ b, float t)
+    // positions first, they use the velocity from before
+    b.x = final_position(b.x, b.vx, b.ax, t)
+    b.y = final_position(b.y, b.vy, b.ay, t)
+    b.z = final_position(b.z, b.vz, b.az, t)
+    b.vx = final_velocity(b.vx, b.ax, t)
+    b.vy = final_velocity(b.vy, b.ay, t)
+    b.vz = final_velocity(b.vz, b.az, t)
+    clear_acceleration(b)
+endfn
+
+// move the body for one frame
+fn void advance_frame(Body^ b)
+    advance(b, FRAME)
+endfn
+
+// how fast it goes in any direction
+fn float speed(Body^ b)
+    return fmath.length_3d(b.vx, b.vy, b.vz)
+endfn
