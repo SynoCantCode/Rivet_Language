@@ -2,6 +2,7 @@
 include gpu
 include input
 include allmath
+include kinematics
 include time
 include place
 include camera
