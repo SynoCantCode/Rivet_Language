@@ -1,7 +1,8 @@
-// gpu: a game's drawing, through the command ring (docs/GPU_driver_plan.md)
+// gpu: a game's drawing, through the command ring (docs/plans/done/GPU_driver_plan.md)
 // each call adds one 64-byte command to the frame, end_frame_and_stop hands the frame to the gpu
 // start once, then every frame: matrix and draw for each object, then end_frame_and_stop
 include os
+include fmath
 
 // the command ring: 8 MB, a frame may use half
 const int AREA_SIZE = 8388608
@@ -117,7 +118,7 @@ endstruct
 // the light for lit triangles: a color everywhere, then 2 suns
 // sun_directions: x, y, z toward sun 0, then sun 1 (16384 = 1.0, camera space)
 // colors are 0xRRGGBB
-struct Lights
+struct Suns
     unsigned int ambient
     int sun_directions[6]
     unsigned int sun_colors[2]
@@ -398,7 +399,7 @@ endfn
 
 // SUN LIGHTS: ambient and 2 suns for the lit triangles after it
 // ambient bits 0-23, sun k's x, y, z 16 bits each from bit 24 + 48k, sun k's color at bit 216 + 24k
-fn void sun_lights(Lights^ l)
+fn void suns(Suns^ l)
     unsigned int^ command = new_command(KIND_SUN_LIGHTS)
     if (command == 0 as unsigned int^)
         return
@@ -811,6 +812,23 @@ fn void shine_strength(int kind, int strength)
         return
     endif
     os.gpu_setting(SET_SHINE_ROW, (1 SHL 31) OR (kind SHL 25) OR fit(strength, 0, 255))
+endfn
+
+// fill one shine kind's whole table and set its strength
+// a higher sharpness gives a smaller and harder highlight
+fn void shine_sharpness(int kind, int sharpness, int strength)
+    // how close to the mirror direction this row is from 0.0 to 1.0
+    float here = 0.0
+    // the highlight for this row and for the row after it
+    int highlight = 0
+    int next = 0
+    for (int row = 0; row < 512; row = row + 1)
+        here = (row + 1) as float / 512.0
+        highlight = next
+        next = (255.0 * fmath.pow(here, sharpness) + 0.5) as int
+        shine_row(kind, row, highlight, next)
+    endfor
+    shine_strength(kind, strength)
 endfn
 
 // the gpu's speed for the last second, see os.gpu_stats: stats needs room for STATS_WORDS ints

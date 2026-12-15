@@ -1,0 +1,216 @@
+// text: draw words with a .FNT font (made by tools/make_font.py)
+
+include gpu
+include os
+
+// fonts load here, 4 MB each, in the texture slots from 255 down
+const unsigned int FONT_MEMORY = 0x38000000
+const int FONT_ROOM = 0x400000
+const int MOST_FONTS = 8
+const int FILE_HEADER = 128
+const int RFNT_TAG = 0x544E4652
+
+int fonts_loaded = 0
+gpu.TriangleStruct corner_pair
+int flat[12]
+
+struct Font
+    int slot
+    int height
+    int pad
+    int box_w
+    int box_h
+    int widths[96]
+    // change these any time
+    int size
+    unsigned int color
+    unsigned int bottom_color
+    int distance
+endstruct
+
+// load a font once, gives back 0 or minus an error
+fn int load_font(Font^ font, str name)
+    if (fonts_loaded >= MOST_FONTS)
+        return -1
+    endif
+    unsigned int where = FONT_MEMORY + (fonts_loaded * FONT_ROOM) as unsigned int
+    int size = os.load_file(name, where, FONT_ROOM)
+    if (size < 0)
+        return size
+    endif
+    int^ header = where as int^
+    if (size < FILE_HEADER or header[0] != RFNT_TAG)
+        return -1
+    endif
+    int slot = 255 - fonts_loaded
+    unsigned int picture = where + FILE_HEADER as unsigned int
+    int got = gpu.check_rtx(slot, picture, size - FILE_HEADER, gpu.CLAMP_U OR gpu.CLAMP_V)
+    if (got < 0)
+        return got
+    endif
+    unsigned char^ bytes = where as unsigned char^
+    for (int i = 0; i < 96; i = i + 1)
+        font.widths[i] = bytes[16 + i] as int
+    endfor
+    int^ picture_header = picture as int^
+    font.slot = slot
+    font.height = header[2]
+    font.pad = header[3]
+    font.box_w = (1 SHL picture_header[3]) / 12
+    font.box_h = (1 SHL picture_header[4]) / 8
+    font.size = header[2]
+    font.color = 0xFFFFFFFF as unsigned int
+    font.bottom_color = 0 as unsigned int
+    font.distance = 0
+    fonts_loaded = fonts_loaded + 1
+    return 0
+endfn
+
+// where a letter is in the list, unknown ones show as ?
+fn int place_in_font(char c)
+    int k = (c as int) - 32
+    if (k < 0 or k > 94)
+        k = 31
+    endif
+    return k
+endfn
+
+// how many pixels wide the words would be
+fn int width(Font^ font, str words)
+    int total = 0
+    for (int i = 0; i < words.len; i = i + 1)
+        total = total + font.widths[place_in_font(words[i])]
+    endfor
+    return total * font.size / font.height
+endfn
+
+// one corner of the letter: a point and a spot in the picture
+fn void corner(int k, float x, float y, int u, int v)
+    corner_pair.corners[k * 3] = (x * 65536.0) as int
+    corner_pair.corners[k * 3 + 1] = (y * 65536.0) as int
+    corner_pair.corners[k * 3 + 2] = 0
+    corner_pair.uv[k * 2] = u * 256
+    corner_pair.uv[k * 2 + 1] = v * 256
+endfn
+
+// how much of its box a letter uses
+fn int box_wide(Font^ font, int k)
+    int wide = font.widths[k] + 2 * font.pad
+    if (wide > font.box_w)
+        wide = font.box_w
+    endif
+    return wide
+endfn
+
+// the 2 triangles of one letter, placed by the current matrix
+fn void letter_box(Font^ font, int k, float left, float top, float right, float bottom)
+    int wide = box_wide(font, k)
+    int u = (k % 12) * font.box_w
+    int v = (k / 12) * font.box_h
+
+    // our texture without changing what the game picked
+    unsigned int^ command = gpu.new_command(gpu.KIND_TEXTURE)
+    if (command != 0 as unsigned int^)
+        command[0] = (font.slot OR 0x100) as unsigned int
+    endif
+
+    unsigned int upper = font.color
+    unsigned int lower = font.bottom_color
+    if (lower == 0 as unsigned int)
+        lower = upper
+    endif
+
+    corner_pair.colors[0] = upper
+    corner_pair.colors[1] = upper
+    corner_pair.colors[2] = lower
+    corner(0, left, top, u, v)
+    corner(1, right, top, u + wide, v)
+    corner(2, right, bottom, u + wide, v + font.box_h)
+    gpu.triangle(&corner_pair)
+
+    corner_pair.colors[0] = upper
+    corner_pair.colors[1] = lower
+    corner_pair.colors[2] = lower
+    corner(0, left, top, u, v)
+    corner(1, right, bottom, u + wide, v + font.box_h)
+    corner(2, left, bottom, u, v + font.box_h)
+    gpu.triangle(&corner_pair)
+
+    // put the games own texture back
+    gpu.restore_look()
+endfn
+
+// a flat matrix that sits this deep in front of the camera
+fn void face_screen(float deep)
+    for (int i = 0; i < 12; i = i + 1)
+        flat[i] = 0
+    endfor
+    flat[0] = 65536
+    flat[5] = 65536
+    flat[10] = 65536
+    flat[11] = (deep * 65536.0) as int
+    gpu.matrix(&flat[0])
+endfn
+
+// draw one letter on the screen and give back how far to move right
+fn int letter(Font^ font, char c, int x, int y)
+    int k = place_in_font(c)
+    float scale = (font.size as float) / (font.height as float)
+    float left = (x as float) - (font.pad as float) * scale
+    float top = (y as float) - (font.pad as float) * scale
+    float right = left + (box_wide(font, k) as float) * scale
+    float bottom = top + (font.box_h as float) * scale
+
+    // distance 0 is on top of everything, else it sits that far into the world
+    float deep = 738.0
+    corner_pair.switches = gpu.COLOR_WRITE OR gpu.HAS_UV
+    if (font.distance > 0)
+        deep = font.distance as float
+        corner_pair.switches = corner_pair.switches OR gpu.DEPTH_TEST
+    endif
+    corner_pair.blend = 1
+    face_screen(deep)
+
+    // screen pixels to world units at that depth
+    float per_pixel = deep / 738.0
+    letter_box(font, k, (left - 640.0) * per_pixel, (360.0 - top) * per_pixel, (right - 640.0) * per_pixel, (360.0 - bottom) * per_pixel)
+    return font.widths[k] * font.size / font.height
+endfn
+
+// draw a line or lines of text with its top left at x y
+fn void draw(Font^ font, str words, int x, int y)
+    int at = x
+    int down = y
+    for (int i = 0; i < words.len; i = i + 1)
+        if (words[i] == '\n')
+            at = x
+            down = down + font.size
+        else
+            at = at + letter(font, words[i], at, down)
+        endif
+    endfor
+endfn
+
+// words on whatever was last placed, tall is the letter height in world units
+fn void draw_here(Font^ font, str words, float tall)
+    float scale = tall / (font.height as float)
+    float pad = (font.pad as float) * scale
+    float across = 0.0
+    float down = 0.0
+    corner_pair.switches = gpu.COLOR_WRITE OR gpu.HAS_UV OR gpu.DEPTH_TEST
+    corner_pair.blend = 1
+    for (int i = 0; i < words.len; i = i + 1)
+        if (words[i] == '\n')
+            across = 0.0
+            down = down - tall
+        else
+            int k = place_in_font(words[i])
+            float left = across - pad
+            float top = down + pad
+            float right = left + (box_wide(font, k) as float) * scale
+            float bottom = top - (font.box_h as float) * scale
+            letter_box(font, k, left, top, right, bottom)
+            across = across + (font.widths[k] as float) * scale
+        endif
+    endfor
+endfn

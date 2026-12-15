@@ -1,5 +1,5 @@
 // AI generated
-// shows a .TTX texture file as pictures: every mip level, as the GPU will show it
+// shows .TTX and .RTX textures and .FNT fonts as pictures: every mip level, as the GPU will show it
 const vscode = require("vscode");
 
 const FORMAT_NAMES = ["565", "1555", "4444"];
@@ -67,8 +67,20 @@ function sizesThatFit(length) {
     return fits;
 }
 
+// a .FNT is a 128 byte font header and then an ordinary RTEX texture
+function readFont(bytes) {
+    if (bytes.length < 160 || String.fromCharCode(...bytes.subarray(0, 4)) !== "RFNT") return null;
+    const view = new DataView(bytes.buffer, bytes.byteOffset, 16);
+    return { height: view.getUint32(8, true), pad: view.getUint32(12, true) };
+}
+
 // what the page needs to know about the file
 function describe(bytes) {
+    const font = readFont(bytes);
+    if (font) {
+        const inside = describe(bytes.subarray(128));
+        return { ...inside, start: 128 + inside.start, font };
+    }
     const header = readHeader(bytes);
     if (header) {
         return { header: true, start: 32, sizes: [[header.log2w, header.log2h]], format: header.format };
@@ -184,11 +196,24 @@ function drawLevel(log2w, log2h, level, zoom) {
         }
     }
     canvas.getContext("2d").putImageData(picture, 0, 0);
+    // fonts have white letters so they need a dark back
+    if (info.font) canvas.style.background = "#14182a";
+    if (info.font && level === 0) drawBoxes(canvas, w, h);
     const box = document.createElement("div");
     box.className = "level";
     box.appendChild(canvas);
     box.appendChild(document.createTextNode("level " + level + ": " + w + " x " + h));
     return box;
+}
+
+// the 12 x 8 boxes the letters sit in
+function drawBoxes(canvas, w, h) {
+    const pen = canvas.getContext("2d");
+    const wide = Math.floor(w / 12);
+    const tall = Math.floor(h / 8);
+    pen.fillStyle = "rgba(90, 110, 170, 0.8)";
+    for (let i = 0; i <= 12; i++) pen.fillRect(i * wide, 0, 1, tall * 8);
+    for (let j = 0; j <= 8; j++) pen.fillRect(0, j * tall, wide * 12, 1);
 }
 
 function draw() {
@@ -209,6 +234,7 @@ function draw() {
 function facts() {
     let text = length + " bytes, ";
     text += info.header ? "RTEX header" : "no header (size and format guessed)";
+    if (info.font) text += ", font with letters " + info.font.height + " tall";
     document.getElementById("facts").textContent = text;
 }
 

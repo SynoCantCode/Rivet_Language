@@ -78,6 +78,10 @@ fn void check()
         return
     endif
     next_at = next_at + second
+    //after a long idle the time is far behind so jump to now
+    if (now > next_at)
+        next_at = now + second
+    endif
     measure()
     if (gpu_constants.PROFILER_PRINT == 1)
         print_line()

@@ -1,4 +1,4 @@
-//the GPU's doorbell and frame counter (docs/GPU_driver_plan.md)
+//the GPU's doorbell and frame counter (docs/plans/done/GPU_driver_plan.md)
 include gpu_constants
 
 //one GPU register

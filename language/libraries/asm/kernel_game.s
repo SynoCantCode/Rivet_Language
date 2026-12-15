@@ -1,6 +1,6 @@
-# game.s: the code for libraries/game.riv.
-# game.enter saves the kernel's registers and starts the game in user mode.
-# game.leave loads them again, so to the kernel it looks like game.enter just returned.
+# kernel_game.s: the code for libraries/kernel_game.riv.
+# kernel_game.enter saves the kernel's registers and starts the game in user mode.
+# kernel_game.leave loads them again, so to the kernel it looks like kernel_game.enter just returned.
 
 .equ MPP_BITS, 0x1800
 .equ GAME_START_RULE, 0x04000000
@@ -14,13 +14,13 @@
 
     .text
 
-.globl game.enter
-.globl game.leave
-.globl game.limit_memory
+.globl kernel_game.enter
+.globl kernel_game.leave
+.globl kernel_game.limit_memory
 
-# game.enter: run the game at an address in user mode
+# kernel_game.enter: run the game at an address in user mode
 # a0 = the address of the game's first instruction
-# gives back a0 = the result game.leave was given
+# gives back a0 = the result kernel_game.leave was given
 # step 1: save ra, sp and s0 to s11, the registers a caller expects unchanged after a call, and mstatus
 # step 2: mstatus bits 12 and 11 (MPP, 0x1800) say which mode mret goes to, 00 = user mode
 # step 3: mepc says where mret goes, the game's first instruction
@@ -28,7 +28,7 @@
 # step 5: a clean float state, round to nearest and no flags
 # step 6: mret, into the game
 
-game.enter:
+kernel_game.enter:
     la   t0, kernel_saved
     sw   ra, 0(t0)
     sw   sp, 4(t0)
@@ -54,13 +54,13 @@ game.enter:
     csrw fcsr, zero
     mret
 
-# game.leave: leave the game, the kernel carries on right after game.enter
-# a0 = the result, game.enter gives it back
+# kernel_game.leave: leave the game, the kernel carries on right after kernel_game.enter
+# a0 = the result, kernel_game.enter gives it back
 # it is called from the trap handler, so it runs on the trap stack, and that stack is dropped:
 # mscratch gets the trap stack's top again, ready for the next trap
-# then mstatus and every saved register come back, and ret returns to whoever called game.enter
+# then mstatus and every saved register come back, and ret returns to whoever called kernel_game.enter
 
-game.leave:
+kernel_game.leave:
     la   t0, trap_stack_top
     csrw mscratch, t0
 
@@ -83,7 +83,7 @@ game.leave:
     lw   s11, 52(t0)
     ret
 
-# game.limit_memory: the memory rules (pmp) for user mode, once before the first game
+# kernel_game.limit_memory: the memory rules (pmp) for user mode, once before the first game
 # takes nothing
 # gives back nothing
 # rule 0: pmpaddr0 = 0x1000_0000 / 4, the game's start. Its own byte is off, it only marks where rule 1 begins
@@ -96,7 +96,7 @@ game.leave:
 # pmpcfg0 holds rules 0 to 3, one byte each: rule 0 in bits 7-0, rule 1 in 15-8, rule 2 in 23-16, rule 3 in 31-24
 # anything else a game touches traps into the kernel
 
-game.limit_memory:
+kernel_game.limit_memory:
     li   t0, GAME_START_RULE
     csrw pmpaddr0, t0
     li   t0, GAME_END_RULE

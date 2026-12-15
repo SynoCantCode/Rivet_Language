@@ -1,15 +1,35 @@
-// game: running a game in user mode, for the operating system
-// the code for these is assembly in libraries/asm/game.s
+// game: the loop every game has
 
-// run the game whose first instruction is at address, in user mode
-// it only comes back when the kernel calls leave, and gives back what leave was given
-extern fn int enter(unsigned int address)
+include gpu
+include input
+include os
 
-// leave the game for good, the kernel carries on right after its game.enter, which gives back result
-// only call it from the trap handler while a game runs
-extern fn void leave(int result)
+int began = 0
+bool timing = false
 
-// set the memory rules for user mode, once before the first game
-// a game may only touch its own memory (0x1000_0000 to the end of ddr3), uart2 for print
-// and read the input spot
-extern fn void limit_memory()
+// a black screen so the last frame does not stay up after quitting
+fn void clear_screen()
+    if (gpu.area_start == 0 as unsigned int)
+        return
+    endif
+    gpu.background(0xFF000000 as unsigned int)
+    gpu.end_frame_and_stop()
+endfn
+
+// false while player 1 holds L and R, until the home menu exists
+fn bool running()
+    if (input.held(1, input.L) and input.held(1, input.R))
+        clear_screen()
+        return false
+    endif
+    return true
+endfn
+
+// time since the first call
+fn float seconds()
+    if (timing == false)
+        began = os.time_ms()
+        timing = true
+    endif
+    return (os.time_ms() - began) as float / 1000.0
+endfn

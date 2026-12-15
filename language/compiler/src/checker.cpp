@@ -347,8 +347,13 @@ Node* type_of_unary(Node* node) {
 
     // &hp is the address of hp so the side has to be something stored in memory
     // the address of another file's variable would let it be changed from here
-    if (node->left->kind == NodeKind::Field && node->left->left->kind == NodeKind::Name) {
-        Node* owner = find_name(node->left->left->text);
+    //an item like &camera.facing[2] is found by walking down to the camera.facing part
+    Node* stored = node->left;
+    while (stored->kind == NodeKind::Index) {
+        stored = stored->left;
+    }
+    if (stored->kind == NodeKind::Field && stored->left->kind == NodeKind::Name) {
+        Node* owner = find_name(stored->left->text);
         if (owner != nullptr && owner->kind == NodeKind::Include) {
             add_error("can't take the address of something in " + owner->text + ", only " + owner->text + " can change it", node->line);
             return nullptr;
@@ -451,7 +456,7 @@ Node* find_const_in_file(Node* include, string name) {
 
 // works out the type of something like timer.MTIME, a variable or const from an included file
 // any of them can be read from here but only their own file can change them
-// numbers, bool, str and addresses can be shared, arrays and structs can't yet
+// numbers, bool, str, addresses and arrays of those can be shared, structs can't yet
 Node* type_of_file_const(Node* include, Node* node) {
     Node* declared = find_const_in_file(include, node->text);
     if (declared == nullptr) {
@@ -462,10 +467,25 @@ Node* type_of_file_const(Node* include, Node* node) {
     bool can_share = is_number_type(type) == true || type->text == "bool" || type->text == "^" ||
                      same_type(type, str_type) == true;
     if (can_share == false) {
-        add_error(node->text + " in " + include->text + " is an array or a struct, those can't be shared yet", node->line);
+        add_error(node->text + " in " + include->text + " is a struct or holds structs, those can't be shared yet", node->line);
         return nullptr;
     }
-    return type;
+    //with its sizes if its an array
+    Node* whole = declared_type(declared);
+    for (Node* array = whole; array->text == "[]"; array = array->left) {
+        //a size named by a const means nothing outside its file so put its number there
+        if (array->right->kind == NodeKind::Name) {
+            Node* named = find_const_in_file(include, array->right->text);
+            if (named != nullptr && named->right != nullptr) {
+                array->right = named->right;
+            }
+        }
+        if (array->right->kind != NodeKind::Number) {
+            add_error("the size of " + node->text + " in " + include->text + " has to be a number or a const number to be shared", node->line);
+            return nullptr;
+        }
+    }
+    return whole;
 }
 
 // works out the type of a field like hero.hp by looking inside the struct

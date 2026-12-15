@@ -65,6 +65,82 @@ const definitionProvider = {
     },
 };
 
+// the call the cursor is inside: the function name and which input we are on
+function callAt(line, column) {
+    // hide the insides of strings and drop comments so their brackets and commas do not count
+    const code = line.slice(0, column).replace(/"[^"]*"?/g, "_").replace(/\/\/.*$/, "");
+    let depth = 0;
+    let which = 0;
+    for (let i = code.length - 1; i >= 0; i--) {
+        const c = code[i];
+        if (c === ")" || c === "]") {
+            depth++;
+        } else if (c === "[") {
+            depth--;
+        } else if (c === "(") {
+            if (depth > 0) {
+                depth--;
+                continue;
+            }
+            const m = /([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s*$/.exec(code.slice(0, i));
+            // a bracket with no name in front is only grouping so keep looking
+            if (m) return { name: m[1], which };
+            which = 0;
+        } else if (c === "," && depth === 0) {
+            which++;
+        }
+    }
+    return null;
+}
+
+// where each input sits inside the function's first line
+function inputsOf(text) {
+    const open = text.indexOf("(");
+    const close = text.lastIndexOf(")");
+    const inputs = [];
+    if (open < 0 || close < 0) return inputs;
+    let at = open + 1;
+    for (const part of text.slice(open + 1, close).split(",")) {
+        const word = part.trim();
+        if (word) {
+            const start = text.indexOf(word, at);
+            inputs.push({ start, end: start + word.length, name: word.split(/\s+/).pop() });
+        }
+        at += part.length + 1;
+    }
+    return inputs;
+}
+
+// the pop up while you type a call: every input in order with its description
+const signatureProvider = {
+    provideSignatureHelp(document, position) {
+        const call = callAt(document.lineAt(position.line).text, position.character);
+        if (!call) return null;
+        const index = getIndex(document);
+        const def = rivet.resolveToken(index, call.name, document.uri.fsPath);
+        if (!def || def.kind !== "fn") return null;
+
+        const inputs = inputsOf(def.text);
+        // the note has one line per input like  - kind: the slot
+        const note = rivet.noteFor(index.root, def);
+        const list = inputs.map((input, i) => {
+            const found = new RegExp("^- " + input.name + ":(.*)$", "m").exec(note);
+            const name = i === call.which ? "**" + input.name + "**" : input.name;
+            return "- " + name + (found ? ": " + found[1].trim() : "");
+        });
+
+        const about = [list.join("\n"), def.comments.join("  \n")].filter(Boolean).join("\n\n");
+        const signature = new vscode.SignatureInformation(def.text, new vscode.MarkdownString(about));
+        signature.parameters = inputs.map((input) => new vscode.ParameterInformation([input.start, input.end]));
+
+        const help = new vscode.SignatureHelp();
+        help.signatures = [signature];
+        help.activeSignature = 0;
+        help.activeParameter = call.which;
+        return help;
+    },
+};
+
 // a call hierarchy entry for a Rivet function
 function itemForDef(def) {
     const range = new vscode.Range(def.line, 0, def.endLine, 0);
@@ -171,6 +247,7 @@ function activate(context) {
     // Rivet files
     const rivFiles = { language: "rivet" };
     context.subscriptions.push(vscode.languages.registerHoverProvider(rivFiles, hoverProvider));
+    context.subscriptions.push(vscode.languages.registerSignatureHelpProvider(rivFiles, signatureProvider, "(", ","));
     context.subscriptions.push(vscode.languages.registerDefinitionProvider(rivFiles, definitionProvider));
     context.subscriptions.push(vscode.languages.registerCallHierarchyProvider(rivFiles, callHierarchyProvider));
 

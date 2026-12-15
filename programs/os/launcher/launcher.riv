@@ -3,7 +3,7 @@ include background_load
 include print
 include string
 include cpu
-include game
+include kernel_game
 include kernel_constants
 include card_constants
 include fat32_constants
@@ -13,7 +13,7 @@ include pc_link
 
 //set when the game crashed instead of exiting
 bool game_crashed = false
-//true while a game runs (between game.enter and its return)
+//true while a game runs (between kernel_game.enter and its return)
 bool game_running = false
 
 //the folder name of the game that is running, like "TEST"
@@ -42,7 +42,7 @@ fn void run_loaded(int size)
     pc_link.stop_listening()
     game_crashed = false
     game_running = true
-    int code = game.enter(kernel_constants.GAME_ADDRESS)
+    int code = kernel_game.enter(kernel_constants.GAME_ADDRESS)
     game_running = false
     //a load the game started stops with it
     background_load.cancel()
@@ -91,7 +91,7 @@ fn void end_crashed_game(int cause, int address)
     print.hex(cpu.trap_value())
     print.nl()
     game_crashed = true
-    game.leave(0)
+    kernel_game.leave(0)
 endfn
 
 //true if size bytes from address are all inside the game's memory

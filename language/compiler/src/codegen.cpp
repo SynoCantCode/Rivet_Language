@@ -60,7 +60,17 @@ struct Slot {
     int size;
     //true if it can never be negative
     bool is_unsigned;
+    //1 means it lives in s1 and 0 means it lives on the stack
+    int reg = 0;
+    //true if that register is fs1 and not s1
+    bool in_float = false;
 };
+
+//how many variables are in registers right now
+int regs_used = 0;
+int float_regs_used = 0;
+//s1 to s11 can hold variables
+const int MOST_REGS = 11;
 
 //every variable of the function we are writing
 vector<Slot> slots;
@@ -119,6 +129,20 @@ void gen_for(Node* node);
 void gen_break(Node* node);
 void gen_continue(Node* node);
 void gen_value(Node* node);
+bool is_int_math(Node* node);
+void gen_math(Node* node, string target);
+void gen_branch_false(Node* condition, string label);
+bool is_simple_value(Node* node);
+bool gen_quick_item(Node* node);
+bool leaves_t0_alone(Node* value);
+int shift_for(int size);
+void gen_float_value(Node* node, bool is_double);
+void gen_float_math(Node* node, bool is_double, string target);
+bool is_float_type(Node* type);
+bool is_double_type(Node* type);
+string float_end(bool is_double);
+string float_load(bool is_double);
+string float_store(bool is_double);
 void gen_wide_value(Node* node);
 void gen_wide_binary(Node* node);
 void gen_wide_compare(Node* node);
@@ -751,6 +775,11 @@ void open_slot_level() {
 void close_slot_level() {
     //the newest levels variables are always the last ones in the list
     while (slots.size() > 0 && slots.back().level == slot_level) {
+        if (slots.back().reg > 0 && slots.back().in_float == true) {
+            float_regs_used = float_regs_used - 1;
+        } else if (slots.back().reg > 0) {
+            regs_used = regs_used - 1;
+        }
         slots.pop_back();
     }
     slot_level = slot_level - 1;
@@ -761,6 +790,198 @@ void close_slot_level() {
 string new_label(string word) {
     label_count = label_count + 1;
     return word + "_" + to_string(label_count);
+}
+
+unsigned long long number_from_text(string text);
+
+// the register a variable lives in like s1 or nothing if this is not one
+string register_of(Node* node) {
+    if (node->kind != NodeKind::Name) {
+        return "";
+    }
+    Slot slot = find_slot(node->text);
+    if (slot.reg == 0 || slot.in_float == true) {
+        return "";
+    }
+    return "s" + to_string(slot.reg);
+}
+
+// the float register a variable lives in like fs1 or nothing
+string float_register_of(Node* node) {
+    if (node->kind != NodeKind::Name) {
+        return "";
+    }
+    Slot slot = find_slot(node->text);
+    if (slot.reg == 0 || slot.in_float == false) {
+        return "";
+    }
+    return "fs" + to_string(slot.reg);
+}
+
+// is node a written number small enough to sit inside an addi
+bool is_small_number(Node* node) {
+    return node->kind == NodeKind::Number && number_from_text(node->text) <= 2047;
+}
+
+// writes target = variable + number as one addi when the variable is in a register
+// gives back false if node is not that shape
+bool gen_register_addi(Node* node, string target) {
+    if (node->kind != NodeKind::Binary || (node->text != "+" && node->text != "-")) {
+        return false;
+    }
+    string left = register_of(node->left);
+    if (left == "" || is_small_number(node->right) == false) {
+        return false;
+    }
+    string sign = "";
+    if (node->text == "-") {
+        sign = "-";
+    }
+    string number = sign + to_string(number_from_text(node->right->text));
+    print_line("addi " + target + ", " + left + ", " + number, "gen_register_addi: add straight from the register");
+    return true;
+}
+
+// how far to shift a number to multiply it by size or -1 if a shift cant
+int shift_for(int size) {
+    for (int shift = 0; shift <= 4; shift = shift + 1) {
+        if (size == (1 << shift)) {
+            return shift;
+        }
+    }
+    return -1;
+}
+
+// the address of array[i] when i sits in a register or is a small number
+// gives back false for every other kind of item
+bool gen_quick_item(Node* node) {
+    Node* owner = node->left;
+    Node* index = node->right;
+    if (owner->kind != NodeKind::Name || owner->type == nullptr || owner->type->text != "[]") {
+        return false;
+    }
+    int shift = shift_for(size_of(node->type));
+    string reg = register_of(index);
+    if (shift < 0 || (reg == "" && is_small_number(index) == false)) {
+        return false;
+    }
+    Slot slot = find_slot(owner->text);
+    if (slot.level == 0) {
+        print_line("la   t0, " + unit_prefix + slot.name, "gen_quick_item: where item 0 is");
+    } else {
+        print_line("addi t0, sp, " + to_string(slot.offset), "gen_quick_item: where item 0 is");
+    }
+    if (reg == "") {
+        unsigned long long away = number_from_text(index->text) << shift;
+        print_line("li   a0, " + to_string(away), "gen_quick_item: how far in the item is");
+        print_line("add  a0, t0, a0", "gen_quick_item: the address of the item");
+    } else if (shift == 0) {
+        print_line("add  a0, t0, " + reg, "gen_quick_item: the address of the item");
+    } else {
+        print_line("slli a0, " + reg + ", " + to_string(shift), "gen_quick_item: how far in the item is");
+        print_line("add  a0, t0, a0", "gen_quick_item: the address of the item");
+    }
+    return true;
+}
+
+// can value be worked out into a0 while something waits in t0
+bool leaves_t0_alone(Node* value) {
+    if (is_simple_value(value) == true) {
+        return true;
+    }
+    if (is_int_math(value) == false) {
+        return false;
+    }
+    bool one_in_register = register_of(value->left) != "" || register_of(value->right) != "";
+    return one_in_register && is_simple_value(value->left) && is_simple_value(value->right);
+}
+
+// is & used on this name anywhere inside node
+bool address_taken(Node* node, string name) {
+    if (node == nullptr) {
+        return false;
+    }
+    if (node->kind == NodeKind::Unary && node->text == "&") {
+        if (node->left->kind == NodeKind::Name && node->left->text == name) {
+            return true;
+        }
+    }
+    for (size_t i = 0; i < node->children.size(); i = i + 1) {
+        if (address_taken(node->children[i], name) == true) {
+            return true;
+        }
+    }
+    return address_taken(node->left, name) || address_taken(node->right, name);
+}
+
+// is there a for or while anywhere under node
+bool has_loop(Node* node) {
+    if (node == nullptr) {
+        return false;
+    }
+    if (node->kind == NodeKind::For || node->kind == NodeKind::While) {
+        return true;
+    }
+    for (size_t i = 0; i < node->children.size(); i = i + 1) {
+        if (has_loop(node->children[i]) == true) {
+            return true;
+        }
+    }
+    return has_loop(node->left) || has_loop(node->right);
+}
+
+// can this variable live in a register
+// only a plain int that nothing takes the address of
+// in a function without a loop saving the register costs more than it gives
+bool can_use_register(Node* declare) {
+    if (has_loop(function_now) == false) {
+        return false;
+    }
+    if (declare->children.size() > 0 || declare->left->text != "int") {
+        return false;
+    }
+    return address_taken(function_now, declare->text) == false;
+}
+
+// only a float that nothing takes the address of
+// a double stays on the stack
+bool can_use_float_register(Node* declare) {
+    if (has_loop(function_now) == false || declare->children.size() > 0) {
+        return false;
+    }
+    if (is_float_type(declare->left) == false || is_double_type(declare->left) == true) {
+        return false;
+    }
+    return address_taken(function_now, declare->text) == false;
+}
+
+int count_float_variables(Node* node) {
+    if (node == nullptr) {
+        return 0;
+    }
+    int total = count_float_variables(node->left) + count_float_variables(node->right);
+    for (size_t i = 0; i < node->children.size(); i = i + 1) {
+        total = total + count_float_variables(node->children[i]);
+    }
+    if (node->kind == NodeKind::Declare && can_use_float_register(node) == true) {
+        total = total + 1;
+    }
+    return total;
+}
+
+// how many variables under node can live in a register
+int count_register_variables(Node* node) {
+    if (node == nullptr) {
+        return 0;
+    }
+    int total = count_register_variables(node->left) + count_register_variables(node->right);
+    for (size_t i = 0; i < node->children.size(); i = i + 1) {
+        total = total + count_register_variables(node->children[i]);
+    }
+    if (node->kind == NodeKind::Declare && can_use_register(node) == true) {
+        total = total + 1;
+    }
+    return total;
 }
 
 // writes one whole function
@@ -778,6 +999,20 @@ void gen_function(Node* node) {
     next_offset = 0;
     slot_level = 1;
     loops.clear();
+    regs_used = 0;
+    float_regs_used = 0;
+    int wanted_regs = count_register_variables(node);
+    int wanted_floats = count_float_variables(node);
+    for (size_t i = 0; i < node->right->children.size(); i = i + 1) {
+        if (can_use_register(node->right->children[i]) == true) {
+            wanted_regs = wanted_regs + 1;
+        }
+        if (can_use_float_register(node->right->children[i]) == true) {
+            wanted_floats = wanted_floats + 1;
+        }
+    }
+    int saved_regs = min(wanted_regs, MOST_REGS);
+    int saved_floats = min(wanted_floats, MOST_REGS);
 
     //how many bytes of stack this function takes
     //its variables plus 4 for ra
@@ -786,7 +1021,7 @@ void gen_function(Node* node) {
     //and room at the bottom for the inputs of calls that no register was left for
     int out_bytes = count_out_bytes(node);
     next_offset = out_bytes;
-    int chunk = count_bytes(node) + 12 + out_bytes;
+    int chunk = count_bytes(node) + 12 + out_bytes + 4 * saved_regs + 4 * saved_floats;
     //round up to a multiple of 16
     while (chunk % 16 != 0) {
         chunk = chunk + 1;
@@ -800,6 +1035,19 @@ void gen_function(Node* node) {
     //take the chunk and save ra in the top slot
     print_line("addi sp, sp, -" + to_string(chunk), "gen_function: take the stack chunk");
     print_line("sw   ra, " + to_string(chunk - 4) + "(sp)", "gen_function: save the return address");
+
+    //our caller keeps its own values in these so save them before we use them
+    vector<int> saved_spots;
+    for (int i = 1; i <= saved_regs; i = i + 1) {
+        saved_spots.push_back(take_bytes(4));
+        print_line("sw   s" + to_string(i) + ", " + to_string(saved_spots.back()) + "(sp)", "gen_function: save the callers s" + to_string(i));
+    }
+
+    vector<int> float_spots;
+    for (int i = 1; i <= saved_floats; i = i + 1) {
+        float_spots.push_back(take_bytes(4));
+        print_line("fsw  fs" + to_string(i) + ", " + to_string(float_spots.back()) + "(sp)", "gen_function: save the callers fs" + to_string(i));
+    }
 
     //the inputs come in a0 a1 a2 and so on
     //every value we work out goes through a0 so store them in slots first
@@ -836,6 +1084,31 @@ void gen_function(Node* node) {
         //an input is a variable like any other
         int size = size_of(input->left);
         int offset = add_slot(input->text, input->left);
+
+        //an input that fits goes straight into a register
+        if (place.kind == 0 && regs_used < MOST_REGS && can_use_register(input) == true) {
+            regs_used = regs_used + 1;
+            slots.back().reg = regs_used;
+            string mine = "s" + to_string(regs_used);
+            if (place.reg == -1) {
+                print_line("lw   " + mine + ", " + to_string(chunk + place.stack) + "(sp)", "gen_function: the input " + input->text + " from the callers chunk");
+            } else {
+                print_line("mv   " + mine + ", a" + to_string(place.reg), "gen_function: the input " + input->text + " lives in this register");
+            }
+            continue;
+        }
+        if (place.kind == 2 && float_regs_used < MOST_REGS && can_use_float_register(input) == true) {
+            float_regs_used = float_regs_used + 1;
+            slots.back().reg = float_regs_used;
+            slots.back().in_float = true;
+            string mine = "fs" + to_string(float_regs_used);
+            if (place.reg == -1) {
+                print_line("flw  " + mine + ", " + to_string(chunk + place.stack) + "(sp)", "gen_function: the input " + input->text + " from the callers chunk");
+            } else {
+                print_line("fmv.s " + mine + ", fa" + to_string(place.reg), "gen_function: the input " + input->text + " lives in this register");
+            }
+            continue;
+        }
 
         if (place.reg == -1) {
             //AI gen inputs past the registers
@@ -879,6 +1152,12 @@ void gen_function(Node* node) {
 
     //every return jumps here
     out << current_name << "_end:" << endl;
+    for (int i = 1; i <= saved_floats; i = i + 1) {
+        print_line("flw  fs" + to_string(i) + ", " + to_string(float_spots[i - 1]) + "(sp)", "gen_function: give the caller fs" + to_string(i) + " back");
+    }
+    for (int i = 1; i <= saved_regs; i = i + 1) {
+        print_line("lw   s" + to_string(i) + ", " + to_string(saved_spots[i - 1]) + "(sp)", "gen_function: give the caller s" + to_string(i) + " back");
+    }
     //load ra back and give the chunk back
     print_line("lw   ra, " + to_string(chunk - 4) + "(sp)", "gen_function: load the return address back");
     print_line("addi sp, sp, " + to_string(chunk), "gen_function: give the stack chunk back");
@@ -944,6 +1223,19 @@ void gen_declare(Node* node) {
         if (float_has_value == true) {
             gen_float_value(node->right, is_double);
         }
+        if (float_regs_used < MOST_REGS && can_use_float_register(node) == true) {
+            string mine = "fs" + to_string(float_regs_used + 1);
+            add_slot(node->text, node->left);
+            float_regs_used = float_regs_used + 1;
+            slots.back().reg = float_regs_used;
+            slots.back().in_float = true;
+            if (float_has_value == true) {
+                print_line("fmv.s " + mine + ", fa0", "gen_declare: " + node->text + " lives in this register");
+            } else if (node->right == nullptr) {
+                print_line("fmv.w.x " + mine + ", zero", "gen_declare: " + node->text + " starts at 0");
+            }
+            return;
+        }
         int offset = add_slot(node->text, node->left);
         if (float_has_value == true) {
             print_line(float_store(is_double) + " fa0, " + to_string(offset) + "(sp)", "gen_declare: store it in " + node->text);
@@ -976,6 +1268,23 @@ void gen_declare(Node* node) {
             print_line("sw   zero, " + to_string(offset) + "(sp)", "gen_declare: the low half of " + node->text + " starts at 0");
             print_line("sw   zero, " + to_string(offset + 4) + "(sp)", "gen_declare: the high half of " + node->text + " starts at 0");
         }
+        return;
+    }
+
+    if (regs_used < MOST_REGS && can_use_register(node) == true) {
+        string mine = "s" + to_string(regs_used + 1);
+        if (has_value == true && is_int_math(node->right) == true) {
+            gen_math(node->right, mine);
+        } else if (has_value == true) {
+            gen_value(node->right);
+            print_line("mv   " + mine + ", a0", "gen_declare: " + node->text + " lives in this register");
+        } else if (node->right == nullptr) {
+            //no value so it starts at 0
+            print_line("li   " + mine + ", 0", "gen_declare: " + node->text + " starts at 0");
+        }
+        add_slot(node->text, node->left);
+        regs_used = regs_used + 1;
+        slots.back().reg = regs_used;
         return;
     }
 
@@ -1029,12 +1338,22 @@ void gen_assign(Node* node) {
     }
     Slot slot = find_slot(node->left->text);
 
+    if (slot.reg > 0 && is_int_math(node->right) == true) {
+        gen_math(node->right, "s" + to_string(slot.reg));
+        return;
+    }
+
     //work out the new value first
     //a long is two halves in a0 and a1
     if (slot.size == 8) {
         gen_wide_value(node->right);
     } else {
         gen_value(node->right);
+    }
+
+    if (slot.reg > 0) {
+        print_line("mv   s" + to_string(slot.reg) + ", a0", "gen_assign: keep it in " + node->left->text);
+        return;
     }
 
     //a local is found from sp
@@ -1070,9 +1389,7 @@ void gen_if(Node* node) {
 
             //work out the condition
             //a0 ends up 1 or 0
-            gen_value(branch->left);
-            //0 means false so go try the next branch
-            print_line("beqz a0, " + next_label, "gen_if: false so go to the next branch");
+            gen_branch_false(branch->left, next_label);
 
             //write every line inside the branch
             //its variables are gone after it
@@ -1120,9 +1437,7 @@ void gen_while(Node* node) {
     out << start_label << ":" << endl;
     //work out the condition
     //a0 ends up 1 or 0
-    gen_value(node->left);
-    //0 means false so the loop is over
-    print_line("beqz a0, " + end_label, "gen_while: false so leave the loop");
+    gen_branch_false(node->left, end_label);
 
     //write every line inside the while
     //its variables are gone after it
@@ -1170,9 +1485,7 @@ void gen_for(Node* node) {
     out << start_label << ":" << endl;
     //work out the check
     //a0 ends up 1 or 0
-    gen_value(node->left);
-    //0 means false so the loop is over
-    print_line("beqz a0, " + end_label, "gen_for: false so leave the loop");
+    gen_branch_false(node->left, end_label);
 
     //write every line inside the for
     for (size_t i = 0; i < node->children.size(); i = i + 1) {
@@ -1225,12 +1538,20 @@ void gen_value(Node* node) {
         case NodeKind::Name: {
             //a variable so load it from its slot
             Slot slot = find_slot(node->text);
+            if (slot.reg > 0 && slot.in_float == true) {
+                print_line("fmv.x.w a0, fs" + to_string(slot.reg), "gen_value: the bits of " + node->text);
+                break;
+            }
+            if (slot.reg > 0) {
+                print_line("mv   a0, s" + to_string(slot.reg), "gen_value: " + node->text + " from its register");
+                break;
+            }
             //a local is found from sp
             string base = "sp";
             if (slot.level == 0) {
-                //a global is found by its label
-                print_line("la   t0, " + unit_prefix + slot.name, "gen_value: the address of " + slot.name);
-                base = "t0";
+                //a global is found by its label, a0 holds the address so t0 stays free
+                print_line("la   a0, " + unit_prefix + slot.name, "gen_value: the address of " + slot.name);
+                base = "a0";
             }
             print_line(load_word(slot.size, slot.is_unsigned) + " a0, " + to_string(slot.offset) + "(" + base + ")", "gen_value: load " + node->text);
             break;
@@ -1287,8 +1608,173 @@ void gen_value(Node* node) {
     }
 }
 
+// is this value loaded without touching t0
+// a number or a letter or true or false or a variable
+bool is_simple_value(Node* node) {
+    if (node->kind == NodeKind::Number || node->kind == NodeKind::Character || node->kind == NodeKind::Bool) {
+        return true;
+    }
+    return node->kind == NodeKind::Name;
+}
+
 // writes math with two sides like x + y
 // the answer ends up in a0
+// where each side of an int math node sits
+// a variable in a register is used right where it is
+void gen_sides(Node* node, string &left, string &right) {
+    left = register_of(node->left);
+    right = register_of(node->right);
+    if (right != "") {
+        if (left == "") {
+            gen_value(node->left);
+            left = "a0";
+        }
+    } else if (left != "") {
+        gen_value(node->right);
+        right = "a0";
+    } else {
+        gen_value(node->left);
+        if (is_simple_value(node->right) == true) {
+            //the right side cant touch t0 so the left side waits there
+            print_line("mv   t0, a0", "gen_binary: keep the left side of " + node->text + " in t0");
+            gen_value(node->right);
+        } else {
+            //keep it in a spare slot while the right side is worked out
+            int spare = take_bytes(4);
+            print_line("sw   a0, " + to_string(spare) + "(sp)", "gen_binary: keep the left side of " + node->text);
+
+            //the right side into a0
+            gen_value(node->right);
+            //get the left side back into t0
+            print_line("lw   t0, " + to_string(spare) + "(sp)", "gen_binary: get the left side of " + node->text + " back");
+        }
+        left = "t0";
+        right = "a0";
+    }
+}
+
+// plain math or a compare on ints and nothing else
+bool is_int_math(Node* node) {
+    if (node->kind != NodeKind::Binary || node->text == "and" || node->text == "or") {
+        return false;
+    }
+    if (is_float_type(node->left->type) == true || is_float_type(node->right->type) == true) {
+        return false;
+    }
+    return is_wide(node->left) == false && is_wide(node->right) == false;
+}
+
+// writes int math with the answer going straight into target
+void gen_math(Node* node, string target) {
+    //a number can be added straight onto a register
+    if (gen_register_addi(node, target) == true) {
+        return;
+    }
+    string left = "";
+    string right = "";
+    gen_sides(node, left, right);
+    string both = left + ", " + right;
+    string swapped = right + ", " + left;
+
+    //the checker wrote each sides type on its node
+    //unsigned numbers need their own compare and divide
+    bool is_unsigned = type_is_unsigned(node->left->type) || type_is_unsigned(node->right->type);
+    //slt and div for normal numbers
+    string slt = "slt ";
+    string div = "div ";
+    string rem = "rem ";
+    if (is_unsigned == true) {
+        slt = "sltu";
+        div = "divu";
+        rem = "remu";
+    }
+
+    //do the math
+    if (node->text == "+") {
+        print_line("add  " + target + ", " + both, "gen_binary: left + right");
+    } else if (node->text == "-") {
+        print_line("sub  " + target + ", " + both, "gen_binary: left - right");
+    } else if (node->text == "*") {
+        print_line("mul  " + target + ", " + both, "gen_binary: left * right");
+    } else if (node->text == "/") {
+        print_line(div + " " + target + ", " + both, "gen_binary: left / right");
+    } else if (node->text == "%") {
+        print_line(rem + " " + target + ", " + both, "gen_binary: what is left over after left / right");
+    } else if (node->text == "<") {
+        print_line(slt + " " + target + ", " + both, "gen_binary: 1 if left < right");
+    } else if (node->text == ">") {
+        //the same question with the two swapped
+        print_line(slt + " " + target + ", " + swapped, "gen_binary: 1 if left > right");
+    } else if (node->text == "<=") {
+        //work out > then flip it
+        print_line(slt + " " + target + ", " + swapped, "gen_binary: 1 if left > right");
+        print_line("xori " + target + ", " + target + ", 1", "gen_binary: flip it so 1 if left <= right");
+    } else if (node->text == ">=") {
+        //work out < then flip it
+        print_line(slt + " " + target + ", " + both, "gen_binary: 1 if left < right");
+        print_line("xori " + target + ", " + target + ", 1", "gen_binary: flip it so 1 if left >= right");
+    } else if (node->text == "==") {
+        //equal numbers give 0 when subtracted
+        print_line("sub  " + target + ", " + both, "gen_binary: left - right");
+        print_line("seqz " + target + ", " + target, "gen_binary: 1 if that was 0 so left == right");
+    } else if (node->text == "!=") {
+        print_line("sub  " + target + ", " + both, "gen_binary: left - right");
+        print_line("snez " + target + ", " + target, "gen_binary: 1 if that was not 0 so left != right");
+    } else if (node->text == "AND") {
+        //AI gen bit operators
+        print_line("and  " + target + ", " + both, "gen_binary: keep the bits that are 1 in both");
+    } else if (node->text == "OR") {
+        print_line("or   " + target + ", " + both, "gen_binary: keep the bits that are 1 in either");
+    } else if (node->text == "XOR") {
+        print_line("xor  " + target + ", " + both, "gen_binary: keep the bits that are different");
+    } else if (node->text == "SHL") {
+        print_line("sll  " + target + ", " + both, "gen_binary: move the bits of left up by right places");
+    } else if (node->text == "SHR") {
+        if (is_unsigned == true) {
+            //zeros come in at the top
+            print_line("srl  " + target + ", " + both, "gen_binary: move the bits of left down by right places");
+        } else {
+            //copies of the sign bit come in at the top so a negative stays negative
+            print_line("sra  " + target + ", " + both, "gen_binary: move the bits of left down and keep the sign");
+        }
+    }
+}
+
+// jumps to label when the condition is false
+// a compare of ints is one branch with no 1 or 0 made first
+void gen_branch_false(Node* condition, string label) {
+    string op = condition->text;
+    bool is_compare = op == "<" || op == ">" || op == "<=" || op == ">=" || op == "==" || op == "!=";
+    if (is_int_math(condition) == false || is_compare == false) {
+        gen_value(condition);
+        print_line("beqz a0, " + label, "gen_branch_false: false so jump");
+        return;
+    }
+    string left = "";
+    string right = "";
+    gen_sides(condition, left, right);
+    string tail = "";
+    if (type_is_unsigned(condition->left->type) || type_is_unsigned(condition->right->type)) {
+        tail = "u";
+    }
+    //each branch is taken on the opposite of the compare
+    string branch = "";
+    if (op == "<") {
+        branch = "bge" + tail + " " + left + ", " + right;
+    } else if (op == ">=") {
+        branch = "blt" + tail + " " + left + ", " + right;
+    } else if (op == ">") {
+        branch = "bge" + tail + " " + right + ", " + left;
+    } else if (op == "<=") {
+        branch = "blt" + tail + " " + right + ", " + left;
+    } else if (op == "==") {
+        branch = "bne " + left + ", " + right;
+    } else {
+        branch = "beq " + left + ", " + right;
+    }
+    print_line(branch + ", " + label, "gen_branch_false: jump when " + op + " is false");
+}
+
 void gen_binary(Node* node) {
     //AI gen floats
     //a compare of two floats or doubles has its own function
@@ -1320,79 +1806,7 @@ void gen_binary(Node* node) {
         return;
     }
 
-    //the left side into a0
-    gen_value(node->left);
-    //keep it in a spare slot while the right side is worked out
-    int spare = take_bytes(4);
-    print_line("sw   a0, " + to_string(spare) + "(sp)", "gen_binary: keep the left side of " + node->text);
-
-    //the right side into a0
-    gen_value(node->right);
-    //get the left side back into t0
-    print_line("lw   t0, " + to_string(spare) + "(sp)", "gen_binary: get the left side of " + node->text + " back");
-
-    //the checker wrote each sides type on its node
-    //unsigned numbers need their own compare and divide
-    bool is_unsigned = type_is_unsigned(node->left->type) || type_is_unsigned(node->right->type);
-    //slt and div for normal numbers
-    string slt = "slt ";
-    string div = "div ";
-    string rem = "rem ";
-    if (is_unsigned == true) {
-        slt = "sltu";
-        div = "divu";
-        rem = "remu";
-    }
-
-    //do the math with left in t0 and right in a0
-    if (node->text == "+") {
-        print_line("add  a0, t0, a0", "gen_binary: left + right");
-    } else if (node->text == "-") {
-        print_line("sub  a0, t0, a0", "gen_binary: left - right");
-    } else if (node->text == "*") {
-        print_line("mul  a0, t0, a0", "gen_binary: left * right");
-    } else if (node->text == "/") {
-        print_line(div + " a0, t0, a0", "gen_binary: left / right");
-    } else if (node->text == "%") {
-        print_line(rem + " a0, t0, a0", "gen_binary: what is left over after left / right");
-    } else if (node->text == "<") {
-        print_line(slt + " a0, t0, a0", "gen_binary: 1 if left < right");
-    } else if (node->text == ">") {
-        //the same question with the two swapped
-        print_line(slt + " a0, a0, t0", "gen_binary: 1 if left > right");
-    } else if (node->text == "<=") {
-        //work out > then flip it
-        print_line(slt + " a0, a0, t0", "gen_binary: 1 if left > right");
-        print_line("xori a0, a0, 1", "gen_binary: flip it so 1 if left <= right");
-    } else if (node->text == ">=") {
-        //work out < then flip it
-        print_line(slt + " a0, t0, a0", "gen_binary: 1 if left < right");
-        print_line("xori a0, a0, 1", "gen_binary: flip it so 1 if left >= right");
-    } else if (node->text == "==") {
-        //equal numbers give 0 when subtracted
-        print_line("sub  a0, t0, a0", "gen_binary: left - right");
-        print_line("seqz a0, a0", "gen_binary: 1 if that was 0 so left == right");
-    } else if (node->text == "!=") {
-        print_line("sub  a0, t0, a0", "gen_binary: left - right");
-        print_line("snez a0, a0", "gen_binary: 1 if that was not 0 so left != right");
-    } else if (node->text == "AND") {
-        //AI gen bit operators
-        print_line("and  a0, t0, a0", "gen_binary: keep the bits that are 1 in both");
-    } else if (node->text == "OR") {
-        print_line("or   a0, t0, a0", "gen_binary: keep the bits that are 1 in either");
-    } else if (node->text == "XOR") {
-        print_line("xor  a0, t0, a0", "gen_binary: keep the bits that are different");
-    } else if (node->text == "SHL") {
-        print_line("sll  a0, t0, a0", "gen_binary: move the bits of left up by right places");
-    } else if (node->text == "SHR") {
-        if (is_unsigned == true) {
-            //zeros come in at the top
-            print_line("srl  a0, t0, a0", "gen_binary: move the bits of left down by right places");
-        } else {
-            //copies of the sign bit come in at the top so a negative stays negative
-            print_line("sra  a0, t0, a0", "gen_binary: move the bits of left down and keep the sign");
-        }
-    }
+    gen_math(node, "a0");
 }
 
 // writes math with one side like -x or not done
@@ -2158,6 +2572,9 @@ void gen_address(Node* node) {
     }
 
     if (node->kind == NodeKind::Index) {
+        if (gen_quick_item(node) == true) {
+            return;
+        }
         Node* owner = node->left;
         //where item 0 is
         if (owner->type != nullptr && owner->type->text == "[]") {
@@ -2182,8 +2599,13 @@ void gen_address(Node* node) {
         }
         //times the size of one item
         int item_size = size_of(node->type);
-        print_line("li   t0, " + to_string(item_size), "gen_address: the size of one item");
-        print_line("mul  a0, a0, t0", "gen_address: the item number times the size");
+        int shift = shift_for(item_size);
+        if (shift < 0) {
+            print_line("li   t0, " + to_string(item_size), "gen_address: the size of one item");
+            print_line("mul  a0, a0, t0", "gen_address: the item number times the size");
+        } else if (shift > 0) {
+            print_line("slli a0, a0, " + to_string(shift), "gen_address: the item number times the size");
+        }
         print_line("lw   t0, " + to_string(spare) + "(sp)", "gen_address: where item 0 is back into t0");
         print_line("add  a0, a0, t0", "gen_address: the address of the item");
         return;
@@ -2223,11 +2645,22 @@ void gen_assign_index(Node* node) {
 
     //the address of the item into a0
     gen_address(item);
+
+    int size = size_of(item->type);
+    //a value that leaves t0 alone lets the address wait there
+    if (size != 8 && leaves_t0_alone(node->right) == true) {
+        print_line("mv   t0, a0", "gen_assign_index: keep the address in t0");
+        string from = register_of(node->right);
+        if (from == "") {
+            gen_value(node->right);
+            from = "a0";
+        }
+        print_line(store_word(size) + " " + from + ", 0(t0)", "gen_assign_index: store it in the item");
+        return;
+    }
     //keep it in a spare slot while the value is worked out
     int spare = take_bytes(4);
     print_line("sw   a0, " + to_string(spare) + "(sp)", "gen_assign_index: keep the address");
-
-    int size = size_of(item->type);
     if (size == 8) {
         gen_wide_value(node->right);
         print_line("lw   t0, " + to_string(spare) + "(sp)", "gen_assign_index: the address back into t0");
@@ -2587,6 +3020,11 @@ void gen_field(Node* node) {
     //a const from an included file like timer.MTIME, found by its label
     if (node->left->kind == NodeKind::Name && is_unit_name(node->left->text) == true) {
         string label = node->left->text + "." + node->text;
+        //a whole array is not loaded its address is the answer
+        if (node->type->text == "[]") {
+            print_line("la   a0, " + label, "gen_field: the address of " + label);
+            return;
+        }
         print_line("la   t0, " + label, "gen_field: the address of " + label);
         int size = size_of(node->type);
         if (size == 8) {
@@ -3072,6 +3510,51 @@ void gen_float_texts() {
     }
 }
 
+// where each side of float math sits
+// a variable in a register is used right where it is
+void gen_float_sides(Node* node, bool is_double, string &left, string &right) {
+    left = float_register_of(node->left);
+    right = float_register_of(node->right);
+    if (right != "") {
+        if (left == "") {
+            gen_float_value(node->left, is_double);
+            left = "fa0";
+        }
+        return;
+    }
+    if (left != "") {
+        gen_float_value(node->right, is_double);
+        right = "fa0";
+        return;
+    }
+    //keep the left side in a spare slot while the right side is worked out
+    gen_float_value(node->left, is_double);
+    int spare = take_bytes(8);
+    print_line(float_store(is_double) + " fa0, " + to_string(spare) + "(sp)", "gen_float_sides: keep the left side of " + node->text);
+    gen_float_value(node->right, is_double);
+    print_line(float_load(is_double) + " ft0, " + to_string(spare) + "(sp)", "gen_float_sides: get the left side of " + node->text + " back");
+    left = "ft0";
+    right = "fa0";
+}
+
+// writes float math with the answer going straight into target
+void gen_float_math(Node* node, bool is_double, string target) {
+    string left = "";
+    string right = "";
+    gen_float_sides(node, is_double, left, right);
+    string end = float_end(is_double);
+    string all = " " + target + ", " + left + ", " + right;
+    if (node->text == "+") {
+        print_line("fadd" + end + all, "gen_float_math: left + right");
+    } else if (node->text == "-") {
+        print_line("fsub" + end + all, "gen_float_math: left - right");
+    } else if (node->text == "*") {
+        print_line("fmul" + end + all, "gen_float_math: left * right");
+    } else if (node->text == "/") {
+        print_line("fdiv" + end + all, "gen_float_math: left / right");
+    }
+}
+
 // AI gen floats
 // writes the instructions that work out a float or double value
 // the value always ends up in fa0
@@ -3090,7 +3573,9 @@ void gen_float_value(Node* node, bool is_double) {
         }
         case NodeKind::Name: {
             Slot slot = find_slot(node->text);
-            if (slot.level == 0) {
+            if (slot.reg > 0 && slot.in_float == true) {
+                print_line("fmv.s fa0, fs" + to_string(slot.reg), "gen_float_value: " + node->text + " from its register");
+            } else if (slot.level == 0) {
                 //a global is found by its label
                 print_line("la   t0, " + unit_prefix + slot.name, "gen_float_value: the address of " + slot.name);
                 print_line(load + " fa0, 0(t0)", "gen_float_value: load " + node->text);
@@ -3121,27 +3606,9 @@ void gen_float_value(Node* node, bool is_double) {
                 print_line("fneg" + end + " fa0, fa0", "gen_float_value: flip the sign");
             }
             break;
-        case NodeKind::Binary: {
-            //the left side into fa0
-            gen_float_value(node->left, is_double);
-            //keep it in a spare slot while the right side is worked out
-            int spare = take_bytes(8);
-            print_line(float_store(is_double) + " fa0, " + to_string(spare) + "(sp)", "gen_float_value: keep the left side of " + node->text);
-            //the right side into fa0
-            gen_float_value(node->right, is_double);
-            print_line(load + " ft0, " + to_string(spare) + "(sp)", "gen_float_value: get the left side of " + node->text + " back");
-            //do the math with left in ft0 and right in fa0
-            if (node->text == "+") {
-                print_line("fadd" + end + " fa0, ft0, fa0", "gen_float_value: left + right");
-            } else if (node->text == "-") {
-                print_line("fsub" + end + " fa0, ft0, fa0", "gen_float_value: left - right");
-            } else if (node->text == "*") {
-                print_line("fmul" + end + " fa0, ft0, fa0", "gen_float_value: left * right");
-            } else if (node->text == "/") {
-                print_line("fdiv" + end + " fa0, ft0, fa0", "gen_float_value: left / right");
-            }
+        case NodeKind::Binary:
+            gen_float_math(node, is_double, "fa0");
             break;
-        }
         case NodeKind::Cast:
             gen_float_cast(node, is_double);
             break;
@@ -3158,26 +3625,25 @@ void gen_float_compare(Node* node) {
     bool is_double = is_double_type(node->left->type) || is_double_type(node->right->type);
     string end = float_end(is_double);
 
-    //left into ft0 and right into fa0 like the math
-    gen_float_value(node->left, is_double);
-    int spare = take_bytes(8);
-    print_line(float_store(is_double) + " fa0, " + to_string(spare) + "(sp)", "gen_float_compare: keep the left side of " + node->text);
-    gen_float_value(node->right, is_double);
-    print_line(float_load(is_double) + " ft0, " + to_string(spare) + "(sp)", "gen_float_compare: get the left side of " + node->text + " back");
+    string left = "";
+    string right = "";
+    gen_float_sides(node, is_double, left, right);
+    string both = left + ", " + right;
+    string swapped = right + ", " + left;
 
     //the answer of a float compare goes in a normal register
     if (node->text == "<") {
-        print_line("flt" + end + " a0, ft0, fa0", "gen_float_compare: 1 if left < right");
+        print_line("flt" + end + " a0, " + both, "gen_float_compare: 1 if left < right");
     } else if (node->text == ">") {
-        print_line("flt" + end + " a0, fa0, ft0", "gen_float_compare: 1 if left > right");
+        print_line("flt" + end + " a0, " + swapped, "gen_float_compare: 1 if left > right");
     } else if (node->text == "<=") {
-        print_line("fle" + end + " a0, ft0, fa0", "gen_float_compare: 1 if left <= right");
+        print_line("fle" + end + " a0, " + both, "gen_float_compare: 1 if left <= right");
     } else if (node->text == ">=") {
-        print_line("fle" + end + " a0, fa0, ft0", "gen_float_compare: 1 if left >= right");
+        print_line("fle" + end + " a0, " + swapped, "gen_float_compare: 1 if left >= right");
     } else if (node->text == "==") {
-        print_line("feq" + end + " a0, ft0, fa0", "gen_float_compare: 1 if left == right");
+        print_line("feq" + end + " a0, " + both, "gen_float_compare: 1 if left == right");
     } else if (node->text == "!=") {
-        print_line("feq" + end + " a0, ft0, fa0", "gen_float_compare: 1 if left == right");
+        print_line("feq" + end + " a0, " + both, "gen_float_compare: 1 if left == right");
         print_line("xori a0, a0, 1", "gen_float_compare: flip it so 1 if left != right");
     }
 }
@@ -3294,6 +3760,16 @@ void gen_assign_float(Node* node) {
     //a local variable is stored straight into its slot
     if (target->kind == NodeKind::Name) {
         Slot slot = find_slot(target->text);
+        if (slot.reg > 0) {
+            string mine = "fs" + to_string(slot.reg);
+            if (node->right->kind == NodeKind::Binary) {
+                gen_float_math(node->right, is_double, mine);
+            } else {
+                gen_float_value(node->right, is_double);
+                print_line("fmv.s " + mine + ", fa0", "gen_assign_float: keep it in " + target->text);
+            }
+            return;
+        }
         if (slot.level != 0) {
             gen_float_value(node->right, is_double);
             print_line(float_store(is_double) + " fa0, " + to_string(slot.offset) + "(sp)", "gen_assign_float: store it in " + target->text);

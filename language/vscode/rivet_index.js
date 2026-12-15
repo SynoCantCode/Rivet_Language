@@ -393,5 +393,5 @@ function hoverMarkdown(index, def) {
 
 module.exports = {
     build, resolveToken, defAtLine, callersOf, outgoingOf, hoverMarkdown,
-    displayName, nameColumn, fnAtLine, rank,
+    displayName, nameColumn, fnAtLine, rank, noteFor,
 };

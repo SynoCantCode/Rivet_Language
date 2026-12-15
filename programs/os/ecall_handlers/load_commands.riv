@@ -1,4 +1,4 @@
-//the load_commands syscall: a game's finished frame to the GPU (docs/GPU_driver_plan.md)
+//the load_commands syscall: a game's finished frame to the GPU (docs/plans/done/GPU_driver_plan.md)
 include print
 include cpu
 include launcher

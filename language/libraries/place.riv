@@ -1,0 +1,64 @@
+include gpu
+include fmath
+include camera
+include light
+
+// move to x y z
+fn void at(float x, float y, float z)
+    full(x, y, z, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+endfn
+
+// move and turn (angles in radians)
+fn void turned(float x, float y, float z, float yaw, float pitch, float roll)
+    full(x, y, z, yaw, pitch, roll, 1.0, 1.0, 1.0)
+endfn
+
+// move and grow evenly
+fn void sized(float x, float y, float z, float size)
+    full(x, y, z, 0.0, 0.0, 0.0, size, size, size)
+endfn
+
+// move and turn and stretch along the object's own directions
+fn void full(float x, float y, float z, float yaw, float pitch, float roll, float wide, float tall, float deep)
+    float cy = fmath.cos(yaw)
+    float sy = fmath.sin(yaw)
+    float cp = fmath.cos(pitch)
+    float sp = fmath.sin(pitch)
+    float cr = fmath.cos(roll)
+    float sr = fmath.sin(roll)
+
+    // each column is stretched by one size
+    float r[12]
+    r[0] = (cy * cr + sy * sp * sr) * wide
+    r[1] = (sy * sp * cr - cy * sr) * tall
+    r[2] = (sy * cp) * deep
+    r[3] = x - camera.eye_x
+    r[4] = (cp * sr) * wide
+    r[5] = (cp * cr) * tall
+    r[6] = (0.0 - sp) * deep
+    r[7] = y - camera.eye_y
+    r[8] = (cy * sp * sr - sy * cr) * wide
+    r[9] = (sy * sr + cy * sp * cr) * tall
+    r[10] = (cy * cp) * deep
+    r[11] = z - camera.eye_z
+
+    if (camera.looking)
+        camera.turn_world(&r[0])
+    endif
+
+    int m[12]
+    for (int i = 0; i < 12; i = i + 1)
+        m[i] = (r[i] * 65536.0) as int
+    endfor
+
+    // lighting gets one number so use the biggest size and nothing goes over bright
+    float biggest = wide
+    if (tall > biggest)
+        biggest = tall
+    endif
+    if (deep > biggest)
+        biggest = deep
+    endif
+    gpu.sized_matrix(&m[0], (65536.0 / biggest) as int)
+    light.refresh()
+endfn

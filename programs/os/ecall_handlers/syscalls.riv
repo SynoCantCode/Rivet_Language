@@ -1,7 +1,7 @@
 //the syscalls: which one a game asked for, and doing it
 include print
 include cpu
-include game
+include kernel_game
 include kernel_constants
 include sleep
 include exit
@@ -46,9 +46,9 @@ fn void sys_exit(int code)
     print.print("kernel: game exited with code ")
     print.num(code)
     print.nl()
-    //a game is done, the kernel carries on after its game.enter
+    //a game is done, the kernel carries on after its kernel_game.enter
     if (cpu.trap_mode() == kernel_constants.USER_MODE)
-        game.leave(code)
+        kernel_game.leave(code)
     endif
     exit.handler(code)
 endfn

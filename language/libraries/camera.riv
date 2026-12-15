@@ -1,0 +1,91 @@
+// camera: where you look from
+
+include fmath
+
+float eye_x = 0.0
+float eye_y = 0.0
+float eye_z = 0.0
+
+// which way you face as 3 rows of 3 and only used once look was called
+float facing[9]
+bool looking = false
+// goes up each time you move or turn so others can tell
+int moves = 0
+// the sin and cos of your left right turn so walk knows which way is forward
+float heading_sin = 0.0
+float heading_cos = 1.0
+// move your eye, the next things placed shift the other way
+fn void at(float x, float y, float z)
+    eye_x = x
+    eye_y = y
+    eye_z = z
+    moves = moves + 1
+endfn
+
+// turn your eye (radians), yaw right and pitch up and roll counterclockwise are positive
+fn void look(float yaw, float pitch, float roll)
+    face(fmath.cos(yaw), fmath.sin(yaw), fmath.cos(pitch), fmath.sin(0.0 - pitch), fmath.cos(roll), fmath.sin(roll))
+endfn
+
+// move and turn in one call
+fn void set(float x, float y, float z, float yaw, float pitch, float roll)
+    at(x, y, z)
+    look(yaw, pitch, roll)
+endfn
+
+// turn to face a spot, no angles needed
+fn void look_at(float x, float y, float z)
+    float across = x - eye_x
+    float up = y - eye_y
+    float ahead = z - eye_z
+    float flat = fmath.sqrt(across * across + ahead * ahead)
+    float far = fmath.sqrt(flat * flat + up * up)
+    // you cant face the spot you are standing on
+    if (far == 0.0)
+        return
+    endif
+    // straight up or down has no left right turn
+    float sy = 0.0
+    float cy = 1.0
+    if (flat > 0.0)
+        sy = across / flat
+        cy = ahead / flat
+    endif
+    face(cy, sy, flat / far, (0.0 - up) / far, 1.0, 0.0)
+endfn
+
+// build the way you face from the cos and sin of yaw pitch and roll
+fn void face(float cy, float sy, float cp, float sp, float cr, float sr)
+    facing[0] = cy * cr + sy * sp * sr
+    facing[1] = sy * sp * cr - cy * sr
+    facing[2] = sy * cp
+    facing[3] = cp * sr
+    facing[4] = cp * cr
+    facing[5] = 0.0 - sp
+    facing[6] = cy * sp * sr - sy * cr
+    facing[7] = sy * sr + cy * sp * cr
+    facing[8] = cy * cp
+    looking = true
+    heading_sin = sy
+    heading_cos = cy
+    moves = moves + 1
+endfn
+
+// the gpu has no camera so a matrix is turned the opposite way around your eye
+fn void turn_world(float^ r)
+    for (int c = 0; c < 4; c = c + 1)
+        float a = r[c]
+        float b = r[4 + c]
+        float d = r[8 + c]
+        for (int row = 0; row < 3; row = row + 1)
+            r[row * 4 + c] = facing[row] * a + facing[3 + row] * b + facing[6 + row] * d
+        endfor
+    endfor
+endfn
+
+// step the way you face along the ground so looking up does not lift you
+fn void walk(float forward, float sideways)
+    eye_x = eye_x + heading_sin * forward + heading_cos * sideways
+    eye_z = eye_z + heading_cos * forward - heading_sin * sideways
+    moves = moves + 1
+endfn

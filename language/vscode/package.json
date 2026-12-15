@@ -1,7 +1,7 @@
 {
     "name": "rivet",
     "displayName": "Rivet",
-    "description": "Colours, comments and indenting for Rivet, the console's own language (.riv files), hover help, go to definition and call hierarchy for .riv files, viewers for .TTX textures and .TRR triangle records, and hover help for RISC-V .s files",
+    "description": "Colours, comments and indenting for Rivet, the console's own language (.riv files), hover help, go to definition and call hierarchy for .riv files, viewers for .RTX and .TTX textures, .FNT fonts and .TRR triangle records, and hover help for RISC-V .s files",
     "version": "0.3.0",
     "publisher": "local",
     "engines": { "vscode": "^1.80.0" },
@@ -13,7 +13,11 @@
             {
                 "viewType": "rivet.textureViewer",
                 "displayName": "Rivet texture",
-                "selector": [{ "filenamePattern": "*.ttx" }, { "filenamePattern": "*.TTX" }],
+                "selector": [
+                    { "filenamePattern": "*.ttx" }, { "filenamePattern": "*.TTX" },
+                    { "filenamePattern": "*.rtx" }, { "filenamePattern": "*.RTX" },
+                    { "filenamePattern": "*.fnt" }, { "filenamePattern": "*.FNT" }
+                ],
                 "priority": "default"
             },
             {

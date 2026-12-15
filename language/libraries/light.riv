@@ -1,0 +1,122 @@
+// light: the suns and lamps as spots and directions in the world
+include gpu
+include fmath
+include camera
+
+// the lights after turning which is what the gpu gets
+gpu.Suns seen_suns
+gpu.Lamps seen_lamps
+// the lights set with sun lamp and ambient which get kept and sent again
+gpu.Suns own_suns
+gpu.Lamps own_lamps
+bool has_suns = false
+bool has_lamps = false
+// true when you changed a light
+bool changed = false
+// the camera moves at the last send
+int sent_moves = 0
+bool faded[2]
+
+// one part of a spot or direction as your eye sees it (row 0 is right and 1 is up and 2 is ahead)
+fn float seen(int row, float x, float y, float z)
+    if (camera.looking)
+        return camera.facing[row] * x + camera.facing[3 + row] * y + camera.facing[6 + row] * z
+    endif
+    if (row == 0)
+        return x
+    elif (row == 1)
+        return y
+    endif
+    return z
+endfn
+
+// use instead of gpu.suns so the suns stay put when you turn
+fn void suns(gpu.Suns^ l)
+    seen_suns.ambient = l.ambient
+    for (int k = 0; k < 2; k = k + 1)
+        float x = l.sun_directions[3 * k] as float
+        float y = l.sun_directions[3 * k + 1] as float
+        float z = l.sun_directions[3 * k + 2] as float
+        for (int row = 0; row < 3; row = row + 1)
+            seen_suns.sun_directions[3 * k + row] = seen(row, x, y, z) as int
+        endfor
+        seen_suns.sun_colors[k] = l.sun_colors[k]
+    endfor
+    gpu.suns(&seen_suns)
+endfn
+
+// use instead of gpu.lamps with the places written as spots in the world (Q16.16)
+fn void lamps(gpu.Lamps^ l)
+    for (int k = 0; k < 2; k = k + 1)
+        float x = l.places[3 * k] as float - camera.eye_x * 65536.0
+        float y = l.places[3 * k + 1] as float - camera.eye_y * 65536.0
+        float z = l.places[3 * k + 2] as float - camera.eye_z * 65536.0
+        for (int row = 0; row < 3; row = row + 1)
+            seen_lamps.places[3 * k + row] = seen(row, x, y, z) as int
+        endfor
+        seen_lamps.colors[k] = l.colors[k]
+        seen_lamps.ranges[k] = l.ranges[k]
+    endfor
+    gpu.lamps(&seen_lamps)
+endfn
+
+// a little light everywhere (0xRRGGBB)
+fn void ambient(unsigned int color)
+    own_suns.ambient = color
+    has_suns = true
+    changed = true
+endfn
+
+// sun 0 or 1 where x y z points toward it (any length) with color 0xRRGGBB
+fn void sun(int which, float x, float y, float z, unsigned int color)
+    float length = fmath.sqrt(x * x + y * y + z * z)
+    if (which < 0 or which > 1 or length == 0.0)
+        return
+    endif
+    float scale = (gpu.DIRECTION_ONE as float) / length
+    own_suns.sun_directions[3 * which] = (x * scale) as int
+    own_suns.sun_directions[3 * which + 1] = (y * scale) as int
+    own_suns.sun_directions[3 * which + 2] = (z * scale) as int
+    own_suns.sun_colors[which] = color
+    has_suns = true
+    changed = true
+endfn
+
+// lamp 0 or 1 at a spot with color 0xRRGGBB (0 is off) and reach -8 to 7
+// reach 0 is 1 unit and 2 is 2 units and 4 is 4 units
+// call it the first time before your frame loop
+fn void lamp(int which, float x, float y, float z, unsigned int color, int reach)
+    if (which < 0 or which > 1)
+        return
+    endif
+    own_lamps.places[3 * which] = (x * 65536.0) as int
+    own_lamps.places[3 * which + 1] = (y * 65536.0) as int
+    own_lamps.places[3 * which + 2] = (z * 65536.0) as int
+    own_lamps.colors[which] = color
+    own_lamps.ranges[which] = reach
+    // the gpu needs the way a lamp fades loaded once
+    if (faded[which] == false)
+        gpu.real_lamp_fade(which)
+        faded[which] = true
+    endif
+    has_lamps = true
+    changed = true
+endfn
+
+// place calls this so old lights get sent again before the next thing is drawn
+fn void refresh()
+    if (gpu.area_start == 0 as unsigned int)
+        return
+    endif
+    if (changed == false and sent_moves == camera.moves)
+        return
+    endif
+    if (has_suns)
+        suns(&own_suns)
+    endif
+    if (has_lamps)
+        lamps(&own_lamps)
+    endif
+    changed = false
+    sent_moves = camera.moves
+endfn

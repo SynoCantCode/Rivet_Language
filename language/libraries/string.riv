@@ -27,3 +27,32 @@ extern fn str slice(str s, int start, int count)
 // a string made from length letters that start at address, like letters read off the card
 // no letters are copied: the answer points at address
 extern fn str make(char^ address, int length)
+
+// the letters that spell a number, like 250 gives "250"
+// room is where the letters get written and 12 bytes holds any int
+// gives back an empty string if the room is too small
+fn str from_int(char^ room, int size, int number)
+    int at = size
+    int left = number
+    // the last digit comes out first so write from the end backwards
+    while (at == size or left != 0)
+        if (at == 0)
+            return make(room, 0)
+        endif
+        at = at - 1
+        int digit = left % 10
+        if (digit < 0)
+            digit = -digit
+        endif
+        room[at] = ('0' as int + digit) as char
+        left = left / 10
+    endwhile
+    if (number < 0)
+        if (at == 0)
+            return make(room, 0)
+        endif
+        at = at - 1
+        room[at] = '-'
+    endif
+    return make(&room[at], size - at)
+endfn

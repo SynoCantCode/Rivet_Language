@@ -189,7 +189,7 @@ trap_entry:
     mret
 
 # the trap stack: 4 KB, it grows down from trap_stack_top
-# trap_stack_top is public so game.leave can reset mscratch to it
+# trap_stack_top is public so kernel_game.leave can reset mscratch to it
 
     .bss
     .balign 16

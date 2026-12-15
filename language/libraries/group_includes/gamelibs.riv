@@ -1,0 +1,10 @@
+// everything a game needs in one include
+include gpu
+include input
+include allmath
+include time
+include place
+include camera
+include light
+include game
+include text
