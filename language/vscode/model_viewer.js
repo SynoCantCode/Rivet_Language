@@ -1,90 +1,41 @@
 // AI generated
 // shows a .TRR triangle records file in 3D: drag to turn it, scroll to zoom, the records as numbers below
 const vscode = require("vscode");
-
-const KIND_TRIANGLE = 2;
-const KIND_UV = 9;
-const HIDE_BACK = 0x08;
+const fs = require("fs");
+const path = require("path");
+const look = require("./gpu_look");
 
 // ================================ reading the file ================================
 
-// a 32 bit word as a signed number
-function signed32(w) {
-    return w | 0;
-}
-
-// 10 bits as a signed number
-function signed10(v) {
-    return v & 0x200 ? v - 1024 : v;
-}
-
-// the header: RTRR version data_bytes triangles records flags
-function readHeader(view) {
-    const tag = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3));
-    return {
-        tag: tag,
-        version: view.getUint32(4, true),
-        dataBytes: view.getUint32(8, true),
-        triangles: view.getUint32(12, true),
-        records: view.getUint32(16, true),
-        hasUv: (view.getUint32(20, true) & 1) === 1,
-    };
-}
-
-// one TRIANGLE record into plain numbers
-function readTriangle(view, at) {
-    const w = [];
-    for (let i = 0; i < 16; i++) w.push(view.getUint32(at + 4 * i, true));
-    const corners = [];
-    for (let k = 0; k < 3; k++) {
-        corners.push([signed32(w[3 * k]) / 65536, signed32(w[3 * k + 1]) / 65536, signed32(w[3 * k + 2]) / 65536]);
-    }
-    // words 12 to 15 as one 128 bit number: switches at 0, normals from bit 8, blend at 98
-    const big = BigInt(w[12]) | (BigInt(w[13]) << 32n) | (BigInt(w[14]) << 64n) | (BigInt(w[15]) << 96n);
-    const normals = [];
-    for (let i = 0; i < 9; i++) normals.push(signed10(Number((big >> BigInt(8 + 10 * i)) & 0x3FFn)));
-    return {
-        corners: corners,
-        colors: [w[9], w[10], w[11]],
-        switches: w[12] & 0x7F,
-        normals: normals,
-        blend: Number((big >> 98n) & 3n),
-        kind: w[15] >>> 28,
-        uv: null,
-        raw: w,
-        rawUv: null,
-    };
-}
-
-// the UV record after a triangle: u v of each corner, 256 = one texel
-function readUv(view, at) {
-    const uv = [];
-    for (let i = 0; i < 6; i++) uv.push(signed32(view.getUint32(at + 4 * i, true)) / 256);
-    return uv;
-}
-
-// the whole file: the header and every triangle, or an error
+// the whole file, a .TRR or a .MDL: see gpu_look.js
 function readModel(bytes) {
-    if (bytes.length < 32) return { error: "too short for a header" };
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
-    const header = readHeader(view);
-    if (header.tag !== "RTRR") return { error: "not a triangle records file: the tag is " + JSON.stringify(header.tag) };
-    const triangles = [];
-    let at = 32;
-    while (at + 64 <= bytes.length) {
-        const kind = view.getUint32(at + 60, true) >>> 28;
-        if (kind !== KIND_TRIANGLE) return { error: "record at byte " + at + " is kind " + kind + ", not a triangle" };
-        const tri = readTriangle(view, at);
-        at += 64;
-        if (at + 64 <= bytes.length && view.getUint32(at + 60, true) >>> 28 === KIND_UV) {
-            tri.uv = readUv(view, at);
-            tri.rawUv = [];
-            for (let i = 0; i < 16; i++) tri.rawUv.push(view.getUint32(at + 4 * i, true));
-            at += 64;
-        }
-        triangles.push(tri);
+    return look.readAny(bytes);
+}
+
+// the textures as text so they can travel to the page
+function packTextures(model) {
+    for (const texture of model.textures || []) {
+        texture.base64 = Buffer.from(texture.rgba).toString("base64");
+        delete texture.rgba;
     }
-    return { header: header, triangles: triangles, length: bytes.length };
+}
+
+// the reflection picture the game uses, found next to the model or in an assets folder next to it, or null
+async function findPicture(uri) {
+    const places = [["REFLECT.TTX"], ["assets", "REFLECT.TTX"], ["..", "assets", "REFLECT.TTX"]];
+    for (const place of places) {
+        try {
+            const where = vscode.Uri.joinPath(uri, "..", ...place);
+            const bytes = await vscode.workspace.fs.readFile(where);
+            const picture = look.decodeTexture(bytes);
+            if (picture) {
+                return { w: picture.w, h: picture.h, base64: Buffer.from(picture.rgba).toString("base64"), name: place.join("/") };
+            }
+        } catch (error) {
+            // not there, try the next place
+        }
+    }
+    return null;
 }
 
 // ================================ the editor ================================
@@ -98,7 +49,13 @@ class ModelViewer {
         panel.webview.options = { enableScripts: true };
         const bytes = await vscode.workspace.fs.readFile(document.uri);
         const name = document.uri.path.split("/").pop();
-        panel.webview.html = page(name, readModel(bytes));
+        const read = readModel(bytes);
+        const picture = await findPicture(document.uri);
+        // a model pack holds several models, one for each detail level, any other file is one model
+        const levels = read.kind === "RMLP" ? read.levels : [read];
+        for (const level of levels) packTextures(level);
+        const pack = read.kind === "RMLP" ? { header: read.header, length: read.length } : null;
+        panel.webview.html = page(name, levels, pack, picture, 0);
     }
 }
 
@@ -119,8 +76,9 @@ function nonce() {
     return text;
 }
 
-function page(name, model) {
+function page(name, levels, pack, picture, startLevel) {
     const n = nonce();
+    const lookSource = fs.readFileSync(path.join(__dirname, "gpu_look.js"), "utf8");
     return `<!DOCTYPE html>
 <html>
 <head>
@@ -161,12 +119,17 @@ function page(name, model) {
 <body>
 <div><b>${name}</b> &nbsp; <span id="facts"></span></div>
 <div style="margin: 8px 0">
+    <label>View <select id="mode"><option value="flat">flat, file colors</option><option value="look">GPU look: lit, shine, reflection</option></select></label>
     <label><input type="checkbox" id="hide" checked> hide back faces (the GPU's rule)</label>
     <label><input type="checkbox" id="edges" checked> edges</label>
     <label><input type="checkbox" id="order"> file order colors (blue first, red last)</label>
 </div>
+<div id="levelbox" style="display:none; margin: 8px 0"><label>Detail level <select id="level"></select></label></div>
+<div id="packinfo" class="hint"></div>
 <div id="orderfacts" class="hint"></div>
+<div id="lookfacts" class="hint"></div>
 <canvas id="view" width="720" height="480"></canvas>
+<div id="parts" class="panel"></div>
 <div class="tips"><span>Drag: turn</span><span>Right-drag or arrows: move</span><span>Scroll: zoom</span><span>Click: select</span></div>
 <div class="tapebar"><b>The file as the GPU reads it</b>
     <button id="t_start">Start</button><button id="t_back">Back</button><button id="t_step">Step</button>
@@ -174,8 +137,15 @@ function page(name, model) {
 <div id="tape" class="tape"></div>
 <div id="detail" class="panel"></div>
 <div id="list"></div>
+<script nonce="${n}">${lookSource}</script>
 <script nonce="${n}">
-const model = ${JSON.stringify(model)};
+const levels = ${JSON.stringify(levels)};
+const pack = ${JSON.stringify(pack)};
+// the model on show: a pack has one for each detail level
+let model = levels[${startLevel || 0}];
+const pictureFile = ${JSON.stringify(picture)};
+const SHINE_NAMES = ["off", "low", "medium", "high"];
+const REFLECT_NAMES = ["off", "low", "medium", "high"];
 const FOCAL = 738 * 480 / 720;
 const SWITCHES = [[0x01, "DEPTH_TEST"], [0x02, "DEPTH_WRITE"], [0x04, "COLOR_WRITE"], [0x08, "HIDE_BACK"],
     [0x10, "LIT"], [0x20, "FOGGED"], [0x40, "HAS_UV"]];
@@ -197,6 +167,34 @@ let shapes = [];
 let cells = [];
 let head = -1;
 let playing = null;
+// the parts the user switched off, by part number
+let hidden = [];
+// the reflection picture the look uses
+let picture = null;
+
+// base64 text back into bytes
+function bytesOf(text) {
+    const raw = atob(text);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+}
+
+// the textures and the reflection picture as pixels
+function unpackPictures() {
+    for (const texture of model.textures || []) {
+        if (!texture.rgba) texture.rgba = bytesOf(texture.base64);
+    }
+    if (pictureFile) {
+        picture = { w: pictureFile.w, h: pictureFile.h, rgba: bytesOf(pictureFile.base64), name: pictureFile.name };
+    } else {
+        picture = GpuLook.defaultPicture();
+    }
+}
+
+function lookOn() {
+    return document.getElementById("mode").value === "look";
+}
 
 // the model's size, so it fits the view at the start
 function fitDistance() {
@@ -259,15 +257,19 @@ function countJumps() {
     return "Jumps: " + jumps + " of " + (tris.length - 1) + " steps (" + share + "%) go to a triangle far from the last one. Lower is faster for the GPU.";
 }
 
-function draw() {
-    ctx.fillStyle = "#101418";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+// the flat view: file colors and a simple light. paint false only works out the shapes for picking
+function drawFlat(paint) {
+    if (paint) {
+        ctx.fillStyle = "#101418";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     const hide = document.getElementById("hide").checked;
     const edges = document.getElementById("edges").checked;
     const byOrder = document.getElementById("order").checked;
     const last = Math.max(1, model.triangles.length - 1);
     shapes = [];
     model.triangles.forEach((t, index) => {
+        if (hidden.indexOf(t.part) >= 0) return;
         const placed = t.corners.map(place);
         if (placed.some(p => p[2] <= 0.05)) return;
         const s = placed.map(project);
@@ -287,6 +289,10 @@ function draw() {
     });
     // back faces first, then far to near, so a back face never covers a front one
     shapes.sort((p, q) => (p.front - q.front) || (q.depth - p.depth));
+    if (!paint) {
+        outlinePicked();
+        return;
+    }
     for (const sh of shapes) {
         if (sh.unread) {
             ctx.strokeStyle = "rgba(120,140,170,0.18)";
@@ -319,6 +325,70 @@ function draw() {
             ctx.stroke();
         }
     }
+}
+
+// a yellow edge around the picked triangle
+function outlinePicked() {
+    for (const sh of shapes) {
+        if (sh.index !== picked) continue;
+        ctx.strokeStyle = "#ffd23f";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(sh.s[0][0], sh.s[0][1]);
+        ctx.lineTo(sh.s[1][0], sh.s[1][1]);
+        ctx.lineTo(sh.s[2][0], sh.s[2][1]);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.lineWidth = 1;
+    }
+}
+
+// the GPU look: lighting, shine, reflection and textures worked out in software
+function drawLook() {
+    const image = ctx.createImageData(canvas.width, canvas.height);
+    const view = { yaw: yaw, pitch: pitch, distance: distance, panX: panX, panY: panY, focal: FOCAL };
+    const options = { hideBack: document.getElementById("hide").checked, hidden: hidden, reflect: true, textures: true };
+    const stats = GpuLook.renderLook(model, view, options, picture, image);
+    ctx.putImageData(image, 0, 0);
+    const screen = canvas.width * canvas.height;
+    const share = value => (100 * value / screen).toFixed(1) + "% of the screen";
+    document.getElementById("lookfacts").textContent = "Look: " + stats.drawn + " triangles drawn, " + stats.reflectiveTriangles +
+        " reflective. Reflective pixels, counting overdraw: " + stats.reflective + " (" + share(stats.reflective) + "). Textured pixels: " +
+        stats.textured + " (" + share(stats.textured) + "). Reflection picture: " + picture.name + ".";
+}
+
+// the view the mode box asks for
+function draw() {
+    if (lookOn()) {
+        drawFlat(false);
+        drawLook();
+        outlinePicked();
+    } else {
+        document.getElementById("lookfacts").textContent = "";
+        drawFlat(true);
+    }
+}
+
+// one row a part: show, triangles, shine, reflect, texture
+function showParts() {
+    const box = document.getElementById("parts");
+    if (model.parts.length < 2 && model.kind === "RTRR") {
+        box.innerHTML = "";
+        return;
+    }
+    let html = "<h4>Parts</h4><table><tr><th>show</th><th>part</th><th>triangles</th><th>shine</th><th>reflect</th><th>texture</th></tr>";
+    model.parts.forEach((part, i) => {
+        const tex = part.texture >= 0 ? model.textures[part.texture].w + " x " + model.textures[part.texture].h : "none";
+        html += "<tr><td><input type='checkbox' data-part='" + i + "'" + (hidden.indexOf(i) < 0 ? " checked" : "") + "></td><td>" + i +
+            "</td><td>" + part.count + "</td><td>" + SHINE_NAMES[part.shine] + "</td><td>" + REFLECT_NAMES[part.reflect] + "</td><td>" + tex + "</td></tr>";
+    });
+    box.innerHTML = html + "</table>";
+    box.querySelectorAll("input").forEach(el => el.addEventListener("change", () => {
+        const n = Number(el.dataset.part);
+        hidden = hidden.filter(x => x !== n);
+        if (!el.checked) hidden.push(n);
+        draw();
+    }));
 }
 
 function hex(v) {
@@ -356,7 +426,7 @@ function showDetail() {
         return;
     }
     const t = model.triangles[picked];
-    const at = 32 + 64 * (model.header.hasUv ? 2 * picked : picked);
+    const at = t.at;
     let html = "<h3>Triangle " + picked + "</h3>";
     html += "<div class='sub'>TRIANGLE record at byte " + at + (t.uv ? ", UV record at byte " + (at + 64) : "") + "</div>";
 
@@ -404,24 +474,39 @@ function pick(i) {
     showDetail();
 }
 
-// the last triangle the head has read, -1 at the header
+// the last triangle the head has read, -1 before any
 function readUpTo() {
     if (head < 0) return -2;
-    return cells[head].type === "header" ? -1 : cells[head].i;
+    const c = cells[head];
+    return (c.type === "tri" || c.type === "uv") ? c.i : c.upTo;
 }
 
-// one cell per record, in file order
+// one cell per record in file order. a model also gets a cell for each block header
 function buildTape() {
-    cells = [{ type: "header", at: 0 }];
-    let at = 32;
-    model.triangles.forEach((t, i) => {
-        cells.push({ type: "tri", i: i, at: at });
-        at += 64;
-        if (t.uv) { cells.push({ type: "uv", i: i, at: at }); at += 64; }
-    });
+    cells = [{ type: "header", at: 0, upTo: -1 }];
+    let seen = -1;
+    const addTriangles = partIndex => {
+        model.triangles.forEach((t, i) => {
+            if (t.part !== partIndex) return;
+            cells.push({ type: "tri", i: i, at: t.at });
+            if (t.uv) cells.push({ type: "uv", i: i, at: t.at + 64 });
+            seen = i;
+        });
+    };
+    if (model.kind === "RTRR") {
+        addTriangles(0);
+    } else {
+        model.blocks.forEach((b, n) => {
+            cells.push({ type: "block", b: n, at: b.at, upTo: seen });
+            if (b.tag === "RTRR") addTriangles(model.parts.findIndex(part => part.block === n));
+        });
+    }
     let html = "";
     cells.forEach((c, k) => {
-        const label = c.type === "header" ? "header" : (c.type === "tri" ? "TRIANGLE " + c.i : "UV " + c.i);
+        let label = "UV " + c.i;
+        if (c.type === "header") label = model.kind + " header";
+        else if (c.type === "block") label = model.blocks[c.b].tag + " header";
+        else if (c.type === "tri") label = "TRIANGLE " + c.i;
         html += "<div class='cell " + c.type + "' data-k='" + k + "'>" + label + "<div class='at'>byte " + c.at + "</div></div>";
     });
     const tape = document.getElementById("tape");
@@ -432,11 +517,25 @@ function buildTape() {
 // the header's 8 words
 function showHeader() {
     const h = model.header;
-    const rows = [["0", "tag", h.tag], ["4", "version", h.version], ["8", "data bytes", h.dataBytes], ["12", "triangles", h.triangles],
+    let rows = [["0", "tag", h.tag], ["4", "version", h.version], ["8", "data bytes", h.dataBytes], ["12", "triangles", h.triangles],
         ["16", "records", h.records], ["20", "flags", h.hasUv ? "1 (uv)" : "0"], ["24", "spare", 0], ["28", "spare", 0]];
+    if (model.kind === "RMDL") {
+        rows = [["0", "tag", h.tag], ["4", "version", h.version], ["8", "data bytes", h.dataBytes], ["12", "blocks", h.blocks],
+            ["16", "triangles", h.triangles], ["20", "spare", 0], ["24", "spare", 0], ["28", "spare", 0]];
+    }
     let html = "<h3>Header</h3><div class='sub'>bytes 0 to 31, read first</div><table><tr><th>byte</th><th style='text-align:left'>field</th><th>value</th></tr>";
     for (const r of rows) html += "<tr><td class='mono'>" + r[0] + "</td><td style='text-align:left'>" + r[1] + "</td><td class='mono'>" + r[2] + "</td></tr>";
     document.getElementById("detail").innerHTML = html + "</table>";
+}
+
+// a block's own 32 byte header
+function showBlock(c) {
+    const b = model.blocks[c.b];
+    let html = "<h3>" + b.tag + " block header</h3><div class='sub'>bytes " + b.at + " to " + (b.at + 31) + ", then " + b.size + " bytes of data</div>";
+    html += "<table><tr><th style='text-align:left'>field</th><th>value</th></tr><tr><td style='text-align:left'>tag</td><td class='mono'>" + b.tag +
+        "</td></tr><tr><td style='text-align:left'>data bytes</td><td class='mono'>" + b.size + "</td></tr><tr><td style='text-align:left'>holds</td><td>" +
+        b.info + "</td></tr></table>";
+    document.getElementById("detail").innerHTML = html;
 }
 
 // move the read head to cell k and show what it reads
@@ -450,11 +549,12 @@ function setHead(k) {
     const el = document.querySelector(".cell[data-k='" + head + "']");
     if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", inline: "nearest" });
     document.getElementById("t_where").textContent = "record " + head + " of " + (cells.length - 1) + ", byte " + c.at;
-    if (c.type === "header") {
+    if (c.type === "header" || c.type === "block") {
         picked = -1;
         draw();
         list();
-        showHeader();
+        if (c.type === "header") showHeader();
+        else showBlock(c);
     } else {
         picked = c.i;
         draw();
@@ -475,18 +575,58 @@ function inside(p, s) {
     return (d0 >= 0 && d1 >= 0 && d2 >= 0) || (d0 <= 0 && d1 <= 0 && d2 <= 0);
 }
 
-if (model.error) {
+// everything that shows the model on show, run again when another level is picked
+function showModel() {
+  if (model.error) {
     document.getElementById("facts").innerHTML = '<span class="bad">' + model.error + "</span>";
-} else {
+  } else {
     const h = model.header;
-    document.getElementById("facts").textContent = h.triangles + " triangles, " + h.records + " records, " +
-        (h.hasUv ? "with uv, " : "no uv, ") + model.length + " bytes, version " + h.version;
+    if (model.kind === "RMDL") {
+        document.getElementById("facts").textContent = "model: " + model.blocks.length + " blocks, " + model.parts.length + " parts, " +
+            model.textures.length + " textures, " + h.triangles + " triangles, " + model.length + " bytes";
+    } else {
+        document.getElementById("facts").textContent = h.triangles + " triangles, " + h.records + " records, " +
+            (h.hasUv ? "with uv, " : "no uv, ") + model.length + " bytes, version " + h.version;
+    }
+    unpackPictures();
+    if (model.kind === "RMDL") document.getElementById("mode").value = "look";
     fitDistance();
     draw();
     list();
     buildTape();
+    showParts();
     document.getElementById("orderfacts").textContent = countJumps();
+  }
 }
+
+// the level box and the pack's numbers, only for a model pack
+function setupPack() {
+    if (pack === null || pack.header === undefined) return;
+    const box = document.getElementById("level");
+    levels.forEach((level, i) => {
+        const option = document.createElement("option");
+        option.value = i;
+        option.textContent = "level " + i + ": " + (level.header ? level.header.triangles : "?") + " triangles, " + level.packSize + " bytes";
+        box.appendChild(option);
+    });
+    box.value = String(levels.indexOf(model));
+    document.getElementById("levelbox").style.display = "block";
+    const h = pack.header;
+    const word = (value, fallback) => value > 0 ? value + " radii" : "the game's default (" + fallback + ")";
+    document.getElementById("packinfo").textContent = "Model pack, " + h.count + " levels, " + pack.length + " bytes. Level 1 takes over from " +
+        word(h.near, 8) + ", level 2 from " + word(h.far, 20) + ", margin " + word(h.margin, 1) + ". Distances are measured in the model's own radii.";
+    box.onchange = () => {
+        stopPlay();
+        model = levels[Number(box.value)];
+        picked = -1;
+        head = -1;
+        hidden = [];
+        showModel();
+    };
+}
+
+showModel();
+setupPack();
 
 // mouse: left drag turns, right or shift drag moves, a click picks, wheel zooms
 let dragging = null;
@@ -556,6 +696,7 @@ document.getElementById("t_all").onclick = () => {
     draw();
     list();
 };
+document.getElementById("mode").onchange = draw;
 document.getElementById("hide").onchange = draw;
 document.getElementById("edges").onchange = draw;
 document.getElementById("order").onchange = draw;
@@ -564,4 +705,4 @@ document.getElementById("order").onchange = draw;
 </html>`;
 }
 
-module.exports = { register, readModel };
+module.exports = { register, readModel, packTextures, page };

@@ -1,0 +1,12 @@
+//the sound_volume syscall: change how loud a voice is while it plays, or the master volume
+include mixer
+
+//voice is what sound_play gave back, minus 1 is the master volume that the whole mix is multiplied by
+//volume goes from 0 to 256, it changes at once and a fade that was running stops
+fn void handler(int voice, int volume)
+    if (voice < 0)
+        mixer.set_master(volume)
+        return
+    endif
+    mixer.set_voice_volume(voice, volume)
+endfn

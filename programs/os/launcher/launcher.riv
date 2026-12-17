@@ -10,6 +10,7 @@ include fat32_constants
 include fat32
 include controllers
 include pc_link
+include mixer
 
 //set when the game crashed instead of exiting
 bool game_crashed = false
@@ -46,6 +47,8 @@ fn void run_loaded(int size)
     game_running = false
     //a load the game started stops with it
     background_load.cancel()
+    //so do the sounds, they play from the game's memory
+    mixer.stop_all()
     //exit or crash: the game's motion wants end with it
     controllers.game_ended()
     if (game_crashed)

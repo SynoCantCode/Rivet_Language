@@ -899,7 +899,14 @@ Node* read_class() {
             return make_node(NodeKind::Error, "expected the parents name", parent.line);
         }
         take();
-        class_node->left = make_node(NodeKind::Name, parent.text, parent.line);
+        // a parent from an included file like thing.Thing is one name with the file's name in front
+        string parent_text = parent.text;
+        if (is_symbol(".") == true && token_after(1).kind == TokenKind::Name) {
+            take();
+            Token inner = take();
+            parent_text = parent.text + "." + inner.text;
+        }
+        class_node->left = make_node(NodeKind::Name, parent_text, parent.line);
     }
 
     Node* problem = expect_newline();

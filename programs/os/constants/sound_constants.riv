@@ -1,0 +1,60 @@
+//the sound's constants (the hardware is hardware/io/audio_out.v)
+
+//where the sound hardware is in the device window
+const unsigned int SOUND_BASE = 0xE8090000
+
+//registers, how far past the base
+//bit 0 plays and bit 1 turns the speaker amp on
+const unsigned int CONTROL_REG = 0x0000
+//bit 0 is which half plays now, bit 1 says half 0 is filled and bit 2 says half 1 is filled
+//writing a 1 to bit 1 or 2 says the cpu filled that half
+const unsigned int STATUS_REG = 0x0004
+//how many halves played silence because they were not filled in time
+const unsigned int UNDERRUNS_REG = 0x0008
+//2048 samples, one word each: left in the top 16 bits and right in the bottom 16
+const unsigned int BUFFER_REG = 0x2000
+
+//control bits
+const int PLAY_BIT = 0x1
+const int AMP_BIT = 0x2
+//status bit 0, the half that plays now
+const int PLAYING_HALF_BIT = 0x1
+
+//the buffer is two halves of this many samples, 21.3 ms of sound each at 48000 samples a second
+const int HALF_SAMPLES = 1024
+//how many sounds can play at once
+const int VOICES = 8
+//how often the timer looks if the half that is not playing needs filling, in ms
+const int SOUND_MS = 8
+//a half with nothing in it this many times in a row means the sound is over and the hardware stops
+const int QUIET_HALVES_TO_STOP = 2
+
+//volume goes from 0 to this, 256 is the sound as it is
+const int FULL_VOLUME = 256
+
+//a sound file (.MON mono or .STE stereo, the ending is only a label, the kernel reads the channels from the header): a 32 byte header then 16 bit samples, 48000 a second, mono or stereo (a stereo file has a left and a right sample, one after the other, for every sample)
+//the header is 8 words: the tag, the version, the bytes of samples, how many samples (a stereo file counts each left and right pair as one), the rate, the channels 1 or 2, the bits a sample, one spare
+const unsigned int SND_TAG = 0x444E5352
+const int SND_VERSION = 1
+const int SND_HEADER_BYTES = 32
+const int SND_RATE = 48000
+
+//errors sound_play gives back, as minus these
+//the address is not lined up on 4, or the file is not in the game's memory, or the header says more samples than it holds
+const int BAD_SOUND_ADDRESS = 40
+//the file does not start with the tag
+const int NOT_A_SOUND = 41
+//the file is not 16 bit 48000 a second with 1 or 2 channels
+const int SOUND_FORMAT = 42
+
+//streaming: a song that is not all in memory goes through a ring in the os's memory, the loader fills it from the game card
+//the ring is in free os memory, nothing else uses it
+const unsigned int STREAM_RING_AT = 0x02800000
+//256 KB, 1.4 seconds of a stereo sound
+const int STREAM_RING_BYTES = 0x00040000
+//sound_stream waits for this much of the file to be in the ring before it starts to play, or the whole file when it is smaller
+const int STREAM_PREROLL_BYTES = 32768
+//how long sound_stream waits for it, in ms
+const int STREAM_WAIT_MS = 1000
+//the card did not deliver the start of the file in time
+const int STREAM_TIMED_OUT = 43

@@ -23,7 +23,7 @@
             {
                 "viewType": "rivet.modelViewer",
                 "displayName": "Rivet triangle records",
-                "selector": [{ "filenamePattern": "*.trr" }, { "filenamePattern": "*.TRR" }],
+                "selector": [{ "filenamePattern": "*.trr" }, { "filenamePattern": "*.TRR" }, { "filenamePattern": "*.mdl" }, { "filenamePattern": "*.MDL" }, { "filenamePattern": "*.mlp" }, { "filenamePattern": "*.MLP" }],
                 "priority": "default"
             }
         ],

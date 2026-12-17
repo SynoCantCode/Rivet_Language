@@ -1,0 +1,382 @@
+// one object in a game: where it is and how fast, which way it faces, how big it is and what it is
+// the physics comes from kinematics and the drawing from place and gpu
+
+include kinematics
+include gpu
+include place
+include fmath
+include camera
+include culling
+include shadow
+
+class Thing
+    // where it is and how fast it moves
+    kinematics.Body body
+    // the shared model it is drawn with, many things can point at one model
+    gpu.Model^ model
+    // which way it faces in radians and how fast each turn changes in a second
+    float yaw = 0.0
+    float pitch = 0.0
+    float roll = 0.0
+    float spin_yaw = 0.0
+    float spin_pitch = 0.0
+    float spin_roll = 0.0
+    // how big it is drawn along each side
+    float wide = 1.0
+    float tall = 1.0
+    float deep = 1.0
+    // a ball around its spot at size 1.0, for touching other things and for culling, the size multiplies it
+    // 0.0 means take it from the model: gpu.load_model works out how far the model reaches when it loads the file
+    float radius = 0.0
+    // the most speed it may have and 0 means no limit
+    float max_speed = 0.0
+    // seconds left before it stops and 0 means it lasts for ever
+    float life = 0.0
+    // numbers your game uses to tell things apart like 1 for an enemy and which player it belongs to
+    int kind = 0
+    int owner = 0
+    // active means it exists in the game, stop() clears it and then it is skipped everywhere
+    // alive is for your game, like alive or dead, the library never reads it
+    // moves means advance() moves it and visible means it is drawn
+    bool active = false
+    bool alive = true
+    bool moves = true
+    bool visible = true
+    // when casts_shadow is true draw_shadows gives it a shadow, see the shadow library
+    // it is off until you turn it on: every shadow costs the gpu time, so only the things that need one should have it
+    bool casts_shadow = false
+    // when shadow_outline is true the shadow is the outline of the model's roughest level, when it is false or the model has no triangles or too many it is a ball the size of its radius
+    bool shadow_outline = true
+    // when receives_shadow is true draw_shadows lets shadows fall on it: it is a flat rectangle wide by deep units (the size of a flat model one unit across), centered on its place and turned by yaw pitch roll
+    // a thing that receives does not cast
+    bool receives_shadow = false
+    // the model load_at() loads for this Thing, model points to it then
+    gpu.Model own_model
+    // when cull_on is true send() draws nothing for a Thing the camera cannot see
+    bool cull_on = true
+    // the detail level send() drew last time, a model with lower levels is drawn at the level that fits the distance to the camera
+    // gpu.load_model finds the levels by itself, so there is nothing to set
+    int level = 0
+    // four switches your game gives its own meaning to, like on fire or frozen or shielded
+    bool flag_a = false
+    bool flag_b = false
+    bool flag_c = false
+    bool flag_d = false
+
+    // start at a spot with a shared model and every other field back to normal
+    fn void start(gpu.Model^ model, float x, float y, float z)
+        kinematics.start(&this.body, x, y, z)
+        this.model = model
+        this.yaw = 0.0
+        this.pitch = 0.0
+        this.roll = 0.0
+        this.spin_yaw = 0.0
+        this.spin_pitch = 0.0
+        this.spin_roll = 0.0
+        this.wide = 1.0
+        this.tall = 1.0
+        this.deep = 1.0
+        this.radius = 0.0
+        this.max_speed = 0.0
+        this.life = 0.0
+        this.kind = 0
+        this.owner = 0
+        this.active = true
+        this.alive = true
+        this.moves = true
+        this.visible = true
+        this.casts_shadow = false
+        this.shadow_outline = true
+        this.receives_shadow = false
+        this.level = 0
+        this.cull_on = true
+        this.flag_a = false
+        this.flag_b = false
+        this.flag_c = false
+        this.flag_d = false
+    endfn
+
+    // load a model file for this Thing alone and start it at a spot, it takes the next free texture slot
+    // gives back the triangle count or 0 or less when it did not load, and the Thing is left as it was then
+    fn int load_at(str name, unsigned int where, int room, float x, float y, float z)
+        int triangles = gpu.load_model(name, where, room, gpu.NEXT_SLOT, &this.own_model)
+        if (triangles <= 0)
+            return triangles
+        endif
+        this.start(&this.own_model, x, y, z)
+        return triangles
+    endfn
+
+    // load a model file for this Thing alone, it starts at 0 0 0 and move_to puts it where you want
+    // gives back the triangle count or 0 or less when it did not load
+    fn int load_file(str name, unsigned int where, int room)
+        return this.load_at(name, where, room, 0.0, 0.0, 0.0)
+    endfn
+
+    // put it at a spot, its speed stays
+    fn void move_to(float x, float y, float z)
+        this.body.x = x
+        this.body.y = y
+        this.body.z = z
+    endfn
+
+    // move it by this much from where it is
+    fn void move_by(float across, float up, float ahead)
+        this.body.x = this.body.x + across
+        this.body.y = this.body.y + up
+        this.body.z = this.body.z + ahead
+    endfn
+
+    // culling is on for every Thing, this turns it off for this one so it is drawn whether or not the camera can see it
+    fn void clear_cull()
+        this.cull_on = false
+    endfn
+
+    // turn culling on again
+    fn void set_cull()
+        this.cull_on = true
+    endfn
+
+    // the size of its ball now, for touching and for culling: radius, or the model's own radius when radius is 0.0, times its biggest side
+    // 0.0 when no size is known, and it needs a started Thing
+    fn float ball()
+        float reach = this.radius
+        if (reach <= 0.0)
+            reach = this.model.radius
+        endif
+        float biggest = this.wide
+        if (this.tall > biggest)
+            biggest = this.tall
+        endif
+        if (this.deep > biggest)
+            biggest = this.deep
+        endif
+        return reach * biggest
+    endfn
+
+    // true when the camera can see its ball, a Thing that is not active is not in view
+    // when no ball is known it says true so nothing vanishes by mistake
+    fn bool in_view()
+        if (this.active == false)
+            return false
+        endif
+        float size = this.ball()
+        if (size <= 0.0)
+            return true
+        endif
+        return culling.sees(this.body.x, this.body.y, this.body.z, size)
+    endfn
+
+    // the one place that decides whether send() draws it: it exists, it is not hidden and the camera can see it
+    // a new reason not to draw goes in here
+    fn bool should_draw()
+        if (this.active == false or this.visible == false)
+            return false
+        endif
+        if (this.cull_on and this.in_view() == false)
+            return false
+        endif
+        return true
+    endfn
+
+    // take it out of the game
+    fn void stop()
+        this.active = false
+    endfn
+
+    fn void show()
+        this.visible = true
+    endfn
+
+    fn void hide()
+        this.visible = false
+    endfn
+
+    // freeze it in place or let it move again
+    fn void pause()
+        this.moves = false
+    endfn
+
+    fn void resume()
+        this.moves = true
+    endfn
+
+    // how big it is drawn, one number for all three sides
+    fn void set_size(float size)
+        this.wide = size
+        this.tall = size
+        this.deep = size
+    endfn
+
+    // how big it is drawn along each side
+    fn void set_sides(float wide, float tall, float deep)
+        this.wide = wide
+        this.tall = tall
+        this.deep = deep
+    endfn
+
+    // how fast it turns in radians a second
+    fn void set_spin(float yaw_speed, float pitch_speed, float roll_speed)
+        this.spin_yaw = yaw_speed
+        this.spin_pitch = pitch_speed
+        this.spin_roll = roll_speed
+    endfn
+
+    // gravity pulling it down along y, units a second each second, set once like 9.8 and advance applies it every frame
+    fn void set_gravity(float gravity)
+        kinematics.set_gravity(&this.body, gravity)
+    endfn
+
+    // speed in units a second
+    fn void set_velocity(float vx, float vy, float vz)
+        kinematics.set_velocity(&this.body, vx, vy, vz)
+    endfn
+
+    // add to its acceleration, units a second each second
+    fn void accelerate(float ax, float ay, float az)
+        kinematics.add_acceleration(&this.body, ax, ay, az)
+    endfn
+
+    fn void clear_acceleration()
+        kinematics.clear_acceleration(&this.body)
+    endfn
+
+    // how fast it goes now
+    fn float speed()
+        return kinematics.speed(&this.body)
+    endfn
+
+    // turn to face the way it is going, yaw 0 faces forward along z and a positive yaw turns toward x
+    fn void face_velocity()
+        if (this.speed() > 0.0)
+            this.yaw = fmath.atan2(this.body.vx, this.body.vz)
+        endif
+    endfn
+
+    // keep its speed at or under max_speed
+    fn void limit_speed()
+        if (this.max_speed <= 0.0)
+            return
+        endif
+        float now = this.speed()
+        if (now > this.max_speed)
+            float scale = this.max_speed / now
+            this.body.vx = this.body.vx * scale
+            this.body.vy = this.body.vy * scale
+            this.body.vz = this.body.vz * scale
+        endif
+    endfn
+
+    // one frame: move, turn and count down its life
+    fn void advance()
+        if (this.active == false or this.moves == false)
+            return
+        endif
+        kinematics.advance_frame(&this.body)
+        this.limit_speed()
+        this.yaw = this.yaw + this.spin_yaw * kinematics.FRAME
+        this.pitch = this.pitch + this.spin_pitch * kinematics.FRAME
+        this.roll = this.roll + this.spin_roll * kinematics.FRAME
+        if (this.life > 0.0)
+            this.life = this.life - kinematics.FRAME
+            if (this.life <= 0.0)
+                this.active = false
+            endif
+        endif
+    endfn
+
+    // place it and put its model in the gpu list now
+    fn void send()
+        if (this.should_draw() == false)
+            return
+        endif
+        place.full(this.body.x, this.body.y, this.body.z, this.yaw, this.pitch, this.roll, this.wide, this.tall, this.deep)
+        // a model with lower levels is drawn at the level that fits how far it is, measured in its own sizes
+        if (this.model.levels > 1)
+            float size = this.ball()
+            if (size > 0.0)
+                float away = fmath.distance_3d(this.body.x, this.body.y, this.body.z, camera.eye_x, camera.eye_y, camera.eye_z)
+                this.level = gpu.pick_level(this.model, this.level, away / size)
+            endif
+            gpu.send_model_level(this.model, this.level)
+            return
+        endif
+        gpu.send_model(this.model)
+    endfn
+
+    // distance between their spots
+    fn float distance_to(Thing^ other)
+        return fmath.distance_3d(this.body.x, this.body.y, this.body.z, other.body.x, other.body.y, other.body.z)
+    endfn
+
+    // distance from its spot to a point
+    fn float distance_to_point(float x, float y, float z)
+        return fmath.distance_3d(this.body.x, this.body.y, this.body.z, x, y, z)
+    endfn
+
+    // true when a point is inside its ball, it has to exist
+    fn bool touches_point(float x, float y, float z)
+        if (this.active == false)
+            return false
+        endif
+        return this.distance_to_point(x, y, z) < this.ball()
+    endfn
+
+    // true when their balls overlap, both have to exist
+    fn bool touches(Thing^ other)
+        if (this.active == false or other.active == false)
+            return false
+        endif
+        return this.distance_to(other) < this.ball() + other.ball()
+    endfn
+endclass
+
+// move every thing in a list
+fn void advance_all(Thing^ list, int count)
+    for (int i = 0; i < count; i = i + 1)
+        list[i].advance()
+    endfor
+endfn
+
+// send every thing in a list
+fn void send_all(Thing^ list, int count)
+    for (int i = 0; i < count; i = i + 1)
+        list[i].send()
+    endfor
+endfn
+
+// all the shadows of a frame in one call, for the things in a list
+// a thing that exists and is visible casts a shadow when you turned casts_shadow on (it is off for a new thing), and shadows fall on it when receives_shadow is on (a flat rectangle, wide by deep units)
+// call it every frame after the things are drawn: the gpu draws each caster's shadow flattened onto each receiver
+// a caster casts the shadow of its model, or a ball when it has no usable model or shadow_outline is off
+fn void draw_shadows(Thing^ list, int count)
+    shadow.prepare()
+    // how many things cast, the shadows on a surface are pulled apart by that
+    int casters = 0
+    for (int i = 0; i < count; i = i + 1)
+        if (list[i].active and list[i].visible and list[i].receives_shadow == false and list[i].casts_shadow)
+            casters = casters + 1
+        endif
+    endfor
+    if (casters == 0)
+        return
+    endif
+    for (int r = 0; r < count; r = r + 1)
+        if (list[r].active and list[r].visible and list[r].receives_shadow)
+            shadow.begin_plane(list[r].body.x, list[r].body.y, list[r].body.z, list[r].yaw, list[r].pitch, list[r].roll, list[r].wide, list[r].deep, casters)
+            for (int i = 0; i < count; i = i + 1)
+                if (list[i].active and list[i].visible and list[i].receives_shadow == false and list[i].casts_shadow)
+                    float x = list[i].body.x
+                    float y = list[i].body.y
+                    float z = list[i].body.z
+                    float size = list[i].ball()
+                    if (list[i].shadow_outline and shadow.copy_ready(list[i].model))
+                        shadow.draw_copy(list[i].model, x, y, z, list[i].yaw, list[i].pitch, list[i].roll, list[i].wide, list[i].tall, list[i].deep, size)
+                    else
+                        shadow.draw_ball(x, y, z, size)
+                    endif
+                endif
+            endfor
+        endif
+    endfor
+endfn

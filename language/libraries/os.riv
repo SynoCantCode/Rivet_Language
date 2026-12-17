@@ -55,3 +55,33 @@ extern fn int load_start(str name, unsigned int where, int room)
 
 // 1 when the load_start file is all in memory, 0 while it is still loading, or minus an error (-23: no load started)
 extern fn int load_done()
+
+// start the sound file (.MON mono or .STE stereo) that is in memory at address (a multiple of 4)
+// volume goes from 0 to 256, 256 is the sound as it is, looping 1 plays it again and again and 0 plays it once
+// 8 sounds can play at once, a ninth takes the one that is closest to finishing
+// gives back the voice it plays on (0 to 7), or minus an error (-40 not in your memory, -41 not a sound file, -42 not 16 bit 48000 a second with 1 or 2 channels)
+// games use the sound library, which calls this
+extern fn int sound_play(unsigned int address, int volume, int looping)
+
+// end the sound on a voice sound_play gave back, minus 1 ends them all
+extern fn void sound_stop(int voice)
+
+// change how loud a voice is while it plays, 0 to 256, at once
+// voice minus 1 is the master volume that the whole mix is multiplied by
+extern fn void sound_volume(int voice, int volume)
+
+// fade how loud a voice is to volume (0 to 256) over ms thousandths of a second, it moves a little every sample so there is no stepping
+// voice minus 1 fades the master volume, a voice that fades to 0 ends when the fade is done
+// games use the sound library's fade, fade_out and fade_master, which call this
+extern fn void sound_fade(int voice, int volume, int ms)
+
+// move a voice between the speakers: pan goes from minus 256 (all left) through 0 (the middle) to 256 (all right)
+// games use the sound library's set_pan, which calls this
+extern fn void sound_pan(int voice, int pan)
+
+// play the sound file called name (like "SONG.STE") from this game's own folder on the game card without loading all of it, volume 0 to 256
+// the kernel reads it a piece at a time while it plays, so it can be any length, only one stream at a time
+// while it plays os.load_file and os.load_start give error 21 (the card is busy)
+// gives back the voice (0 to 7), or minus an error (-21 the card is busy, -40 to -42 not a good sound file, -43 the card did not answer)
+// games use the sound library's play_stream, which calls this
+extern fn int sound_stream(str name, int volume)

@@ -1,0 +1,51 @@
+// culling: can a ball at a spot be seen from the camera, so what cannot be seen is not drawn
+
+include camera
+
+// how far to the side and up the view reaches for each unit ahead
+// the screen is 1280 by 720 and the lens is 738 so 640 / 738 and 360 / 738
+const float SIDE_SLOPE = 0.8672
+const float UP_SLOPE = 0.4878
+// how far a ball of radius 1 reaches past a slanted side of the view, the square root of 1 plus the slope squared
+const float SIDE_REACH = 1.3237
+const float UP_REACH = 1.1127
+// nothing nearer than this is drawn
+const float NEAREST = 0.3
+
+// true when a ball of this radius at x y z is at least partly in view
+// the camera has to be where the frame is drawn from, so call it after camera.at and camera.look
+fn bool sees(float x, float y, float z, float radius)
+    float dx = x - camera.eye_x
+    float dy = y - camera.eye_y
+    float dz = z - camera.eye_z
+    // the spot as the camera sees it: across to the right, up and ahead
+    float across = dx
+    float up = dy
+    float ahead = dz
+    // camera.facing turns a world direction into the camera's: each of the three answers is one column of it
+    if (camera.looking)
+        across = camera.facing[0] * dx + camera.facing[3] * dy + camera.facing[6] * dz
+        up = camera.facing[1] * dx + camera.facing[4] * dy + camera.facing[7] * dz
+        ahead = camera.facing[2] * dx + camera.facing[5] * dy + camera.facing[8] * dz
+    endif
+    // all of it is behind the camera
+    if (ahead + radius < NEAREST)
+        return false
+    endif
+    // the side and the up test work on how far from the middle, left or right and up or down alike
+    if (across < 0.0)
+        across = 0.0 - across
+    endif
+    if (up < 0.0)
+        up = 0.0 - up
+    endif
+    // too far to the left or the right
+    if (across - radius * SIDE_REACH > ahead * SIDE_SLOPE)
+        return false
+    endif
+    // too far up or down
+    if (up - radius * UP_REACH > ahead * UP_SLOPE)
+        return false
+    endif
+    return true
+endfn

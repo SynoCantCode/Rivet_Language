@@ -1,6 +1,7 @@
 // camera: where you look from
 
 include fmath
+include game
 
 float eye_x = 0.0
 float eye_y = 0.0
@@ -83,9 +84,211 @@ fn void turn_world(float^ r)
     endfor
 endfn
 
-// step the way you face along the ground so looking up does not lift you
-fn void walk(float forward, float sideways)
+// step the way you face but only level with the horizon so looking up does not lift you
+// works at any height so it suits a camera in the sky too
+fn void move_horizontal(float forward, float sideways)
     eye_x = eye_x + heading_sin * forward + heading_cos * sideways
     eye_z = eye_z + heading_cos * forward - heading_sin * sideways
     moves = moves + 1
+endfn
+
+// how many radii away a group is seen from so all of it fits the lens
+// the lens is 52 degrees tall and a ball fits at 2.28 radii so this keeps a little room
+const float FIT_DISTANCE = 2.4
+
+// go up or down without changing x or z
+fn void move_vertical(float amount)
+    eye_y = eye_y + amount
+    moves = moves + 1
+endfn
+
+// step the way you look and looking up lifts you, right is the way you are turned
+fn void move_along_view(float forward, float sideways)
+    // before look is called the eye faces straight ahead
+    float view_x = 0.0
+    float view_y = 0.0
+    float view_z = 1.0
+    if (looking == true)
+        view_x = facing[2]
+        view_y = facing[5]
+        view_z = facing[8]
+    endif
+    eye_x = eye_x + view_x * forward + heading_cos * sideways
+    eye_y = eye_y + view_y * forward
+    eye_z = eye_z + view_z * forward - heading_sin * sideways
+    moves = moves + 1
+endfn
+
+// circle a spot: angle 0 puts the eye on the +z side, a quarter turn puts it on the +x side
+fn void orbit(float x, float y, float z, float angle, float distance, float height)
+    at(x + fmath.sin(angle) * distance, y + height, z + fmath.cos(angle) * distance)
+    look_at(x, y, z)
+endfn
+
+// what the camera follows: 0 nothing, 1 behind a thing, 2 a fixed step from a thing
+int follow_kind = 0
+// the thing's x then y then z sit one after another in memory and the camera reads them each update_follow
+float^ follow_position
+// the way the thing faces, read each update_follow, only for behind
+float^ follow_yaw
+float follow_distance = 0.0
+float follow_height = 0.0
+// the fixed step for offset
+float follow_across = 0.0
+float follow_up = 0.0
+float follow_ahead = 0.0
+
+// keep behind a thing and above it, position is where its x y z are and yaw is where its angle is
+// when the thing turns the eye swings around to stay behind it
+fn void follow_behind(float^ position, float^ yaw, float distance, float height)
+    follow_position = position
+    follow_yaw = yaw
+    follow_distance = distance
+    follow_height = height
+    follow_kind = 1
+endfn
+
+// keep the same step away from a thing in the world, position is where its x y z are
+// the eye copies the thing's moves and never swings around when the thing turns
+fn void follow_offset(float^ position, float across, float up, float ahead)
+    follow_position = position
+    follow_across = across
+    follow_up = up
+    follow_ahead = ahead
+    follow_kind = 2
+endfn
+
+// keep the step the eye is from the thing right now, put the eye where you want it first with at
+// so you place the camera by hand once and then it copies the thing's moves from there
+fn void follow_offset_from_here(float^ position)
+    follow_offset(position, eye_x - position[0], eye_y - position[1], eye_z - position[2])
+endfn
+
+// stop following
+fn void stop_following()
+    follow_kind = 0
+endfn
+
+// where the eye wants to be this frame, three numbers into out
+fn void wanted_eye(float^ out)
+    float thing_x = follow_position[0]
+    float thing_y = follow_position[1]
+    float thing_z = follow_position[2]
+    if (follow_kind == 1)
+        float behind = follow_yaw[0] + fmath.PI
+        out[0] = thing_x + fmath.sin(behind) * follow_distance
+        out[1] = thing_y + follow_height
+        out[2] = thing_z + fmath.cos(behind) * follow_distance
+    else
+        out[0] = thing_x + follow_across
+        out[1] = thing_y + follow_up
+        out[2] = thing_z + follow_ahead
+    endif
+endfn
+
+// once a frame: read the thing and put the eye where it wants to be and look at the thing
+fn void update_follow()
+    if (follow_kind == 0)
+        return
+    endif
+    float want[3]
+    wanted_eye(&want[0])
+    at(want[0], want[1], want[2])
+    look_at(follow_position[0], follow_position[1], follow_position[2])
+endfn
+
+// the game clock at the last update_follow_smooth
+float follow_last_seconds = 0.0
+bool follow_timing = false
+
+// the seconds since update_follow_smooth was last called, never more than a tenth of a second
+// the first call has no earlier call so it says one frame at 60 a second
+fn float follow_frame_seconds()
+    float now = game.seconds()
+    if (follow_timing == false)
+        follow_timing = true
+        follow_last_seconds = now
+        return 0.016666667
+    endif
+    float passed = now - follow_last_seconds
+    follow_last_seconds = now
+    if (passed < 0.0)
+        return 0.0
+    endif
+    if (passed > 0.1)
+        return 0.1
+    endif
+    return passed
+endfn
+
+// once a frame: the same but the eye eases toward the spot at the same speed on any frame rate
+// rate is how fast: 8.0 closes about 12 percent of the gap each frame at 60 a second
+fn void update_follow_smooth(float rate)
+    if (follow_kind == 0)
+        return
+    endif
+    float want[3]
+    wanted_eye(&want[0])
+    smooth_to(want[0], want[1], want[2], rate, follow_frame_seconds())
+    look_at(follow_position[0], follow_position[1], follow_position[2])
+endfn
+
+// slide the eye toward a spot, rate is how fast and seconds is the time since the last frame
+// the same rate feels the same at any frame rate (fmath.damp)
+fn void smooth_to(float x, float y, float z, float rate, float seconds)
+    at(fmath.damp(eye_x, x, rate, seconds), fmath.damp(eye_y, y, rate, seconds), fmath.damp(eye_z, z, rate, seconds))
+endfn
+
+// see every spot at once from far enough away, down_angle looks down from the horizon
+// the spots are count x y z values in three lists
+fn void frame_all(float^ xs, float^ ys, float^ zs, int count, float yaw, float down_angle, float min_distance)
+    if (count < 1)
+        return
+    endif
+    // the middle of the box around the spots
+    float x_low = xs[0]
+    float x_high = xs[0]
+    float y_low = ys[0]
+    float y_high = ys[0]
+    float z_low = zs[0]
+    float z_high = zs[0]
+    for (int i = 1; i < count; i = i + 1)
+        if (xs[i] < x_low)
+            x_low = xs[i]
+        endif
+        if (xs[i] > x_high)
+            x_high = xs[i]
+        endif
+        if (ys[i] < y_low)
+            y_low = ys[i]
+        endif
+        if (ys[i] > y_high)
+            y_high = ys[i]
+        endif
+        if (zs[i] < z_low)
+            z_low = zs[i]
+        endif
+        if (zs[i] > z_high)
+            z_high = zs[i]
+        endif
+    endfor
+    float middle_x = (x_low + x_high) * 0.5
+    float middle_y = (y_low + y_high) * 0.5
+    float middle_z = (z_low + z_high) * 0.5
+    // how far the farthest spot is from the middle
+    float radius = 0.0
+    for (int i = 0; i < count; i = i + 1)
+        float far = fmath.length_3d(xs[i] - middle_x, ys[i] - middle_y, zs[i] - middle_z)
+        if (far > radius)
+            radius = far
+        endif
+    endfor
+    float distance = radius * FIT_DISTANCE
+    if (distance < min_distance)
+        distance = min_distance
+    endif
+    // back off from the middle against the way we look
+    float flat = fmath.cos(down_angle) * distance
+    at(middle_x - fmath.sin(yaw) * flat, middle_y + fmath.sin(down_angle) * distance, middle_z - fmath.cos(yaw) * flat)
+    look_at(middle_x, middle_y, middle_z)
 endfn

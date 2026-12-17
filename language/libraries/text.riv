@@ -126,7 +126,7 @@ fn void letter_box(Font^ font, int k, float left, float top, float right, float 
     corner(0, left, top, u, v)
     corner(1, right, top, u + wide, v)
     corner(2, right, bottom, u + wide, v + font.box_h)
-    gpu.triangle(&corner_pair)
+    gpu.send_triangle(&corner_pair)
 
     corner_pair.colors[0] = upper
     corner_pair.colors[1] = lower
@@ -134,7 +134,7 @@ fn void letter_box(Font^ font, int k, float left, float top, float right, float 
     corner(0, left, top, u, v)
     corner(1, right, bottom, u + wide, v + font.box_h)
     corner(2, left, bottom, u, v + font.box_h)
-    gpu.triangle(&corner_pair)
+    gpu.send_triangle(&corner_pair)
 
     // put the games own texture back
     gpu.restore_look()
@@ -149,7 +149,7 @@ fn void face_screen(float deep)
     flat[5] = 65536
     flat[10] = 65536
     flat[11] = (deep * 65536.0) as int
-    gpu.matrix(&flat[0])
+    gpu.send_matrix(&flat[0])
 endfn
 
 // draw one letter on the screen and give back how far to move right

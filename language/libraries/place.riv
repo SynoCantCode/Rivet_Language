@@ -59,6 +59,6 @@ fn void full(float x, float y, float z, float yaw, float pitch, float roll, floa
     if (deep > biggest)
         biggest = deep
     endif
-    gpu.sized_matrix(&m[0], (65536.0 / biggest) as int)
+    gpu.send_sized_matrix(&m[0], (65536.0 / biggest) as int)
     light.refresh()
 endfn

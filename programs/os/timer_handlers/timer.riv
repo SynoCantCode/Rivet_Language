@@ -3,17 +3,30 @@ include cpu
 include clock
 include timer_constants
 include controllers
+include print
+include mixer
+include background_load
+include sound_constants
 
 //when the next controller check is due
 long next_check = 0
 //when a sleeping game wakes, 0 = none
 long wake_at = 0
+//when the sound's next refill is due, 0 = no sound is playing
+long next_sound = 0
+//the longest one refill of the sound took in this run of the hardware, in timer counts (50,000 a ms)
+long slowest_refill = 0
+//how many bytes of a stream's file were in the ring at the last tick, when more have landed the cache is emptied so the mixer sees them
+int stream_seen = 0
 
 //the alarm at whichever comes first
 fn void arm()
     long when = next_check
     if (wake_at != 0 as long and wake_at < when)
         when = wake_at
+    endif
+    if (next_sound != 0 as long and next_sound < when)
+        when = next_sound
     endif
     clock.set_alarm(when)
 endfn
@@ -26,6 +39,65 @@ fn void start()
     cpu.timer_on()
 endfn
 
+//one sound tick: the mixer refills, and a stream's ring is looked after
+//a stream is told how many bytes of its file have landed, and the loader how many the mixer has used so it can go on, when the stream is over the card is let go
+//gives back false when the sound is over
+fn bool sound_tick()
+    if (mixer.stream_active())
+        int landed = background_load.landed()
+        if (landed != stream_seen)
+            //the dma wrote new bytes in the ring, no old copy of them in the cache
+            cpu.cache_empty()
+            stream_seen = landed
+        endif
+        mixer.stream_update(landed)
+    endif
+    //how long a refill takes, counted only when it filled a half
+    int halves_before = mixer.halves_filled()
+    long began = clock.timer_now()
+    bool more = mixer.refill()
+    if (mixer.halves_filled() != halves_before)
+        long spent = clock.timer_now() - began
+        if (spent > slowest_refill)
+            slowest_refill = spent
+        endif
+    endif
+    if (mixer.stream_active())
+        background_load.set_used(mixer.stream_used_bytes())
+        background_load.resume()
+    endif
+    if (mixer.take_stream_over())
+        background_load.cancel()
+        stream_seen = 0
+        print.print("kernel: stream over, halves with nothing to play ")
+        print.num(mixer.stream_quiet_halves())
+        print.nl()
+    endif
+    if (more == false)
+        print_sound_numbers()
+    endif
+    return more
+endfn
+
+//the hardware just stopped: print what the run was like, but only when it ran about 2 seconds or more (94 halves) or something went wrong, a click does not need a line
+//slowest refill is in microseconds, a refill has to finish well inside the 21333 microseconds a half lasts
+fn void print_sound_numbers()
+    int halves = mixer.halves_filled()
+    int silent = mixer.underruns_when_stopped()
+    if (halves >= 94 or silent > 0)
+        print.print("kernel: sound off, halves ")
+        print.num(halves)
+        print.print(", slowest refill us ")
+        print.num((slowest_refill / ((clock.ticks_per_ms() / 1000) as long)) as int)
+        print.print(", most voices ")
+        print.num(mixer.peak_voices_seen())
+        print.print(", halves played silent ")
+        print.num(silent)
+        print.nl()
+    endif
+    slowest_refill = 0 as long
+endfn
+
 //the timer went off
 fn void handler()
     long now = clock.timer_now()
@@ -33,6 +105,14 @@ fn void handler()
         controllers.check_gone()
         long period = (timer_constants.CHECK_MS as long) * (clock.ticks_per_ms() as long)
         next_check = now + period
+    endif
+    if (next_sound != 0 as long and now >= next_sound)
+        //refill gives back false when the sound is over, then the timer stops looking
+        if (sound_tick())
+            next_sound = now + (sound_constants.SOUND_MS as long) * (clock.ticks_per_ms() as long)
+        else
+            next_sound = 0 as long
+        endif
     endif
     arm()
 endfn
@@ -46,5 +126,11 @@ endfn
 //the game woke up
 fn void sleep_done()
     wake_at = 0 as long
+    arm()
+endfn
+
+//a sound started, the refill runs every SOUND_MS from now
+fn void sound_on()
+    next_sound = clock.timer_now() + (sound_constants.SOUND_MS as long) * (clock.ticks_per_ms() as long)
     arm()
 endfn

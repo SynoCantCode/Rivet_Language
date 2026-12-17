@@ -190,3 +190,99 @@ endfn
 fn float random_float_between(float low, float high)
     return low + random() * (high - low)
 endfn
+
+// the number e, about 2.718: the base that e_exp raises to a power
+const float E = 2.71828183
+
+// e to the power x, so e_exp(0.0) is 1.0 and e_exp(1.0) is 2.71828 and e_exp(-0.5) is 0.60653
+// the base is always e, any other base is pow (whole powers) or pow_float (any power)
+// x can be a fraction or negative, below -20.0 the answer is given as 0.0 and above 80.0 as e_exp(80.0)
+fn float e_exp(float x)
+    // too small to matter
+    if (x < -20.0)
+        return 0.0
+    endif
+    // e to the 80 is about 5.5e34 and the biggest float is about 3.4e38 so stop there
+    if (x > 80.0)
+        x = 80.0
+    endif
+    // split x into a whole part and a fraction from 0.0 up to 1.0
+    float whole = floor(x)
+    float part = x - whole
+    // the fraction by its first eight terms: 1 + p + p*p/2 + p*p*p/6 and so on
+    float term = 1.0
+    float sum = 1.0
+    for (int n = 1; n <= 8; n = n + 1)
+        term = term * part / (n as float)
+        sum = sum + term
+    endfor
+    // the whole part is e multiplied by itself that many times
+    int times = whole as int
+    if (times >= 0)
+        return sum * pow(E, times)
+    endif
+    return sum / pow(E, 0 - times)
+endfn
+
+// current moved toward goal by a share that depends on the seconds passed, not on the frame rate
+// rate is how fast: 8.0 covers 12 percent of the gap in 1/60 of a second and 23 percent in 1/30
+fn float damp(float current, float goal, float rate, float seconds)
+    float share = 1.0 - e_exp(0.0 - rate * seconds)
+    return current + (goal - current) * share
+endfn
+
+// the natural log: the power e must be raised to, to get x, so ln(2.71828) is 1.0 and ln(10.0) is 2.30259
+const float LN_2 = 0.69314718
+
+// x has to be above 0.0, a zero or a negative gives 0.0
+fn float ln(float x)
+    if (x <= 0.0)
+        return 0.0
+    endif
+    // halve or double x until it is from 1.0 up to 2.0 and count the steps, each step is ln(2.0)
+    float m = x
+    int steps = 0
+    while (m >= 2.0)
+        m = m * 0.5
+        steps = steps + 1
+    endwhile
+    while (m < 1.0)
+        m = m * 2.0
+        steps = steps - 1
+    endwhile
+    // ln(m) is 2 * (z + z^3/3 + z^5/5 + ...) with z = (m - 1) / (m + 1), z is at most a third here
+    float z = (m - 1.0) / (m + 1.0)
+    float z_squared = z * z
+    float power = z
+    float sum = 0.0
+    for (int k = 1; k <= 15; k = k + 2)
+        sum = sum + power / (k as float)
+        power = power * z_squared
+    endfor
+    return 2.0 * sum + (steps as float) * LN_2
+endfn
+
+// base to any power, a fraction or negative too: pow_float(2.0, 0.5) is 1.41421 and pow_float(9.0, -0.5) is 0.33333
+// the base has to be above 0.0, a zero or a negative gives 0.0
+// for a whole power pow is exact and quicker, for base e use e_exp
+fn float pow_float(float base, float exponent)
+    if (base <= 0.0)
+        return 0.0
+    endif
+    return e_exp(exponent * ln(base))
+endfn
+
+// ln(10.0), the size of one power of ten
+const float LN_10 = 2.30258509
+
+// the power 2 must be raised to, to get x: log2(8.0) is 3.0 and log2(0.25) is -2.0
+// x has to be above 0.0, a zero or a negative gives 0.0
+fn float log2(float x)
+    return ln(x) / LN_2
+endfn
+
+// the power 10 must be raised to, to get x: log10(1000.0) is 3.0 and log10(0.01) is -2.0
+// x has to be above 0.0, a zero or a negative gives 0.0
+fn float log10(float x)
+    return ln(x) / LN_10
+endfn

@@ -384,13 +384,35 @@ Node* find_member(Node* class_node, string name) {
         if (class_node->left == nullptr) {
             return nullptr;
         }
-        Node* parent = find_name(class_node->left->text);
+        Node* parent = find_type(class_node->left->text);
         if (parent == nullptr || parent->kind != NodeKind::Class) {
             return nullptr;
         }
         class_node = parent;
     }
     return nullptr;
+}
+
+// the included file the class that holds a member is in, nullptr for a class of this file
+// file is the file of class_node itself, a parent from another file like thing.Thing switches it
+Node* file_of_member(Node* class_node, Node* file, string name) {
+    for (int steps = 0; steps < 50 && class_node != nullptr; steps = steps + 1) {
+        for (size_t i = 0; i < class_node->children.size(); i = i + 1) {
+            if (class_node->children[i]->left->text == name) {
+                return file;
+            }
+        }
+        if (class_node->left == nullptr) {
+            return file;
+        }
+        Node* parent_type = make_node(NodeKind::Type, class_node->left->text, class_node->left->line);
+        Node* parent_file = file_of_type(parent_type);
+        if (parent_file != nullptr) {
+            file = parent_file;
+        }
+        class_node = find_type(class_node->left->text);
+    }
+    return file;
 }
 
 // a private member can only be used by the functions of the class its written in
@@ -546,6 +568,11 @@ Node* type_of_field(Node* node) {
         if (access->left->kind == NodeKind::Function) {
             add_error(node->text + " is a function so it needs ( ) to call it", node->line);
             return nullptr;
+        }
+        // a class from an included file gives its fields types as they look from here
+        Node* member_file = file_of_member(struct_node, owner_file, node->text);
+        if (member_file != nullptr) {
+            return with_file(declared_type(access->left), member_file);
         }
         return declared_type(access->left);
     }
@@ -765,7 +792,9 @@ Node* type_of_call(Node* node) {
         if (owner_type->text == "^") {
             owner_type = owner_type->left;
         }
-        Node* class_node = find_name(owner_type->text);
+        // a class from an included file like thing.Thing is found through its file
+        Node* class_node = find_type(owner_type->text);
+        Node* owner_file = file_of_type(owner_type);
         if (owner_type->text == "^" || class_node == nullptr || class_node->kind != NodeKind::Class) {
             add_error(type_name(owner_type) + " has no functions", node->line);
             return nullptr;
@@ -783,7 +812,7 @@ Node* type_of_call(Node* node) {
             add_error(called->text + " is not a function", node->line);
             return nullptr;
         }
-        return check_call_inputs(access->left, node, called->text, input_types);
+        return check_call_inputs(access->left, node, called->text, input_types, file_of_member(class_node, owner_file, called->text));
     }
 
     // add(1, 2) calls a function by its name
@@ -1243,7 +1272,7 @@ void check_function(Node* node);
 void check_class(Node* node) {
     // the parent has to be another class
     if (node->left != nullptr) {
-        Node* parent = find_name(node->left->text);
+        Node* parent = find_type(node->left->text);
         if (parent == nullptr || parent->kind != NodeKind::Class) {
             add_error(node->left->text + " is not a class so it can't be a parent", node->line);
         } else if (parent == node) {
@@ -1269,7 +1298,7 @@ void check_class(Node* node) {
         if (from->left == nullptr) {
             break;
         }
-        from = find_name(from->left->text);
+        from = find_type(from->left->text);
         if (from == nullptr || from->kind != NodeKind::Class) {
             break;
         }

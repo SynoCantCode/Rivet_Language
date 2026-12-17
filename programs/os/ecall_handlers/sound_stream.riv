@@ -1,0 +1,83 @@
+//the sound_stream syscall: play a sound file (.MON or .STE) from the game's own folder on the game card without loading all of it
+//the loader reads it a piece at a time into a ring of memory while the mixer plays from the ring (programs/os/drivers/background_load.riv ring mode, mixer.riv stream voice)
+//only one stream at a time, and it uses the game card's background loader: while it plays, os.load_file and os.load_start give error 21
+include string
+include cpu
+include clock
+include kernel_constants
+include card_constants
+include fat32_constants
+include launcher
+include background_load
+include load_constants
+include external
+include mixer
+include sound_constants
+include timer
+
+//wait until the loader has put at least want bytes of the file in the ring, or it fails, or STREAM_WAIT_MS passes
+//the card's interrupt cannot come while a syscall runs, so this asks for it by hand like load_file does
+//gives back true when the bytes are there
+fn bool wait_for_bytes(int want)
+    long give_up = clock.timer_now() + (sound_constants.STREAM_WAIT_MS as long) * (clock.ticks_per_ms() as long)
+    while (background_load.landed() < want)
+        if (background_load.now() < 0 or clock.timer_now() > give_up)
+            return false
+        endif
+        external.handler()
+    endwhile
+    return true
+endfn
+
+//play the file called name from GAMES/<this game>/, volume goes from 0 to 256
+//gives back the voice or minus an error: 21 the card is busy with another load or stream, 40 to 42 the file is not a good sound file, 43 the card did not answer in time, other numbers are the card's and the file system's
+fn int handler(unsigned int name_address, int name_length, int volume)
+    if (launcher.game_owns(name_address, name_length) == false)
+        return 0 - kernel_constants.BAD_ADDRESS
+    endif
+    if (name_length < 1 or name_length > kernel_constants.FILE_NAME_LETTERS)
+        return 0 - fat32_constants.BAD_NAME
+    endif
+    if (background_load.busy())
+        return 0 - kernel_constants.LOAD_RUNNING
+    endif
+    str name = string.make(name_address as char^, name_length)
+    int size = background_load.start_ring(fat32_constants.GAME_CARD, launcher.game_path(name), sound_constants.STREAM_RING_AT, sound_constants.STREAM_RING_BYTES)
+    if (size < 0)
+        return size
+    endif
+    //the header and the first part of the song
+    int want = sound_constants.STREAM_PREROLL_BYTES
+    if (size < want)
+        want = size
+    endif
+    if (size < sound_constants.SND_HEADER_BYTES or wait_for_bytes(want) == false)
+        background_load.cancel()
+        return 0 - sound_constants.STREAM_TIMED_OUT
+    endif
+    //the dma wrote the ring, no old copy of it in the cache
+    cpu.cache_empty()
+    unsigned int^ header = sound_constants.STREAM_RING_AT as unsigned int^
+    if (header[0] != sound_constants.SND_TAG)
+        background_load.cancel()
+        return 0 - sound_constants.NOT_A_SOUND
+    endif
+    int channels = header[5] as int
+    if ((header[1] as int) != sound_constants.SND_VERSION or (header[4] as int) != sound_constants.SND_RATE or (channels != 1 and channels != 2) or (header[6] as int) != 16)
+        background_load.cancel()
+        return 0 - sound_constants.SOUND_FORMAT
+    endif
+    //the header's sample count has to agree with its byte count and with the file's size
+    int frames = header[3] as int
+    int bytes = frames * channels * 2
+    if (frames < 1 or (header[2] as int) != bytes or size < sound_constants.SND_HEADER_BYTES + bytes)
+        background_load.cancel()
+        return 0 - sound_constants.BAD_SOUND_ADDRESS
+    endif
+    int voice = mixer.start_stream(sound_constants.STREAM_RING_AT, sound_constants.STREAM_RING_BYTES, frames, channels, volume)
+    mixer.stream_update(background_load.landed())
+    background_load.set_used(mixer.stream_used_bytes())
+    mixer.begin()
+    timer.sound_on()
+    return voice
+endfn

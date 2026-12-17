@@ -1,5 +1,7 @@
 //loads a file while the game keeps running
 //the card streams, the dma copies, the game card interrupt brings the kernel back for a moment each block
+//ring mode (start_ring) is for a stream: the file goes round and round a ring of memory, a whole file never has to fit
+//when the ring is full the loader waits, the mixer says how much it has used with set_used and resume lets the loader go on
 include cpu
 include card_constants
 include card
@@ -25,10 +27,31 @@ int old_bus = 0
 int blocks_left = 0
 //a block is being copied, its buffer is freed at the next interrupt
 bool copying = false
+//ring mode: true while the file goes round a ring, the ring is where and is ring_size bytes (a multiple of 512)
+bool ring_mode = false
+int ring_size = 0
+//how many bytes of the file the mixer has used up, the ring has room for the rest
+int ring_used = 0
+//true when a block is waiting in the card's buffer because the ring was full
+bool waiting = false
 
 //start loading the file at path into dest, room is how many bytes fit there
 //gives back the files size, or minus an error
 fn int start(int which, str path, unsigned int dest, int room)
+    return begin(which, path, dest, room, 0)
+endfn
+
+//start loading the file at path round a ring at dest of ring_bytes (a multiple of 512), the file can be any size
+//gives back the files size, or minus an error
+fn int start_ring(int which, str path, unsigned int dest, int ring_bytes)
+    if (ring_bytes < card_constants.BLOCK * 4 or (ring_bytes % card_constants.BLOCK) != 0)
+        return 0 - kernel_constants.NOT_LINED_UP
+    endif
+    return begin(which, path, dest, ring_bytes, ring_bytes)
+endfn
+
+//the way a file starts, with ring_bytes 0 for a load into a buffer that holds all of it
+fn int begin(int which, str path, unsigned int dest, int room, int ring_bytes)
     if (state == load_constants.BUSY)
         return 0 - kernel_constants.LOAD_RUNNING
     endif
@@ -39,7 +62,7 @@ fn int start(int which, str path, unsigned int dest, int room)
     if (result != card_constants.OK)
         return 0 - result
     endif
-    if (reader.size > room)
+    if (reader.size > room and ring_bytes == 0)
         return 0 - fat32_constants.TOO_BIG
     endif
     if (reader.size == 0)
@@ -49,6 +72,10 @@ fn int start(int which, str path, unsigned int dest, int room)
     where = dest as unsigned char^
     base = fat32.base_of(which)
     copying = false
+    ring_mode = ring_bytes > 0
+    ring_size = ring_bytes
+    ring_used = 0
+    waiting = false
     //no old copies of dest left in the cache
     cpu.cache_empty()
     //two buffers, an interrupt for each block that lands
@@ -121,6 +148,11 @@ fn void on_interrupt()
             return
         endif
         bool both_full = (status AND card_constants.BOTH_READY_BIT) != 0
+        //a ring with no room: leave the block in the card's buffer, resume takes it when the mixer has used some
+        if (ring_full())
+            waiting = true
+            return
+        endif
         take_block(status)
         //both buffers were full, the card is stopped and no interrupt will come, so free this one now
         more = false
@@ -132,6 +164,32 @@ fn void on_interrupt()
             more = (status AND card_constants.BLOCK_READY_BIT) != 0
         endif
     endwhile
+endfn
+
+//where byte done of the file goes: after the start of where, in ring mode back round to the start when the ring is full
+fn int place(int done)
+    if (ring_mode)
+        return ring_place(done, ring_size)
+    endif
+    return done
+endfn
+
+//where in a ring of ring_bytes byte done of the file goes
+fn int ring_place(int done, int ring_bytes)
+    return done % ring_bytes
+endfn
+
+//true when the ring has no room for another block: it keeps 2 blocks of room so the block being copied and the next one never reach bytes the mixer still needs
+fn bool ring_full()
+    if (ring_mode == false)
+        return false
+    endif
+    return ring_lacks_room(reader.done, ring_used, ring_size)
+endfn
+
+//the ring math without the hardware: done bytes of the file have gone in, used bytes are used up, is there room for 2 more blocks
+fn bool ring_lacks_room(int done, int used, int ring_bytes)
+    return (done - used) > (ring_bytes - 2 * card_constants.BLOCK)
 endfn
 
 //the block being copied is done, give its buffer back to the card
@@ -160,7 +218,7 @@ fn void take_block(int status)
         bytes = card_constants.BLOCK
     endif
     int words = bytes / 4
-    unsigned int spot = (where as unsigned int) + reader.done as unsigned int
+    unsigned int spot = (where as unsigned int) + place(reader.done) as unsigned int
     if (words > 0)
         dma.copy_words(buffer, spot, words)
         copying = true
@@ -183,7 +241,7 @@ fn void take_block(int status)
     if (extra > 0)
         int word = load int from buffer + (words * 4) as unsigned int
         for (int i = 0; i < extra; i = i + 1)
-            where[reader.done + words * 4 + i] = ((word SHR (8 * i)) AND 0xFF) as unsigned char
+            where[place(reader.done) + words * 4 + i] = ((word SHR (8 * i)) AND 0xFF) as unsigned char
         endfor
     endif
     reader.done = reader.done + bytes
@@ -259,6 +317,39 @@ fn int now()
     return state
 endfn
 
+//ring mode: how many bytes of the file are in the ring for sure, a block being copied does not count yet
+fn int landed()
+    if (state == load_constants.IDLE)
+        return 0
+    endif
+    int bytes = reader.done
+    if (copying)
+        bytes = bytes - card_constants.BLOCK
+    endif
+    if (bytes < 0)
+        return 0
+    endif
+    return bytes
+endfn
+
+//ring mode: the mixer has used the file's bytes up to used, the ring has that much more room
+fn void set_used(int used)
+    ring_used = used
+endfn
+
+//ring mode: the ring had no room and now it may have, take the block that waits
+fn void resume()
+    if (waiting and state == load_constants.BUSY and ring_full() == false)
+        waiting = false
+        on_interrupt()
+    endif
+endfn
+
+//the size of the file being loaded
+fn int file_size()
+    return reader.size
+endfn
+
 //true while blocks are coming in
 fn bool busy()
     return state == load_constants.BUSY
@@ -270,4 +361,6 @@ fn void cancel()
         fail(0)
     endif
     state = load_constants.IDLE
+    ring_mode = false
+    waiting = false
 endfn

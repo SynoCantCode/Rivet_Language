@@ -1,0 +1,201 @@
+// sound: playing sound files in a game, .MON for a mono sound and .STE for a stereo one (the kernel reads which it is from the file's header, the ending is for you)
+// load_file puts a sound file in memory, play starts it and the kernel mixes up to 8 sounds at once
+// make a sound file from a WAV with tools/make_snd.py
+//   sound.Sound jump
+//   sound.load_file(&jump, "JUMP.MON", 0x34000000, 0x00100000)
+//   int voice = sound.play(&jump)
+include os
+include fmath
+include camera
+include light
+
+// a sound file in the game's memory
+struct Sound
+    // where the file starts, the kernel plays from there so keep it in memory while it plays
+    unsigned int address
+    // how many bytes the file has
+    int bytes
+endstruct
+
+// the file's first four bytes, RSND
+const unsigned int SND_TAG = 0x444E5352
+const int HEADER_BYTES = 32
+// not a sound file
+const int NOT_A_SOUND = 41
+// the file is shorter than its header says
+const int CUT_SHORT = 31
+
+// how loud the kernel's volume numbers go, 256 is the sound as it is
+const int FULL = 256
+
+// load the sound file called name from this game's own folder into where (a multiple of 4) and get it ready to play
+// room = how many bytes fit there, gives back the bytes read or minus an error
+fn int load_file(Sound^ clip, str name, unsigned int where, int room)
+    clip.address = 0 as unsigned int
+    clip.bytes = 0
+    int size = os.load_file(name, where, room)
+    if (size < 0)
+        return size
+    endif
+    if (size < HEADER_BYTES)
+        return 0 - CUT_SHORT
+    endif
+    unsigned int^ header = where as unsigned int^
+    if (header[0] != SND_TAG)
+        return 0 - NOT_A_SOUND
+    endif
+    if (size < HEADER_BYTES + (header[2] as int))
+        return 0 - CUT_SHORT
+    endif
+    clip.address = where
+    clip.bytes = size
+    return size
+endfn
+
+// a volume from 0.0 to 1.0 as the kernel's 0 to 256, kept inside
+fn int volume_number(float volume)
+    float scaled = volume * (FULL as float)
+    if (scaled < 0.0)
+        return 0
+    endif
+    if (scaled > (FULL as float))
+        return FULL
+    endif
+    return scaled as int
+endfn
+
+// play a sound once at full volume
+// gives back the voice it plays on (0 to 7) or minus an error, a sound that was not loaded gives -41
+fn int play(Sound^ clip)
+    return play_volume(clip, 1.0)
+endfn
+
+// play a sound once, volume from 0.0 (nothing) to 1.0 (as it is)
+fn int play_volume(Sound^ clip, float volume)
+    if (clip.address == 0 as unsigned int)
+        return 0 - NOT_A_SOUND
+    endif
+    return os.sound_play(clip.address, volume_number(volume), 0)
+endfn
+
+// play a sound again and again until it is stopped, volume from 0.0 to 1.0
+// a whole number of cycles in the file makes it loop without a click
+fn int play_loop(Sound^ clip, float volume)
+    if (clip.address == 0 as unsigned int)
+        return 0 - NOT_A_SOUND
+    endif
+    return os.sound_play(clip.address, volume_number(volume), 1)
+endfn
+
+// a pan from minus 1.0 (all left) to 1.0 (all right) as the kernel's minus 256 to 256, kept inside
+fn int pan_number(float pan)
+    float scaled = pan * (FULL as float)
+    if (scaled < 0.0 - (FULL as float))
+        return 0 - FULL
+    endif
+    if (scaled > (FULL as float))
+        return FULL
+    endif
+    return scaled as int
+endfn
+
+// where a sound at x y z is between the camera's left and right: minus 1.0 straight to the left, 0.0 ahead or behind, 1.0 straight to the right
+fn float pan_at(float x, float y, float z)
+    float across = x - camera.eye_x
+    float up = y - camera.eye_y
+    float ahead = z - camera.eye_z
+    float away = fmath.length_3d(across, up, ahead)
+    if (away < 0.0001)
+        return 0.0
+    endif
+    return fmath.clamp(light.seen(0, across, up, ahead) / away, 0.0 - 1.0, 1.0)
+endfn
+
+// how loud a sound at x y z is for the camera: 1.0 on top of it and less the farther away, 0.0 at hears_within and past
+fn float volume_at(float x, float y, float z, float hears_within)
+    if (hears_within <= 0.0)
+        return 0.0
+    endif
+    float away = fmath.distance_3d(x, y, z, camera.eye_x, camera.eye_y, camera.eye_z)
+    return fmath.clamp(1.0 - away / hears_within, 0.0, 1.0)
+endfn
+
+// play a sound that comes from x y z once, quieter the farther it is from the camera and not at all past hears_within
+// gives back the voice or minus 1 when it is too far to hear
+fn int play_at(Sound^ clip, float x, float y, float z, float hears_within)
+    float volume = volume_at(x, y, z, hears_within)
+    if (volume <= 0.0)
+        return 0 - 1
+    endif
+    int voice = play_volume(clip, volume)
+    if (voice >= 0)
+        set_pan(voice, pan_at(x, y, z))
+    endif
+    return voice
+endfn
+
+// move a playing sound that comes from x y z: its volume and its place between the speakers follow the camera
+// call it every frame for a sound that moves or a camera that does, with the voice play_at or play_loop gave back
+fn void follow(int voice, float x, float y, float z, float hears_within)
+    set_volume(voice, volume_at(x, y, z, hears_within))
+    set_pan(voice, pan_at(x, y, z))
+endfn
+
+// play a long sound (a song) from this game's own folder on the game card without loading all of it, volume 0.0 to 1.0
+// the kernel reads it a piece at a time while it plays, so it can be any length, memory is not a limit
+// only one stream at a time, and while it plays load_file gives error -21 (the card is busy), stop it with stop(voice) to load again
+// gives back the voice or minus an error: -21 the card is busy, -40 to -42 not a good sound file, -43 the card did not answer in time
+fn int play_stream(str name, float volume)
+    return os.sound_stream(name, volume_number(volume))
+endfn
+
+// the master volume: how loud all the sounds together are, 0.0 to 1.0, at once
+// every sound is multiplied by it after the voices are added, so turning it down also keeps a loud mix from being cut off
+fn void set_master(float volume)
+    os.sound_volume(0 - 1, volume_number(volume))
+endfn
+
+// thousandths of a second for a number of seconds, not below 0
+fn int ms_number(float seconds)
+    if (seconds <= 0.0)
+        return 0
+    endif
+    return (seconds * 1000.0) as int
+endfn
+
+// fade a voice to a volume (0.0 to 1.0) over some seconds, it changes smoothly
+// a voice that fades to 0.0 ends when the fade is done
+fn void fade(int voice, float volume, float seconds)
+    os.sound_fade(voice, volume_number(volume), ms_number(seconds))
+endfn
+
+// fade a voice out over some seconds, then it ends
+fn void fade_out(int voice, float seconds)
+    fade(voice, 0.0, seconds)
+endfn
+
+// fade the master volume, the whole mix, to a volume over some seconds
+fn void fade_master(float volume, float seconds)
+    os.sound_fade(0 - 1, volume_number(volume), ms_number(seconds))
+endfn
+
+// move a voice between the speakers, minus 1.0 is all left, 0.0 the middle and 1.0 all right
+// a mono sound is the same on both sides in the middle, a stereo sound keeps its left and right and only the balance moves
+fn void set_pan(int voice, float pan)
+    os.sound_pan(voice, pan_number(pan))
+endfn
+
+// end the sound on a voice play gave back
+fn void stop(int voice)
+    os.sound_stop(voice)
+endfn
+
+// end every sound
+fn void stop_all()
+    os.sound_stop(0 - 1)
+endfn
+
+// change how loud a voice is while it plays, 0.0 to 1.0, for a sound that gets nearer or farther
+fn void set_volume(int voice, float volume)
+    os.sound_volume(voice, volume_number(volume))
+endfn

@@ -1,0 +1,33 @@
+//the sound_play syscall: start a sound file (.MON or .STE) that is in the game's memory
+include launcher
+include mixer
+include sound_constants
+include timer
+
+//play the file at address, gives back the voice it plays on or minus an error
+//volume goes from 0 to 256 and looping is 1 to play it again and again
+fn int handler(unsigned int address, int volume, int looping)
+    //the header has to be lined up on 4 and in the game's memory
+    if ((address AND 3) != 0 or launcher.game_owns(address, sound_constants.SND_HEADER_BYTES) == false)
+        return 0 - sound_constants.BAD_SOUND_ADDRESS
+    endif
+    unsigned int^ header = address as unsigned int^
+    if (header[0] != sound_constants.SND_TAG)
+        return 0 - sound_constants.NOT_A_SOUND
+    endif
+    //version 1, 48000 a second, one channel (mono) or two (stereo), 16 bits
+    int channels = header[5] as int
+    if ((header[1] as int) != sound_constants.SND_VERSION or (header[4] as int) != sound_constants.SND_RATE or (channels != 1 and channels != 2) or (header[6] as int) != 16)
+        return 0 - sound_constants.SOUND_FORMAT
+    endif
+    //the header's sample count has to agree with its byte count (2 bytes a sample on each channel) and all of it has to be in the game's memory
+    int samples = header[3] as int
+    int bytes = samples * channels * 2
+    if (samples < 1 or (header[2] as int) != bytes or launcher.game_owns(address, sound_constants.SND_HEADER_BYTES + bytes) == false)
+        return 0 - sound_constants.BAD_SOUND_ADDRESS
+    endif
+    int voice = mixer.start_sound(address + (sound_constants.SND_HEADER_BYTES as unsigned int), samples, channels, volume, looping != 0)
+    mixer.begin()
+    timer.sound_on()
+    return voice
+endfn

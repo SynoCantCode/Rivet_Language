@@ -1,0 +1,508 @@
+// AI generated
+// shadow: shadows the gpu draws, the planar method (hardware/test_programs/demos/SHADOWS_HOW.txt)
+// every model that casts a shadow gets a shadow copy of its triangles, made once: black, darkening, back faces hidden
+// every frame the copy is drawn again flattened onto each flat surface that receives shadows, along the light
+// the cpu only sends one matrix and one draw for each caster and surface, the gpu does all the triangle work
+//
+// THE WAY TO USE IT: mark your things and make one call a frame, thing.draw_shadows (in the thing library)
+//   thing.casts_shadow = true       off by default, shadows cost the gpu time: turn it on for the things that need a shadow
+//   floor.receives_shadow = true    this thing is a flat rectangle, wide by deep units, that shadows fall on
+//   thing.draw_shadows(&things[0], count)     every frame, after the floor and the things are drawn
+// the shadows follow light.sun(0, ...) or light.lamp, see follow_lamp
+//
+// WHAT IT CANNOT DO (the planar method's limits):
+//   shadows fall on flat surfaces only, not on other models and not on hills
+//   a shadow can spill past the edge of its surface, onto whatever is behind it
+//   a model with a dent or a hole is darker where its shadow crosses itself
+//   edges are hard
+// the older picture method, with ovals, soft edges and ranks, is in the shadow_texels library
+include gpu
+include fmath
+include camera
+include light
+
+// where the shadow copies are made, 1 MB in the game's memory, keep it free
+const unsigned int POOL_AT = 0x32100000
+const unsigned int POOL_END = 0x32200000
+
+// a model with more triangles than this in its roughest level has no shadow copy and casts a ball instead
+const int MAX_SHADOW_TRIANGLES = 512
+
+// how dark a shadow is, the alpha of the darkening (0 to 255), 153 leaves 40 percent of the light
+const int STRENGTH = 153
+
+// each shadow is pulled toward the camera a little so it is drawn over the surface it lands on
+// the first shadow drawn on a surface is pulled most and every one after it a little less, so where two shadows cross the second is behind the first
+// and is not drawn again: it is darkened once
+const float PULL_FIRST = 0.005
+const float PULL_LAST = 0.002
+const float PULL_STEP_BIGGEST = 0.0005
+
+// a light nearly along a surface throws endless shadows on it, this is how far above it the light has to be (the part of its direction along the surface's normal)
+const float LOWEST_LIGHT = 0.1
+
+// where the next shadow copy goes and where the pool ends, 0 until the first one or use_pool
+unsigned int pool_next = 0
+unsigned int pool_end = 0
+
+// put the shadow copies in memory of your own instead of POOL_AT: at is lined up on 32, bytes is how much room there is
+// call it before the first shadow, a game does not need to
+fn void use_pool(unsigned int at, int bytes)
+    pool_next = at
+    pool_end = at + bytes as unsigned int
+endfn
+
+// which light makes the shadows: the sun, or a lamp
+const int SOURCE_SUN = 0
+const int SOURCE_LAMP = 1
+int source = 0
+int lamp_number = 0
+// the direction toward the sun, length 1.0, its y always above 0.15
+float sun_x = 0.0
+float sun_y = 1.0
+float sun_z = 0.0
+// where the lamp is
+float lamp_x = 0.0
+float lamp_y = 10.0
+float lamp_z = 0.0
+// false when the light that makes the shadows is off (color 0), then nothing casts a shadow
+bool lit = true
+
+// ---- the light ----
+
+// the shadows follow light sun 0 from now on
+fn void follow_sun()
+    source = SOURCE_SUN
+endfn
+
+// the shadows follow light lamp 0 or 1 from now on, it has to be set with light.lamp
+// every thing then gets its own direction, from it toward the lamp, but a shadow does not grow near the lamp: the gpu's matrix cannot
+fn void follow_lamp(int which)
+    source = SOURCE_LAMP
+    lamp_number = which
+endfn
+
+// aim the shadows away from a sun in direction x y z toward it, any length
+// a sun lower than about 9 degrees is lifted, the shadows would be endless
+fn void aim(float x, float y, float z)
+    float length = fmath.length_3d(x, y, z)
+    if (length < 0.0001)
+        return
+    endif
+    sun_x = x / length
+    sun_y = y / length
+    sun_z = z / length
+    if (sun_y < 0.15)
+        float sideways = fmath.length_2d(sun_x, sun_z)
+        sun_y = 0.15
+        if (sideways > 0.0001)
+            float flat = 0.98869
+            sun_x = sun_x / sideways * flat
+            sun_z = sun_z / sideways * flat
+        endif
+    endif
+endfn
+
+// aim the shadows away from a lamp at x y z, in world units
+fn void aim_lamp(float x, float y, float z)
+    lamp_x = x
+    lamp_y = y
+    lamp_z = z
+endfn
+
+// look at the light that makes the shadows: where it is or which way it points, and whether it is on
+fn void take_light()
+    if (source == SOURCE_LAMP)
+        aim_lamp(light.lamp_at(lamp_number, 0), light.lamp_at(lamp_number, 1), light.lamp_at(lamp_number, 2))
+        lit = light.lamp_color(lamp_number) != 0
+    else
+        aim(light.sun_toward(0, 0), light.sun_toward(0, 1), light.sun_toward(0, 2))
+        lit = light.sun_color(0) != 0
+    endif
+endfn
+
+// ---- the shadow copies ----
+
+// the lowest detail level of a model: where its commands are and how many
+unsigned int level_list = 0
+int level_commands = 0
+
+fn void pick_lowest_level(gpu.Model^ model)
+    if (model.levels > 2)
+        level_list = model.list2
+        level_commands = model.commands2
+        return
+    endif
+    if (model.levels > 1)
+        level_list = model.list1
+        level_commands = model.commands1
+        return
+    endif
+    level_list = model.list
+    level_commands = model.commands
+endfn
+
+// how many triangles the roughest level of a model draws, the DRAW commands say
+fn int level_triangles(gpu.Model^ model)
+    pick_lowest_level(model)
+    int total = 0
+    for (int i = 0; i < level_commands; i = i + 1)
+        unsigned int^ command = (level_list + (i * gpu.COMMAND_BYTES) as unsigned int) as unsigned int^
+        if ((command[15] SHR 28) == gpu.KIND_DRAW as unsigned int)
+            total = total + command[1] as int
+        endif
+    endfor
+    return total
+endfn
+
+// room for a shadow copy of this many triangles, true when there is, and the pool's next spot is ready
+fn bool pool_has_room(int triangles)
+    if (pool_next == 0 as unsigned int)
+        use_pool(POOL_AT, (POOL_END - POOL_AT) as int)
+    endif
+    return pool_next + (triangles * gpu.COMMAND_BYTES) as unsigned int <= pool_end
+endfn
+
+// one dark triangle of a shadow copy at the next spot of the pool, the corners are 9 numbers (Q16.16)
+fn void store_dark_triangle(int^ corners)
+    gpu.TriangleStruct t
+    for (int i = 0; i < 9; i = i + 1)
+        t.corners[i] = corners[i]
+        t.normals[i] = 0
+    endfor
+    // black, only the alpha matters for darkening
+    unsigned int color = (STRENGTH SHL 24) as unsigned int
+    t.colors[0] = color
+    t.colors[1] = color
+    t.colors[2] = color
+    // depth write so a second shadow over the first is thrown away, hide back faces so a model's far side is not drawn over its near side
+    t.switches = gpu.DEPTH_TEST OR gpu.DEPTH_WRITE OR gpu.COLOR_WRITE OR gpu.HIDE_BACK
+    t.blend = gpu.BLEND_DARKEN
+    gpu.pack(pool_next as unsigned int^, &t)
+    pool_next = pool_next + gpu.COMMAND_BYTES as unsigned int
+endfn
+
+// make a model's shadow copy: the triangles of its roughest level, stored dark at the pool's next spot
+// gives back false when the model has no triangles, too many, or the pool is full, and the model is marked so it is not tried again
+fn bool make_copy(gpu.Model^ model)
+    int triangles = level_triangles(model)
+    if (triangles < 1 or triangles > MAX_SHADOW_TRIANGLES or pool_has_room(triangles) == false)
+        model.shadow_triangles = 0 - 1
+        return false
+    endif
+    model.shadow_list = pool_next
+    int corners[9]
+    for (int i = 0; i < level_commands; i = i + 1)
+        unsigned int^ command = (level_list + (i * gpu.COMMAND_BYTES) as unsigned int) as unsigned int^
+        if ((command[15] SHR 28) == gpu.KIND_DRAW as unsigned int)
+            unsigned int first = command[0] SHL 5
+            int count = command[1] as int
+            // which 64 byte record of the stored triangles is next, a textured triangle has a uv record after it
+            int next = 0
+            for (int t = 0; t < count; t = t + 1)
+                unsigned int^ record = (first + (next * gpu.COMMAND_BYTES) as unsigned int) as unsigned int^
+                for (int k = 0; k < 9; k = k + 1)
+                    corners[k] = record[k] as int
+                endfor
+                store_dark_triangle(&corners[0])
+                if ((record[12] AND (gpu.HAS_UV as unsigned int)) != 0 as unsigned int)
+                    next = next + 2
+                else
+                    next = next + 1
+                endif
+            endfor
+        endif
+    endfor
+    model.shadow_triangles = triangles
+    return true
+endfn
+
+// true when the model has a shadow copy, it is made the first time this is asked
+fn bool copy_ready(gpu.Model^ model)
+    if (model.shadow_triangles > 0)
+        return true
+    endif
+    if (model.shadow_triangles < 0)
+        return false
+    endif
+    return make_copy(model)
+endfn
+
+// the ball every thing without a usable model casts: an icosahedron of radius 1, 20 triangles
+gpu.Model ball_model
+// its 12 corners (x y z each) and its 20 faces (3 corner numbers each)
+float ball_points[36]
+int ball_faces[60]
+
+fn void set_ball_point(int n, float x, float y, float z)
+    ball_points[3 * n] = x
+    ball_points[3 * n + 1] = y
+    ball_points[3 * n + 2] = z
+endfn
+
+fn void set_ball_face(int n, int a, int b, int c)
+    ball_faces[3 * n] = a
+    ball_faces[3 * n + 1] = b
+    ball_faces[3 * n + 2] = c
+endfn
+
+// make the ball's shadow copy, once
+fn void make_ball()
+    if (ball_model.shadow_triangles != 0)
+        return
+    endif
+    // the corners: 1 and the golden ratio 1.618 on three flat rectangles, each divided by the length 1.9021 so the radius is 1
+    float a = 0.525731
+    float b = 0.850651
+    set_ball_point(0, 0.0 - a, b, 0.0)
+    set_ball_point(1, a, b, 0.0)
+    set_ball_point(2, 0.0 - a, 0.0 - b, 0.0)
+    set_ball_point(3, a, 0.0 - b, 0.0)
+    set_ball_point(4, 0.0, 0.0 - a, b)
+    set_ball_point(5, 0.0, a, b)
+    set_ball_point(6, 0.0, 0.0 - a, 0.0 - b)
+    set_ball_point(7, 0.0, a, 0.0 - b)
+    set_ball_point(8, b, 0.0, 0.0 - a)
+    set_ball_point(9, b, 0.0, a)
+    set_ball_point(10, 0.0 - b, 0.0, 0.0 - a)
+    set_ball_point(11, 0.0 - b, 0.0, a)
+    set_ball_face(0, 0, 11, 5)
+    set_ball_face(1, 0, 5, 1)
+    set_ball_face(2, 0, 1, 7)
+    set_ball_face(3, 0, 7, 10)
+    set_ball_face(4, 0, 10, 11)
+    set_ball_face(5, 1, 5, 9)
+    set_ball_face(6, 5, 11, 4)
+    set_ball_face(7, 11, 10, 2)
+    set_ball_face(8, 10, 7, 6)
+    set_ball_face(9, 7, 1, 8)
+    set_ball_face(10, 3, 9, 4)
+    set_ball_face(11, 3, 4, 2)
+    set_ball_face(12, 3, 2, 6)
+    set_ball_face(13, 3, 6, 8)
+    set_ball_face(14, 3, 8, 9)
+    set_ball_face(15, 4, 9, 5)
+    set_ball_face(16, 2, 4, 11)
+    set_ball_face(17, 6, 2, 10)
+    set_ball_face(18, 8, 6, 7)
+    set_ball_face(19, 9, 8, 1)
+    if (pool_has_room(20) == false)
+        ball_model.shadow_triangles = 0 - 1
+        return
+    endif
+    ball_model.shadow_list = pool_next
+    int corners[9]
+    for (int face = 0; face < 20; face = face + 1)
+        for (int corner = 0; corner < 3; corner = corner + 1)
+            int point = ball_faces[3 * face + corner]
+            for (int axis = 0; axis < 3; axis = axis + 1)
+                corners[3 * corner + axis] = (ball_points[3 * point + axis] * 65536.0) as int
+            endfor
+        endfor
+        store_dark_triangle(&corners[0])
+    endfor
+    ball_model.shadow_triangles = 20
+endfn
+
+// ---- the surfaces and the drawing ----
+
+// the turn and stretch place.full gives a thing: the columns of its matrix, each stretched by its size, row by row
+float turn[9]
+// the surface being drawn on: its place, the directions along its edges (x then z then its normal, 3 numbers each), its size
+float plane_x = 0.0
+float plane_y = 0.0
+float plane_z = 0.0
+float plane_axes[9]
+float plane_wide = 0.0
+float plane_deep = 0.0
+// the surface's normal and its distance d from the world's origin along the normal: n . point = d for every point on it
+float plane_d = 0.0
+// how many shadows are drawn on it, how many are coming, and the pull between two of them
+int plane_drawn = 0
+int plane_parts = 1
+float plane_step = 0.0005
+
+fn void turn_of(float yaw, float pitch, float roll, float wide, float tall, float deep)
+    float cy = fmath.cos(yaw)
+    float sy = fmath.sin(yaw)
+    float cp = fmath.cos(pitch)
+    float sp = fmath.sin(pitch)
+    float cr = fmath.cos(roll)
+    float sr = fmath.sin(roll)
+    turn[0] = (cy * cr + sy * sp * sr) * wide
+    turn[1] = (sy * sp * cr - cy * sr) * tall
+    turn[2] = (sy * cp) * deep
+    turn[3] = (cp * sr) * wide
+    turn[4] = (cp * cr) * tall
+    turn[5] = (0.0 - sp) * deep
+    turn[6] = (cy * sp * sr - sy * cr) * wide
+    turn[7] = (sy * sr + cy * sp * cr) * tall
+    turn[8] = (cy * cp) * deep
+endfn
+
+// first call of a frame: look at the light
+fn void prepare()
+    take_light()
+endfn
+
+// the next shadows land on a flat rectangle wide by deep units, centered at x y z and turned by yaw pitch roll the way place turns things
+// no turn is a floor: its normal is straight up. a quarter turn of pitch makes a wall
+// parts is how many shadows will be drawn on it, so the pulls fit between PULL_FIRST and PULL_LAST
+fn void begin_plane(float x, float y, float z, float yaw, float pitch, float roll, float wide, float deep, int parts)
+    float cy = fmath.cos(yaw)
+    float sy = fmath.sin(yaw)
+    float cp = fmath.cos(pitch)
+    float sp = fmath.sin(pitch)
+    float cr = fmath.cos(roll)
+    float sr = fmath.sin(roll)
+    plane_x = x
+    plane_y = y
+    plane_z = z
+    plane_axes[0] = cy * cr + sy * sp * sr
+    plane_axes[1] = cp * sr
+    plane_axes[2] = cy * sp * sr - sy * cr
+    plane_axes[3] = sy * cp
+    plane_axes[4] = 0.0 - sp
+    plane_axes[5] = cy * cp
+    plane_axes[6] = sy * sp * cr - cy * sr
+    plane_axes[7] = cp * cr
+    plane_axes[8] = sy * sr + cy * sp * cr
+    plane_d = plane_axes[6] * x + plane_axes[7] * y + plane_axes[8] * z
+    plane_wide = wide
+    plane_deep = deep
+    plane_drawn = 0
+    plane_parts = parts
+    if (plane_parts < 1)
+        plane_parts = 1
+    endif
+    plane_step = (PULL_FIRST - PULL_LAST) / (plane_parts as float)
+    if (plane_step > PULL_STEP_BIGGEST)
+        plane_step = PULL_STEP_BIGGEST
+    endif
+endfn
+
+// one number of the surface's normal, for the tests
+fn float plane_normal(int i)
+    return plane_axes[6 + i]
+endfn
+
+// the direction from a point toward the light: the sun is the same everywhere, a lamp is a different way for every point
+// gives the 3 numbers in light_toward, false when the light is on top of the point
+float light_toward[3]
+fn bool light_at(float x, float y, float z)
+    if (source == SOURCE_LAMP)
+        float to_x = lamp_x - x
+        float to_y = lamp_y - y
+        float to_z = lamp_z - z
+        float length = fmath.length_3d(to_x, to_y, to_z)
+        if (length < 0.1)
+            return false
+        endif
+        light_toward[0] = to_x / length
+        light_toward[1] = to_y / length
+        light_toward[2] = to_z / length
+        return true
+    endif
+    light_toward[0] = sun_x
+    light_toward[1] = sun_y
+    light_toward[2] = sun_z
+    return true
+endfn
+
+// draw a stored shadow copy flattened onto the surface set with begin_plane, for a thing at x y z turned and stretched like place.full
+// size is how far the thing reaches from its place, to know if its shadow can reach the surface's rectangle
+// it draws nothing when the light is off, the light runs along the surface, the thing is on the wrong side of the surface (under a slab), or its shadow lands off the rectangle
+fn void flatten_and_draw(unsigned int list, int triangles, float x, float y, float z, float yaw, float pitch, float roll, float wide, float tall, float deep, float size)
+    if (lit == false)
+        return
+    endif
+    if (light_at(x, y, z) == false)
+        return
+    endif
+    float lx = light_toward[0]
+    float ly = light_toward[1]
+    float lz = light_toward[2]
+    // the normal and distance, turned over when the light is behind the surface so the light is always on its positive side
+    float nx = plane_axes[6]
+    float ny = plane_axes[7]
+    float nz = plane_axes[8]
+    float d = plane_d
+    float nl = nx * lx + ny * ly + nz * lz
+    if (nl < 0.0)
+        nx = 0.0 - nx
+        ny = 0.0 - ny
+        nz = 0.0 - nz
+        d = 0.0 - d
+        nl = 0.0 - nl
+    endif
+    if (nl < LOWEST_LIGHT)
+        return
+    endif
+    // how far the thing is above the surface, toward the light
+    float side = nx * x + ny * y + nz * z - d
+    if (side <= 0.0)
+        return
+    endif
+    // where its place lands on the surface, along the light, and whether that is on the rectangle with room for its size
+    float land_x = x - lx * side / nl
+    float land_y = y - ly * side / nl
+    float land_z = z - lz * side / nl
+    float across = (land_x - plane_x) * plane_axes[0] + (land_y - plane_y) * plane_axes[1] + (land_z - plane_z) * plane_axes[2]
+    float down = (land_x - plane_x) * plane_axes[3] + (land_y - plane_y) * plane_axes[4] + (land_z - plane_z) * plane_axes[5]
+    float room = size / nl
+    if (fmath.abs(across) > plane_wide * 0.5 + room or fmath.abs(down) > plane_deep * 0.5 + room)
+        return
+    endif
+    // the flattening: every point P goes to P - L * (n . P - d) / (n . L), as a matrix A P + b with A = 1 - L n / (n . L) and b = L d / (n . L)
+    float a[9]
+    a[0] = 1.0 - lx * nx / nl
+    a[1] = 0.0 - lx * ny / nl
+    a[2] = 0.0 - lx * nz / nl
+    a[3] = 0.0 - ly * nx / nl
+    a[4] = 1.0 - ly * ny / nl
+    a[5] = 0.0 - ly * nz / nl
+    a[6] = 0.0 - lz * nx / nl
+    a[7] = 0.0 - lz * ny / nl
+    a[8] = 1.0 - lz * nz / nl
+    turn_of(yaw, pitch, roll, wide, tall, deep)
+    // the whole move in one matrix: the thing's placement then the flattening, then the camera like place does
+    float r[12]
+    for (int row = 0; row < 3; row = row + 1)
+        for (int column = 0; column < 3; column = column + 1)
+            r[row * 4 + column] = a[row * 3] * turn[column] + a[row * 3 + 1] * turn[3 + column] + a[row * 3 + 2] * turn[6 + column]
+        endfor
+    endfor
+    r[3] = a[0] * x + a[1] * y + a[2] * z + lx * d / nl - camera.eye_x
+    r[7] = a[3] * x + a[4] * y + a[5] * z + ly * d / nl - camera.eye_y
+    r[11] = a[6] * x + a[7] * y + a[8] * z + lz * d / nl - camera.eye_z
+    if (camera.looking)
+        camera.turn_world(&r[0])
+    endif
+    // pulled toward the camera, the first shadow on the surface most
+    float scale = 1.0 - (PULL_FIRST - (plane_drawn as float) * plane_step)
+    int m[12]
+    for (int i = 0; i < 12; i = i + 1)
+        m[i] = (r[i] * scale * 65536.0) as int
+    endfor
+    gpu.send_matrix(&m[0])
+    gpu.send_draw(list, triangles)
+    plane_drawn = plane_drawn + 1
+endfn
+
+// draw a model's shadow on the surface set with begin_plane, the model has to have a shadow copy (copy_ready makes it)
+// the numbers are the thing's place and how it is turned and stretched, the same ones place.full takes
+fn void draw_copy(gpu.Model^ model, float x, float y, float z, float yaw, float pitch, float roll, float wide, float tall, float deep, float size)
+    if (copy_ready(model) == false)
+        return
+    endif
+    flatten_and_draw(model.shadow_list, model.shadow_triangles, x, y, z, yaw, pitch, roll, wide, tall, deep, size)
+endfn
+
+// draw a ball's shadow, for a thing without a usable model: a ball of this radius at x y z
+fn void draw_ball(float x, float y, float z, float radius)
+    make_ball()
+    if (ball_model.shadow_triangles < 1)
+        return
+    endif
+    flatten_and_draw(ball_model.shadow_list, ball_model.shadow_triangles, x, y, z, 0.0, 0.0, 0.0, radius, radius, radius, radius)
+endfn

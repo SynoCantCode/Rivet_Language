@@ -3,6 +3,7 @@
 // start once, then every frame: matrix and draw for each object, then end_frame_and_stop
 include os
 include fmath
+include string
 
 // the command ring: 8 MB, a frame may use half
 const int AREA_SIZE = 8388608
@@ -66,6 +67,8 @@ const int SET_SHINE_ROW = 5
 const int RGB565 = 0x00000
 const int ARGB1555 = 0x10000
 const int ARGB4444 = 0x20000
+// shadow texels: 4 bits of how much is blocked, 4 bits of rank, see the shadow library
+const int SHADOW_TEXELS = 0x30000
 // blend the 4 nearest texels
 const int BILINEAR = 0x40000
 // past the edge: repeat (0), clamp or mirror, u then v
@@ -144,10 +147,37 @@ endstruct
 struct Model
     unsigned int list
     int commands
+    // how far the farthest corner of the model is from its own 0 0 0, worked out when it is loaded
+    // 0.0 when it is not known, like a model that was not loaded with load_model
+    float radius
+    // detail levels: how many levels the model has, 1 when it has only itself
+    // level 0 is list and commands above, level 1 and 2 are the lists below, load_model finds them
+    int levels
+    unsigned int list1
+    int commands1
+    unsigned int list2
+    int commands2
+    // where a lower level takes over, measured in the model's own radii: the distance divided by the size of the model
+    // level 1 from lod_near radii away and level 2 from lod_far, and lod_margin is how far past a border it has to go before the level changes
+    float lod_near = 8.0
+    float lod_far = 20.0
+    float lod_margin = 1.0
+    // the shadow copy the shadow library makes the first time the model casts a shadow: its roughest level's triangles stored dark, ready to draw flattened
+    // shadow_triangles is 0 until then, minus 1 when the model has none or too many
+    unsigned int shadow_list
+    int shadow_triangles
+endstruct
+
+// a loaded .MAT file: the shine and reflect kinds from its header, each 0 to 3
+struct Material
+    int shine
+    int reflect
 endstruct
 
 // model and material file tags, RMDL and RMAT
 const unsigned int RMDL_TAG = 0x4C444D52
+// the tag of a model pack, RMLP
+const unsigned int RMLP_TAG = 0x504C4D52
 const unsigned int RMAT_TAG = 0x54414D52
 // a block load_model does not know
 const int BAD_BLOCK = 33
@@ -262,12 +292,12 @@ endfn
 
 // MATRIX: the 12 numbers (Q16.16, 65536 = 1.0) for the shapes drawn after it
 // row by row: x row m[0] to m[3], y row m[4] to m[7], z row m[8] to m[11], the 4th of each row is the move
-fn void matrix(int^ m)
-    sized_matrix(m, ONE)
+fn void send_matrix(int^ m)
+    send_sized_matrix(m, ONE)
 endfn
 
 // MATRIX for a sized object: normal_scale = 1 / its size (Q16.16), so lighting stays right
-fn void sized_matrix(int^ m, int normal_scale)
+fn void send_sized_matrix(int^ m, int normal_scale)
     unsigned int^ command = new_command(KIND_MATRIX)
     if (command == 0 as unsigned int^)
         return
@@ -279,7 +309,7 @@ fn void sized_matrix(int^ m, int normal_scale)
 endfn
 
 // DRAW: count triangles stored at address (a multiple of 32), placed by the last matrix
-fn void draw(unsigned int address, int count)
+fn void send_draw(unsigned int address, int count)
     unsigned int^ command = new_command(KIND_DRAW)
     if (command == 0 as unsigned int^)
         return
@@ -375,7 +405,7 @@ endfn
 
 // TRIANGLE: one triangle right in the frame, placed by the last matrix
 // with HAS_UV its UV record comes right after it
-fn void triangle(TriangleStruct^ t)
+fn void send_triangle(TriangleStruct^ t)
     int records = records_of(t)
     if (has_room(records * COMMAND_BYTES) == false)
         return
@@ -399,7 +429,7 @@ endfn
 
 // SUN LIGHTS: ambient and 2 suns for the lit triangles after it
 // ambient bits 0-23, sun k's x, y, z 16 bits each from bit 24 + 48k, sun k's color at bit 216 + 24k
-fn void suns(Suns^ l)
+fn void send_suns(Suns^ l)
     unsigned int^ command = new_command(KIND_SUN_LIGHTS)
     if (command == 0 as unsigned int^)
         return
@@ -414,7 +444,7 @@ endfn
 
 // LAMPS: 2 lamps for the lit triangles after it
 // lamp k from word 4k: x, y, z, then color bits 0-23 and range bits 24-27
-fn void lamps(Lamps^ l)
+fn void send_lamps(Lamps^ l)
     unsigned int^ command = new_command(KIND_LAMPS)
     if (command == 0 as unsigned int^)
         return
@@ -429,7 +459,7 @@ fn void lamps(Lamps^ l)
 endfn
 
 // TEXTURE: the triangles after it with uv use texture slot (0-255)
-fn void texture(int slot)
+fn void send_texture(int slot)
     unsigned int^ command = new_command(KIND_TEXTURE)
     if (command == 0 as unsigned int^)
         return
@@ -439,13 +469,13 @@ fn void texture(int slot)
 endfn
 
 // TEXTURE off: plain colors again
-fn void no_texture()
+fn void send_no_texture()
     texture_set = 0
     new_command(KIND_TEXTURE)
 endfn
 
 // SHINE: kind 1-3 for the lit triangles after it, 0 = none
-fn void shine(int kind)
+fn void send_shine(int kind)
     unsigned int^ command = new_command(KIND_SHINE)
     if (command == 0 as unsigned int^)
         return
@@ -455,7 +485,7 @@ fn void shine(int kind)
 endfn
 
 // REFLECT: kind 1-3 for the lit triangles after it, 0 = none
-fn void reflect(int kind)
+fn void send_reflect(int kind)
     unsigned int^ command = new_command(KIND_REFLECT)
     if (command == 0 as unsigned int^)
         return
@@ -465,14 +495,14 @@ fn void reflect(int kind)
 endfn
 
 // back to no texture, no shine, no reflect
-fn void reset_look()
-    no_texture()
-    shine(0)
-    reflect(0)
+fn void send_reset_look()
+    send_no_texture()
+    send_shine(0)
+    send_reflect(0)
 endfn
 
 // REFLECT SETUP: the frame 16 bits each from bit 0, the 3 slots from bit 144, size_log2 at bit 168
-fn void reflect_setup(ReflectSetup^ r)
+fn void send_reflect_setup(ReflectSetup^ r)
     unsigned int^ command = new_command(KIND_REFLECT_SETUP)
     if (command == 0 as unsigned int^)
         return
@@ -533,6 +563,57 @@ fn int load_texture(int slot, str name, unsigned int where, int room, int switch
     return check_rtx(slot, where, size, switches)
 endfn
 
+// how big one half of the loaded reflection picture is (log2 of its height)
+int reflection_half_log2 = 8
+
+// load the surroundings picture chrome shows, a .TTX twice as wide as high (two squares side by side)
+// it goes in texture slots 1 2 and 3 as one copy, the slot number in the look word is the strength 32 64 128
+// so keep slots 1 2 and 3 for it and give your own textures slot 4 and up
+// gives back the size or minus an error
+fn int load_reflection(str name, unsigned int where, int room)
+    int size = os.load_file(name, where, room)
+    if (size < 0)
+        return size
+    endif
+    if ((where AND 31 as unsigned int) != 0 as unsigned int)
+        return 0 - NOT_LINED_UP
+    endif
+    unsigned int^ header = where as unsigned int^
+    if (size < HEADER_BYTES or header[0] != RTEX_TAG)
+        return 0 - NOT_A_TEXTURE
+    endif
+    if (size < HEADER_BYTES + header[2] as int)
+        return 0 - CUT_SHORT
+    endif
+    int format = (header[5] SHL 16) as int
+    int settings = texture_size(header[3] as int, header[4] as int) OR format OR BILINEAR OR CLAMP_U OR CLAMP_V
+    for (int strength = 1; strength < 4; strength = strength + 1)
+        set_texture(strength, where + HEADER_BYTES as unsigned int, settings OR (strength SHL 25))
+    endfor
+    reflection_half_log2 = header[4] as int
+    return size
+endfn
+
+// point a reflect setup at the picture load_reflection loaded, you still set the frame
+fn void reflect_slots(ReflectSetup^ r)
+    r.slots[0] = 1
+    r.slots[1] = 2
+    r.slots[2] = 3
+    r.size_log2 = reflection_half_log2
+endfn
+
+// a reflect setup whose picture is fixed to the camera, so the reflection only changes when the thing turns
+// set it up once and send it every frame
+fn void reflect_fixed(ReflectSetup^ r)
+    for (int i = 0; i < 9; i = i + 1)
+        r.frame[i] = 0
+    endfor
+    r.frame[0] = DIRECTION_ONE
+    r.frame[5] = DIRECTION_ONE
+    r.frame[7] = 0 - DIRECTION_ONE
+    reflect_slots(r)
+endfn
+
 // check the triangle records already in memory at where, size bytes are there
 // gives back the triangle count or minus an error
 fn int check_trr(unsigned int where, int size)
@@ -578,6 +659,11 @@ fn int add_draw(Model^ model, unsigned int limit, unsigned int where, int size)
     endif
     command[0] = (where + HEADER_BYTES as unsigned int) SHR 5
     command[1] = triangles as unsigned int
+    // the model is as big as its biggest block
+    float reach = block_radius(where)
+    if (reach > model.radius)
+        model.radius = reach
+    endif
     return triangles
 endfn
 
@@ -612,24 +698,53 @@ fn int add_material(Model^ model, unsigned int limit, unsigned int where, int si
     return 0
 endfn
 
-// load a model into where and make its command list after the file
+// pass this as first_slot to load_model to take the next free texture slot
+// the counter starts at 4 because slots 1 2 and 3 are the reflection picture and 0 is for your floor or first texture
+const int NEXT_SLOT = -1
+int next_model_slot = 4
+
+// how far the farthest corner of a triangle block is from 0 0 0, in the model's own units
+// where is the block's header, the records follow it 64 bytes each and only the triangle ones have corners
+fn float block_radius(unsigned int where)
+    unsigned int^ header = where as unsigned int^
+    int records = (header[2] as int) / COMMAND_BYTES
+    float farthest = 0.0
+    for (int i = 0; i < records; i = i + 1)
+        unsigned int^ record = (where + HEADER_BYTES as unsigned int + (i * COMMAND_BYTES) as unsigned int) as unsigned int^
+        if ((record[15] SHR 28) == KIND_TRIANGLE as unsigned int)
+            for (int corner = 0; corner < 3; corner = corner + 1)
+                int raw_x = record[3 * corner] as int
+                int raw_y = record[3 * corner + 1] as int
+                int raw_z = record[3 * corner + 2] as int
+                float x = (raw_x as float) / 65536.0
+                float y = (raw_y as float) / 65536.0
+                float z = (raw_z as float) / 65536.0
+                float squared = x * x + y * y + z * z
+                if (squared > farthest)
+                    farthest = squared
+                endif
+            endfor
+        endif
+    endfor
+    return fmath.sqrt(farthest)
+endfn
+
+// the texture slot after the ones the last file took, for the next level file to start from
+int slot_after_part = 4
+
+// make the command list of a file that is already in memory at where, size bytes of it
+// the list is written at list_at and may reach limit, textures go into slot first_slot and the ones after it
 // a .TRR is one part, a .MDL is a header then whole .TTX .MAT .TRR files one after another
-// textures in it go into slot first_slot and the ones after it
 // what the model leaves on stays on, a .TRR uses whatever is on
-// gives back the triangle count or minus an error
-fn int load_model(str name, unsigned int where, int room, int first_slot, Model^ into)
+// gives back the triangle count or minus an error, slot_after_part is the next slot after the ones it took
+fn int prepare_part(unsigned int where, int size, unsigned int list_at, unsigned int limit, int first_slot, Model^ into)
     into.commands = 0
-    int size = os.load_file(name, where, room)
-    if (size < 0)
-        return size
-    endif
+    into.radius = 0.0
+    into.list = list_at
+    slot_after_part = first_slot
     if (size < HEADER_BYTES)
         return 0 - CUT_SHORT
     endif
-    // the list starts at the next 64 bytes after the file
-    int used = (size + 63) / COMMAND_BYTES * COMMAND_BYTES
-    into.list = where + used as unsigned int
-    unsigned int limit = where + room as unsigned int
     unsigned int^ header = where as unsigned int^
     if (header[0] == RTRR_TAG)
         return add_draw(into, limit, where, size)
@@ -664,7 +779,255 @@ fn int load_model(str name, unsigned int where, int room, int first_slot, Model^
         endif
         at = at + HEADER_BYTES as unsigned int + block[2]
     endwhile
+    slot_after_part = slot
     return triangles
+endfn
+
+// load ONE file into where and make its command list after it
+// gives back the triangle count or minus an error
+fn int load_part(str name, unsigned int where, int room, int first_slot, Model^ into)
+    int size = os.load_file(name, where, room)
+    if (size < 0)
+        return size
+    endif
+    // the list starts at the next 64 bytes after the file
+    int used = (size + 63) / COMMAND_BYTES * COMMAND_BYTES
+    return prepare_part(where, size, where + used as unsigned int, where + room as unsigned int, first_slot, into)
+endfn
+
+// room for the file names of the lower levels
+char level_digit_room[12]
+char level_joined_room[24]
+char level_name_room[24]
+
+// the file name of a detail level, the digit goes in front of the ending
+// RED.MDL and RED0.MDL both give RED1.MDL for level 1, and CHIP.TRR gives CHIP1.TRR
+fn str level_file_name(str name, int level)
+    str digit = string.from_int(&level_digit_room[0], 12, level)
+    int dot = string.find(name, '.')
+    if (dot < 0)
+        dot = name.len
+    endif
+    int stem = dot
+    // a name that already ends in 0 loses it, RED0 is the same level 0 as RED
+    if (stem > 1 and string.equal(string.slice(name, stem - 1, 1), "0"))
+        stem = stem - 1
+    endif
+    str front = string.slice(name, 0, stem)
+    str ending = string.slice(name, dot, name.len - dot)
+    str numbered = string.join(&level_joined_room[0], 24, front, digit)
+    return string.join(&level_name_room[0], 24, numbered, ending)
+endfn
+
+// the swap distances every model gets when it is loaded, in the model's own radii, and the margin
+// set_level_defaults changes them for the models loaded after it
+float default_lod_near = 8.0
+float default_lod_far = 20.0
+float default_lod_margin = 1.0
+
+// change the swap distances that every model loaded AFTER this call starts with: level 1 from near radii away, level 2 from far, and the margin
+// models that are already loaded keep theirs, and a pack's own numbers still win over these
+fn void set_level_defaults(float near, float far, float margin)
+    default_lod_near = near
+    default_lod_far = far
+    default_lod_margin = margin
+endfn
+
+// put the current defaults into a model, load_model does this before it reads anything
+fn void apply_level_defaults(Model^ model)
+    model.lod_near = default_lod_near
+    model.lod_far = default_lod_far
+    model.lod_margin = default_lod_margin
+endfn
+
+// a model pack (.MLP): a header of 64 bytes, then whole .MDL or .TRR files one after another, each on a 64 byte boundary
+// word 0 is the tag RMLP, word 1 the version, word 2 the bytes after the 32 byte header, word 3 how many files (1 to 3)
+// word 4 the margin, word 5 where level 1 takes over and word 6 where level 2 does, all in hundredths of a radius, 0 for the default
+// the files inside are plain models, the first is the best level, and each file's own header says how long it is
+// the lists of all the levels are written after the pack, one after the other
+// gives back the triangle count of level 0 or minus an error
+fn int prepare_pack(unsigned int where, int size, int room, int first_slot, Model^ into)
+    unsigned int^ pack = where as unsigned int^
+    int count = pack[3] as int
+    if (count < 1 or count > 3 or size < 64)
+        return 0 - BAD_BLOCK
+    endif
+    unsigned int limit = where + room as unsigned int
+    unsigned int cursor = where + ((size + 63) / COMMAND_BYTES * COMMAND_BYTES) as unsigned int
+    unsigned int at = where + 64 as unsigned int
+    unsigned int stop = where + size as unsigned int
+    Model part
+    int slot = first_slot
+    int triangles = 0
+    int found = 0
+    for (int level = 0; level < count; level = level + 1)
+        if (at + HEADER_BYTES as unsigned int > stop)
+            break
+        endif
+        unsigned int^ entry = at as unsigned int^
+        int entry_size = HEADER_BYTES + entry[2] as int
+        if (at + entry_size as unsigned int > stop)
+            break
+        endif
+        int got = prepare_part(at, entry_size, cursor, limit, slot, &part)
+        if (got <= 0)
+            if (level == 0)
+                return got
+            endif
+            break
+        endif
+        if (level == 0)
+            into.list = part.list
+            into.commands = part.commands
+            into.radius = part.radius
+            triangles = got
+        elif (level == 1)
+            into.list1 = part.list
+            into.commands1 = part.commands
+        else
+            into.list2 = part.list
+            into.commands2 = part.commands
+        endif
+        found = found + 1
+        slot = slot_after_part
+        cursor = cursor + (part.commands * COMMAND_BYTES) as unsigned int
+        at = at + ((entry_size + 63) / COMMAND_BYTES * COMMAND_BYTES) as unsigned int
+    endfor
+    into.levels = found
+    slot_after_part = slot
+    // the distances are the pack's, 0 keeps the defaults
+    if (pack[4] > 0 as unsigned int)
+        into.lod_margin = (pack[4] as int) as float / 100.0
+    endif
+    if (pack[5] > 0 as unsigned int)
+        into.lod_near = (pack[5] as int) as float / 100.0
+    endif
+    if (pack[6] > 0 as unsigned int)
+        into.lod_far = (pack[6] as int) as float / 100.0
+    endif
+    return triangles
+endfn
+
+// load a model into where and make its command list after the file
+// a model pack (.MLP) holds the levels in one file, see prepare_pack
+// otherwise, when files with the same name and a 1 or a 2 in front of the ending exist, RED1.MDL and RED2.MDL for RED.MDL, they are the lower detail levels
+// each loads into the room after the one before, so leave 3 times room for a model, and the distances are the defaults of the model (8 and 20 radii)
+// a model with no lower levels has one level and is drawn as before
+// first_slot NEXT_SLOT takes the next free texture slot and the counter moves past the ones the model used
+// gives back the triangle count of level 0 or minus an error
+fn int load_model(str name, unsigned int where, int room, int first_slot, Model^ into)
+    into.commands = 0
+    into.radius = 0.0
+    into.levels = 1
+    into.list1 = 0 as unsigned int
+    into.commands1 = 0
+    into.list2 = 0 as unsigned int
+    into.commands2 = 0
+    into.shadow_list = 0 as unsigned int
+    into.shadow_triangles = 0
+    apply_level_defaults(into)
+    bool automatic = first_slot < 0
+    if (automatic)
+        first_slot = next_model_slot
+    endif
+    int size = os.load_file(name, where, room)
+    if (size < 0)
+        return size
+    endif
+    if (size < HEADER_BYTES)
+        return 0 - CUT_SHORT
+    endif
+    unsigned int^ header = where as unsigned int^
+    int triangles = 0
+    if (header[0] == RMLP_TAG)
+        triangles = prepare_pack(where, size, room, first_slot, into)
+    else
+        // one file: the best level, then the lower levels as files next to it on the card
+        int used = (size + 63) / COMMAND_BYTES * COMMAND_BYTES
+        triangles = prepare_part(where, size, where + used as unsigned int, where + room as unsigned int, first_slot, into)
+        if (triangles > 0)
+            Model part
+            int next_slot = slot_after_part
+            unsigned int second = where + room as unsigned int
+            if (load_part(level_file_name(name, 1), second, room, next_slot, &part) > 0)
+                into.list1 = part.list
+                into.commands1 = part.commands
+                into.levels = 2
+                next_slot = slot_after_part
+                unsigned int third = where + (room * 2) as unsigned int
+                if (load_part(level_file_name(name, 2), third, room, next_slot, &part) > 0)
+                    into.list2 = part.list
+                    into.commands2 = part.commands
+                    into.levels = 3
+                endif
+            endif
+        endif
+    endif
+    if (automatic and triangles > 0)
+        next_model_slot = slot_after_part
+    endif
+    return triangles
+endfn
+
+// give one model its swap distances, for a model that needs different ones from the defaults
+// call it after load_model, so it wins over the defaults and over a pack's numbers
+fn void set_model_levels(Model^ model, float near, float far, float margin)
+    model.lod_near = near
+    model.lod_far = far
+    model.lod_margin = margin
+endfn
+
+// the border of a level in radii, level 1 starts at lod_near and level 2 at lod_far
+fn float level_border(Model^ model, int level)
+    if (level == 1)
+        return model.lod_near
+    endif
+    return model.lod_far
+endfn
+
+// the detail level to draw for a distance given in the model's own radii, last is the level drawn the last time
+// it goes to a lower level only once the distance is past the next border by lod_margin
+// and back to a better one only once it is inside its own border by lod_margin, so a model on a border does not flick
+fn int pick_level(Model^ model, int last, float radii_away)
+    int level = last
+    if (level < 0)
+        level = 0
+    endif
+    if (level > model.levels - 1)
+        level = model.levels - 1
+    endif
+    while (level < model.levels - 1 and radii_away > level_border(model, level + 1) + model.lod_margin)
+        level = level + 1
+    endwhile
+    while (level > 0 and radii_away < level_border(model, level) - model.lod_margin)
+        level = level - 1
+    endwhile
+    return level
+endfn
+
+// load a .MAT file into where and read its shine and reflect kinds into material
+// gives back 0 or a minus number: a file error from os.load_file, or minus 34 if it is not a material file
+// the file is only read, the two numbers are kept in material so where can be used again
+fn int load_material(str name, unsigned int where, int room, Material^ into)
+    int size = os.load_file(name, where, room)
+    if (size < 0)
+        return size
+    endif
+    int got = check_mat(where, size)
+    if (got < 0)
+        return got
+    endif
+    unsigned int^ header = where as unsigned int^
+    into.shine = fit(header[3] as int, 0, 3)
+    into.reflect = fit(header[4] as int, 0, 3)
+    return 0
+endfn
+
+// put a material into the frame now: the triangles after it are drawn with its shine and reflect
+// it stays on until you put another one in, or use reset_look, as with shine and reflect
+fn void send_material(Material^ material)
+    send_shine(material.shine)
+    send_reflect(material.reflect)
 endfn
 
 // put your texture, shine and reflect back on
@@ -673,16 +1036,15 @@ fn void restore_look()
     if (command != 0 as unsigned int^)
         command[0] = texture_set as unsigned int
     endif
-    shine(shine_set)
-    reflect(reflect_set)
+    send_shine(shine_set)
+    send_reflect(reflect_set)
 endfn
 
-// put a loaded model in the frame, the last matrix places it
-// your texture, shine and reflect are the same after it
-fn void draw_model(Model^ model)
-    for (int i = 0; i < model.commands; i = i + 1)
+// put the commands at list in the frame
+fn void send_commands(unsigned int list, int commands)
+    for (int i = 0; i < commands; i = i + 1)
         if (has_room(COMMAND_BYTES))
-            unsigned int^ source = (model.list + (i * COMMAND_BYTES) as unsigned int) as unsigned int^
+            unsigned int^ source = (list + (i * COMMAND_BYTES) as unsigned int) as unsigned int^
             unsigned int^ record = take_record()
             for (int w = 0; w < 16; w = w + 1)
                 record[w] = source[w]
@@ -690,6 +1052,26 @@ fn void draw_model(Model^ model)
         endif
     endfor
     restore_look()
+endfn
+
+// put a loaded model in the frame, the last matrix places it
+// your texture, shine and reflect are the same after it
+// a model with lower detail levels is drawn at its best level, send_model_level draws a level you pick
+fn void send_model(Model^ model)
+    send_commands(model.list, model.commands)
+endfn
+
+// put one detail level of a model in the frame, 0 is the model itself and a level the model does not have is drawn as the best one
+fn void send_model_level(Model^ model, int level)
+    if (level == 1 and model.levels > 1)
+        send_commands(model.list1, model.commands1)
+        return
+    endif
+    if (level == 2 and model.levels > 2)
+        send_commands(model.list2, model.commands2)
+        return
+    endif
+    send_commands(model.list, model.commands)
 endfn
 
 // every frame starts as this color, 0xAARRGGBB

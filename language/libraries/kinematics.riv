@@ -21,6 +21,9 @@ struct Body
     float ax
     float ay
     float az
+    // gravity in meters per second per second pulling down along y, 0.0 is none
+    // advance adds it every frame so you set it once
+    float gravity = 0.0
 endstruct
 
 // ---- layer 1: the equations, each on one axis ----
@@ -80,6 +83,12 @@ fn void start(Body^ b, float x, float y, float z)
     b.z = z
     set_velocity(b, 0.0, 0.0, 0.0)
     clear_acceleration(b)
+    b.gravity = 0.0
+endfn
+
+// set the gravity once, like 9.8 for earth, and every advance pulls the body down by it
+fn void set_gravity(Body^ b, float gravity)
+    b.gravity = gravity
 endfn
 
 // set how fast it is going right now
@@ -106,6 +115,8 @@ endfn
 // move the body for t seconds: the position and velocity it has now are the starting ones
 // the answers are written back, then the accelerations are cleared
 fn void advance(Body^ b, float t)
+    // gravity is one more acceleration, down along y
+    b.ay = b.ay - b.gravity
     // positions first, they use the velocity from before
     b.x = final_position(b.x, b.vx, b.ax, t)
     b.y = final_position(b.y, b.vy, b.ay, t)

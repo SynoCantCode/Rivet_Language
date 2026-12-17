@@ -30,7 +30,7 @@ fn float seen(int row, float x, float y, float z)
     return z
 endfn
 
-// use instead of gpu.suns so the suns stay put when you turn
+// use instead of gpu.send_suns so the suns stay put when you turn
 fn void suns(gpu.Suns^ l)
     seen_suns.ambient = l.ambient
     for (int k = 0; k < 2; k = k + 1)
@@ -42,10 +42,10 @@ fn void suns(gpu.Suns^ l)
         endfor
         seen_suns.sun_colors[k] = l.sun_colors[k]
     endfor
-    gpu.suns(&seen_suns)
+    gpu.send_suns(&seen_suns)
 endfn
 
-// use instead of gpu.lamps with the places written as spots in the world (Q16.16)
+// use instead of gpu.send_lamps with the places written as spots in the world (Q16.16)
 fn void lamps(gpu.Lamps^ l)
     for (int k = 0; k < 2; k = k + 1)
         float x = l.places[3 * k] as float - camera.eye_x * 65536.0
@@ -57,7 +57,7 @@ fn void lamps(gpu.Lamps^ l)
         seen_lamps.colors[k] = l.colors[k]
         seen_lamps.ranges[k] = l.ranges[k]
     endfor
-    gpu.lamps(&seen_lamps)
+    gpu.send_lamps(&seen_lamps)
 endfn
 
 // a little light everywhere (0xRRGGBB)
@@ -80,6 +80,48 @@ fn void sun(int which, float x, float y, float z, unsigned int color)
     own_suns.sun_colors[which] = color
     has_suns = true
     changed = true
+endfn
+
+// one number of the direction toward sun 0 or 1 as sun set it, axis 0 is x and 1 is y and 2 is z (16384 is 1.0, all 0 until the sun is set)
+fn float sun_toward(int which, int axis)
+    return own_suns.sun_directions[3 * which + axis] as float
+endfn
+
+// one number of where lamp 0 or 1 is, in world units, axis 0 is x and 1 is y and 2 is z (0.0 until the lamp is set)
+fn float lamp_at(int which, int axis)
+    return (own_lamps.places[3 * which + axis] as float) / 65536.0
+endfn
+
+// the color of sun 0 or 1 as sun set it, 0 is off
+fn unsigned int sun_color(int which)
+    return own_suns.sun_colors[which]
+endfn
+
+// the color of lamp 0 or 1 as lamp set it, 0 is off
+fn unsigned int lamp_color(int which)
+    return own_lamps.colors[which]
+endfn
+
+// one 0 to 255 part of a color, the bits from shift, times amount and kept in range
+fn int scaled_part(unsigned int color, int shift, float amount)
+    int part = ((color SHR shift) AND 255 as unsigned int) as int
+    float scaled = (part as float) * amount
+    if (scaled < 0.0)
+        return 0
+    endif
+    if (scaled > 255.0)
+        return 255
+    endif
+    return scaled as int
+endfn
+
+// a 0xRRGGBB color made brighter or darker: amount 1.0 is the same, 0.5 is half as bright, 0.0 is black
+// fade the sun or the ambient light with it: light.sun(0, x, y, z, light.scaled(0xFFF0D8, daylight))
+fn unsigned int scaled(unsigned int color, float amount)
+    int red = scaled_part(color, 16, amount)
+    int green = scaled_part(color, 8, amount)
+    int blue = scaled_part(color, 0, amount)
+    return ((red SHL 16) OR (green SHL 8) OR blue) as unsigned int
 endfn
 
 // lamp 0 or 1 at a spot with color 0xRRGGBB (0 is off) and reach -8 to 7

@@ -1,0 +1,605 @@
+//the mixer: 8 voices mixed into the sound hardware's two halves (the game library for this is language/libraries/sound.riv)
+//every voice has its own volume and there is one master volume for the whole mix
+//a volume can fade: it moves to a new value over a number of halves, and inside each half it changes a little every sample so there is no stepping noise
+//volumes are kept as 16.16 numbers: 256 is 256 << 16, and a sample is multiplied by the volume's top part then shifted right 8
+//the sound is stereo: the mix has a left side and a right side, a voice can be a mono sound or a stereo one (a left and a right sample, one after the other)
+//a voice has a pan from minus 256 (all left) to 256 (all right), 0 plays a mono sound the same on both sides
+//a voice is one sound that is playing: where its next sample is, how many are left, how loud, whether it starts again at the end
+//the hardware plays one half while the cpu fills the other, 1024 samples each
+//the timer calls refill every SOUND_MS, when the half that is not playing is empty refill mixes all the voices into it
+include sound_constants
+
+//where each voice's next sample is, 0 when it has none
+unsigned int voice_at[8]
+//where each voice's first sample is, a looping voice goes back there
+unsigned int voice_first[8]
+//how many samples each voice still has, 0 means the voice is free
+int voice_left[8]
+//how many samples each sound has all together
+int voice_total[8]
+//1 for a mono sound, 2 for a stereo one, a stereo sound has a left and a right sample for every sample
+int voice_channels[8]
+//where each voice is between the speakers, minus 256 all left, 0 middle, 256 all right
+int voice_pan[8]
+//how loud each voice is right now, 16.16: the volume 0 to 256 shifted left 16
+int voice_volume[8]
+//where a fade is taking each voice, 16.16
+int voice_target[8]
+//how many halves of its fade each voice has left, 0 means it is not fading
+int voice_halves[8]
+//how much each voice's volume changes every sample in the half being mixed, 16.16
+int voice_delta[8]
+//the master volume that the whole mix is multiplied by, and its fade, the same way
+int master_volume = 0x1000000
+int master_target = 0x1000000
+int master_halves = 0
+int master_delta = 0
+//true when the voice starts again at its end
+bool voice_loop[8]
+
+//a stream is a sound that is not all in memory: its samples come through a ring of memory that the loader keeps filling from the card
+//a stream voice reads its samples from the ring, after the file's 32 byte header, and only plays what has landed, when the card has not caught up it plays nothing for that moment and waits
+//true for a voice that is a stream
+bool voice_stream[8]
+//how many bytes of its samples a stream voice has used up
+int voice_used[8]
+//the ring: where it is in memory and how many bytes it holds, a multiple of 4
+unsigned int stream_ring = 0
+int stream_ring_size = 0
+//how many bytes of the file are in the ring for sure, the glue in the timer sets it from the loader before every mix
+int stream_landed = 0
+//the voice that is the stream, minus 1 when there is none
+int stream_voice = 0 - 1
+//halves in which the stream had nothing to play and the file was not all in the ring yet
+int stream_underruns = 0
+//set when the stream's last sample was mixed, and when its voice was stopped, the glue reads these to let the card go
+bool stream_finished = false
+bool stream_stopped = false
+
+//the sum of all the voices for one half, left side and right side, before they are made to fit in 16 bits
+int mixed_left[1024]
+int mixed_right[1024]
+//true while the hardware plays
+bool playing = false
+//numbers about one run of the hardware, from start_hardware to stop_hardware, the timer prints them when the run ends
+//how many halves were filled, the most voices playing in one of them, and the hardware's own count of halves that played silence because they were not filled in time
+int halves_filled_count = 0
+int peak_voices = 0
+int hardware_underruns = 0
+//halves in a row that had no voice in them
+int quiet_halves = 0
+
+//one register of the sound hardware
+fn unsigned int^ register(unsigned int offset)
+    return (sound_constants.SOUND_BASE + offset) as unsigned int^
+endfn
+
+//how many samples a voice has left, a looping voice never runs out so it counts as the most
+fn int samples_left(int v)
+    if (voice_loop[v])
+        return 0x7FFFFFFF
+    endif
+    return voice_left[v]
+endfn
+
+//the voice a new sound uses: a free one, or when all are busy the one that is closest to finishing
+fn int pick_voice()
+    int best = 0
+    for (int v = 0; v < sound_constants.VOICES; v = v + 1)
+        if (voice_left[v] == 0)
+            return v
+        endif
+        if (samples_left(v) < samples_left(best))
+            best = v
+        endif
+    endfor
+    return best
+endfn
+
+//a volume kept between 0 and FULL_VOLUME
+fn int fit_volume(int volume)
+    if (volume < 0)
+        return 0
+    endif
+    if (volume > sound_constants.FULL_VOLUME)
+        return sound_constants.FULL_VOLUME
+    endif
+    return volume
+endfn
+
+//start a sound on a voice: its first sample is at address, it has samples of them (a stereo sound has 2 numbers for each), channels is 1 or 2
+//gives back the voice it uses, a sound that was playing on it is cut off
+fn int start_sound(unsigned int address, int samples, int channels, int volume, bool loop)
+    int v = pick_voice()
+    voice_first[v] = address
+    voice_at[v] = address
+    voice_left[v] = samples
+    voice_total[v] = samples
+    voice_channels[v] = channels
+    voice_pan[v] = 0
+    if (voice_stream[v])
+        //the voice was the stream and is taken over by a sound in memory
+        voice_stream[v] = false
+        stream_stopped = true
+    endif
+    voice_volume[v] = fit_volume(volume) SHL 16
+    voice_target[v] = voice_volume[v]
+    voice_halves[v] = 0
+    voice_delta[v] = 0
+    voice_loop[v] = loop
+    return v
+endfn
+
+//start a mono sound, the same as start_sound with 1 channel
+fn int start_voice(unsigned int address, int samples, int volume, bool loop)
+    return start_sound(address, samples, 1, volume, loop)
+endfn
+
+//start a stream on a voice: its samples come through the ring at ring_at that holds ring_bytes, it has frames samples of channels channels
+//gives back the voice, a stream that was playing is cut off, a sound that was playing on the voice too
+fn int start_stream(unsigned int ring_at, int ring_bytes, int frames, int channels, int volume)
+    stream_ring = ring_at
+    stream_ring_size = ring_bytes
+    stream_landed = 0
+    stream_underruns = 0
+    stream_finished = false
+    stream_stopped = false
+    int v = start_sound(ring_at, frames, channels, volume, false)
+    voice_stream[v] = true
+    voice_used[v] = 0
+    stream_voice = v
+    return v
+endfn
+
+//true while a stream voice is playing or waiting for its bytes
+fn bool stream_active()
+    return stream_voice >= 0
+endfn
+
+//the loader has landed this many bytes of the file in the ring, call it before every mix
+fn void stream_update(int landed)
+    stream_landed = landed
+endfn
+
+//how many bytes of the file the stream has used up, the header counts, the loader needs it to know how much room the ring has
+fn int stream_used_bytes()
+    if (stream_voice < 0)
+        return 0
+    endif
+    return sound_constants.SND_HEADER_BYTES + voice_used[stream_voice]
+endfn
+
+//the stream voice ended by itself or was stopped: true once, then the glue lets the card go
+fn bool take_stream_over()
+    bool over = stream_finished or stream_stopped
+    if (over)
+        stream_finished = false
+        stream_stopped = false
+        stream_voice = 0 - 1
+    endif
+    return over
+endfn
+
+//move a voice between the speakers, minus 256 is all left, 0 the middle and 256 all right
+fn void set_voice_pan(int v, int pan)
+    if (v < 0 or v >= sound_constants.VOICES)
+        return
+    endif
+    if (pan < 0 - 256)
+        pan = 0 - 256
+    endif
+    if (pan > 256)
+        pan = 256
+    endif
+    voice_pan[v] = pan
+endfn
+
+//end one voice
+fn void stop_voice(int v)
+    if (v < 0 or v >= sound_constants.VOICES)
+        return
+    endif
+    voice_left[v] = 0
+    voice_loop[v] = false
+    if (voice_stream[v])
+        voice_stream[v] = false
+        stream_stopped = true
+    endif
+endfn
+
+//change how loud a voice is while it plays, at once, a fade it was in stops
+fn void set_voice_volume(int v, int volume)
+    if (v < 0 or v >= sound_constants.VOICES)
+        return
+    endif
+    voice_volume[v] = fit_volume(volume) SHL 16
+    voice_target[v] = voice_volume[v]
+    voice_halves[v] = 0
+    voice_delta[v] = 0
+endfn
+
+//change how loud the whole mix is, at once
+fn void set_master(int volume)
+    master_volume = fit_volume(volume) SHL 16
+    master_target = master_volume
+    master_halves = 0
+    master_delta = 0
+endfn
+
+//how many halves last ms thousandths of a second, at least 1 (a half is 1024 samples at 48000 a second)
+fn int halves_in(int ms)
+    int halves = (ms * 48 + sound_constants.HALF_SAMPLES - 1) / sound_constants.HALF_SAMPLES
+    if (halves < 1)
+        return 1
+    endif
+    return halves
+endfn
+
+//fade a voice to a volume over ms thousandths of a second, a voice that fades to 0 ends when the fade is done
+fn void fade_voice(int v, int volume, int ms)
+    if (v < 0 or v >= sound_constants.VOICES)
+        return
+    endif
+    voice_target[v] = fit_volume(volume) SHL 16
+    voice_halves[v] = halves_in(ms)
+endfn
+
+//fade the master volume to a volume over ms thousandths of a second
+fn void fade_master(int volume, int ms)
+    master_target = fit_volume(volume) SHL 16
+    master_halves = halves_in(ms)
+endfn
+
+//before a half is mixed: how much each volume changes every sample of it, the rest of the fade divided over the halves it has left
+fn void step_fades()
+    for (int v = 0; v < sound_constants.VOICES; v = v + 1)
+        voice_delta[v] = 0
+        if (voice_halves[v] > 0)
+            voice_delta[v] = ((voice_target[v] - voice_volume[v]) / voice_halves[v]) / sound_constants.HALF_SAMPLES
+        endif
+    endfor
+    master_delta = 0
+    if (master_halves > 0)
+        master_delta = ((master_target - master_volume) / master_halves) / sound_constants.HALF_SAMPLES
+    endif
+endfn
+
+//after a half is mixed and written: every volume has moved by what its delta did over the half
+//a fade that has no halves left lands exactly on its target, and a voice that faded to 0 ends
+fn void finish_fades()
+    for (int v = 0; v < sound_constants.VOICES; v = v + 1)
+        if (voice_halves[v] > 0)
+            voice_volume[v] = voice_volume[v] + voice_delta[v] * sound_constants.HALF_SAMPLES
+            voice_halves[v] = voice_halves[v] - 1
+            if (voice_halves[v] == 0)
+                voice_volume[v] = voice_target[v]
+                if (voice_target[v] == 0)
+                    voice_left[v] = 0
+                    voice_loop[v] = false
+                endif
+            endif
+        endif
+    endfor
+    if (master_halves > 0)
+        master_volume = master_volume + master_delta * sound_constants.HALF_SAMPLES
+        master_halves = master_halves - 1
+        if (master_halves == 0)
+            master_volume = master_target
+        endif
+    endif
+endfn
+
+//how many voices are playing
+fn int active_voices()
+    int count = 0
+    for (int v = 0; v < sound_constants.VOICES; v = v + 1)
+        if (voice_left[v] > 0)
+            count = count + 1
+        endif
+    endfor
+    return count
+endfn
+
+//how much of a voice goes to the left side, 0 to 256: all of it unless the voice is panned to the right
+fn int left_gain(int pan)
+    if (pan <= 0)
+        return 256
+    endif
+    return 256 - pan
+endfn
+
+//how much of a voice goes to the right side, 0 to 256: all of it unless the voice is panned to the left
+fn int right_gain(int pan)
+    if (pan >= 0)
+        return 256
+    endif
+    return 256 + pan
+endfn
+
+//add the next samples of one voice into mixed_left and mixed_right, as many as fit in a half
+//a looping voice goes back to its first sample when it reaches the end, any other voice is free then
+fn void mix_voice(int v)
+    int filled = 0
+    //the volume at the first sample of this half and how it changes every sample
+    int volume = voice_volume[v]
+    int delta = voice_delta[v]
+    int channels = voice_channels[v]
+    int left_part = left_gain(voice_pan[v])
+    int right_part = right_gain(voice_pan[v])
+    while (filled < sound_constants.HALF_SAMPLES and voice_left[v] > 0)
+        //as many as the sound has left or the half has room for
+        int chunk = voice_left[v]
+        if (chunk > sound_constants.HALF_SAMPLES - filled)
+            chunk = sound_constants.HALF_SAMPLES - filled
+        endif
+        short^ samples = voice_at[v] as short^
+        if (voice_stream[v])
+            //a stream: only the samples that have landed in the ring and are not used yet, and only up to the end of the ring, the next chunk starts at its beginning
+            int frame_bytes = 2 * channels
+            int offset = (sound_constants.SND_HEADER_BYTES + voice_used[v]) % stream_ring_size
+            int ready = (stream_landed - sound_constants.SND_HEADER_BYTES - voice_used[v]) / frame_bytes
+            int before_the_end = (stream_ring_size - offset) / frame_bytes
+            if (chunk > ready)
+                chunk = ready
+            endif
+            if (chunk > before_the_end)
+                chunk = before_the_end
+            endif
+            samples = (stream_ring + offset as unsigned int) as short^
+            if (chunk <= 0)
+                //nothing to play yet: the rest of this half is quiet for this voice
+                stream_underruns = stream_underruns + 1
+                filled = sound_constants.HALF_SAMPLES
+            endif
+        endif
+        if (chunk > 0)
+            if (channels == 2)
+                //a stereo sound: the left sample then the right sample, each goes to its own side
+                for (int i = 0; i < chunk; i = i + 1)
+                    int level = volume SHR 16
+                    int left_sample = (((samples[2 * i] as int) * level) SHR 8)
+                    int right_sample = (((samples[2 * i + 1] as int) * level) SHR 8)
+                    mixed_left[filled + i] = mixed_left[filled + i] + ((left_sample * left_part) SHR 8)
+                    mixed_right[filled + i] = mixed_right[filled + i] + ((right_sample * right_part) SHR 8)
+                    volume = volume + delta
+                endfor
+            elif (left_part == 256 and right_part == 256)
+                //a mono sound in the middle: the same sample on both sides
+                for (int i = 0; i < chunk; i = i + 1)
+                    int sample = (((samples[i] as int) * (volume SHR 16)) SHR 8)
+                    mixed_left[filled + i] = mixed_left[filled + i] + sample
+                    mixed_right[filled + i] = mixed_right[filled + i] + sample
+                    volume = volume + delta
+                endfor
+            else
+                //a mono sound panned to one side
+                for (int i = 0; i < chunk; i = i + 1)
+                    int sample = (((samples[i] as int) * (volume SHR 16)) SHR 8)
+                    mixed_left[filled + i] = mixed_left[filled + i] + ((sample * left_part) SHR 8)
+                    mixed_right[filled + i] = mixed_right[filled + i] + ((sample * right_part) SHR 8)
+                    volume = volume + delta
+                endfor
+            endif
+            if (voice_stream[v])
+                voice_used[v] = voice_used[v] + chunk * 2 * channels
+            else
+                voice_at[v] = voice_at[v] + (chunk * 2 * channels) as unsigned int
+            endif
+            voice_left[v] = voice_left[v] - chunk
+            filled = filled + chunk
+            if (voice_left[v] == 0 and voice_stream[v])
+                //the stream's last sample is mixed
+                voice_stream[v] = false
+                stream_finished = true
+            endif
+            if (voice_left[v] == 0 and voice_loop[v])
+                voice_at[v] = voice_first[v]
+                voice_left[v] = voice_total[v]
+            endif
+        endif
+    endwhile
+endfn
+
+//mix every voice into mixed, gives back how many voices were playing
+fn int mix_half()
+    step_fades()
+    for (int i = 0; i < sound_constants.HALF_SAMPLES; i = i + 1)
+        mixed_left[i] = 0
+        mixed_right[i] = 0
+    endfor
+    int used = 0
+    for (int v = 0; v < sound_constants.VOICES; v = v + 1)
+        if (voice_left[v] > 0)
+            mix_voice(v)
+            used = used + 1
+        endif
+    endfor
+    return used
+endfn
+
+//a mixed sample made to fit in 16 bits
+fn int fit_sample(int sample)
+    if (sample > 32767)
+        return 32767
+    endif
+    if (sample < 0 - 32768)
+        return 0 - 32768
+    endif
+    return sample
+endfn
+
+//the word the hardware wants for one sample of each side: the left in the top 16 bits and the right in the bottom 16
+fn unsigned int stereo_word(int left, int right)
+    return (((left AND 0xFFFF) SHL 16) OR (right AND 0xFFFF)) as unsigned int
+endfn
+
+//a mixed sample times the master volume (16.16): the top part of the volume, then shifted right 8
+fn int with_master(int sample, int volume)
+    return (sample * (volume SHR 16)) SHR 8
+endfn
+
+//write mixed into one half of the hardware's buffer and say it is filled
+fn void write_half(int half)
+    unsigned int^ buffer = register(sound_constants.BUFFER_REG)
+    int base = half * sound_constants.HALF_SAMPLES
+    //the master changes a little every sample while it fades
+    int master = master_volume
+    for (int i = 0; i < sound_constants.HALF_SAMPLES; i = i + 1)
+        buffer[base + i] = stereo_word(fit_sample(with_master(mixed_left[i], master)), fit_sample(with_master(mixed_right[i], master)))
+        master = master + master_delta
+    endfor
+    unsigned int^ status = register(sound_constants.STATUS_REG)
+    status[0] = (1 SHL half) as unsigned int
+endfn
+
+//mix the voices and fill one half
+fn void fill_half(int half)
+    int used = mix_half()
+    halves_filled_count = halves_filled_count + 1
+    if (used > peak_voices)
+        peak_voices = used
+    endif
+    if (used == 0)
+        quiet_halves = quiet_halves + 1
+    else
+        quiet_halves = 0
+    endif
+    write_half(half)
+    finish_fades()
+endfn
+
+//fill both halves and start the hardware, with the speaker amp on
+fn void start_hardware()
+    quiet_halves = 0
+    halves_filled_count = 0
+    peak_voices = 0
+    hardware_underruns = 0
+    //the hardware's count of silent halves starts from 0, any write clears it
+    unsigned int^ underruns = register(sound_constants.UNDERRUNS_REG)
+    underruns[0] = 0
+    fill_half(0)
+    fill_half(1)
+    unsigned int^ control = register(sound_constants.CONTROL_REG)
+    control[0] = (sound_constants.PLAY_BIT OR sound_constants.AMP_BIT) as unsigned int
+    playing = true
+endfn
+
+//silence and the amp off
+fn void stop_hardware()
+    //how many halves played silence in this run, read before the hardware is stopped
+    unsigned int^ underruns = register(sound_constants.UNDERRUNS_REG)
+    hardware_underruns = underruns[0] as int
+    unsigned int^ control = register(sound_constants.CONTROL_REG)
+    control[0] = 0
+    playing = false
+endfn
+
+//a sound was started: start the hardware if it is not playing, or tell it there is sound again
+fn void begin()
+    if (playing)
+        quiet_halves = 0
+        return
+    endif
+    start_hardware()
+endfn
+
+//end every voice and the hardware, when a game ends
+fn void stop_all()
+    for (int v = 0; v < sound_constants.VOICES; v = v + 1)
+        voice_left[v] = 0
+        voice_loop[v] = false
+        if (voice_stream[v])
+            voice_stream[v] = false
+            stream_stopped = true
+        endif
+    endfor
+    if (playing)
+        stop_hardware()
+    endif
+endfn
+
+//the timer calls this every SOUND_MS: fill the half that is not playing if it is empty
+//gives back true while the hardware still plays, false when there is nothing more and the timer can stop calling
+fn bool refill()
+    if (playing == false)
+        return false
+    endif
+    unsigned int^ status = register(sound_constants.STATUS_REG)
+    int now = status[0] as int
+    int idle = 1 - (now AND sound_constants.PLAYING_HALF_BIT)
+    //bit 1 says half 0 is filled and bit 2 says half 1 is filled
+    if (((now SHR (1 + idle)) AND 1) == 0)
+        fill_half(idle)
+        //two halves in a row with no voice: whatever was playing has finished
+        if (quiet_halves >= sound_constants.QUIET_HALVES_TO_STOP)
+            stop_hardware()
+            return false
+        endif
+    endif
+    return true
+endfn
+
+//one mixed sample of the left side, for the tests (an array can not be read from another file)
+fn int mixed_at(int i)
+    return mixed_left[i]
+endfn
+
+//one mixed sample of the right side, for the tests
+fn int mixed_right_at(int i)
+    return mixed_right[i]
+endfn
+
+//where a voice is between the speakers, for the tests
+fn int pan_of(int v)
+    return voice_pan[v]
+endfn
+
+//how many samples a voice has left, for the tests
+fn int left_of(int v)
+    return voice_left[v]
+endfn
+
+//how loud a voice is now, 0 to 256, for the tests
+fn int volume_of(int v)
+    return voice_volume[v] SHR 16
+endfn
+
+//how loud the master is now, 0 to 256, for the tests
+fn int master_of()
+    return master_volume SHR 16
+endfn
+
+//how many halves of fade a voice has left, for the tests
+fn int halves_of(int v)
+    return voice_halves[v]
+endfn
+
+//how many halves the stream had nothing to play, for the tests
+fn int underruns_of_stream()
+    return stream_underruns
+endfn
+
+//true when the voice is a stream, for the tests
+fn bool is_stream(int v)
+    return voice_stream[v]
+endfn
+
+//how many halves this run of the hardware filled
+fn int halves_filled()
+    return halves_filled_count
+endfn
+
+//the most voices playing in one half of this run
+fn int peak_voices_seen()
+    return peak_voices
+endfn
+
+//how many halves of the run just ended played silence because they were not filled in time
+fn int underruns_when_stopped()
+    return hardware_underruns
+endfn
+
+//how many halves the stream had nothing to play in, the stream that is playing or the last one
+fn int stream_quiet_halves()
+    return stream_underruns
+endfn

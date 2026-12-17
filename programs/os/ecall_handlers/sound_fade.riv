@@ -1,0 +1,13 @@
+//the sound_fade syscall: fade how loud a voice is, or the master volume, to a new value
+include mixer
+
+//voice is what sound_play gave back, minus 1 is the master volume
+//volume goes from 0 to 256, ms is how long the fade takes in thousandths of a second (it is done in whole halves of the sound buffer, 21.3 ms each)
+//a voice that fades to 0 ends when the fade is done
+fn void handler(int voice, int volume, int ms)
+    if (voice < 0)
+        mixer.fade_master(volume, ms)
+        return
+    endif
+    mixer.fade_voice(voice, volume, ms)
+endfn

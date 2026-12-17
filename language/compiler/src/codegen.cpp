@@ -194,6 +194,7 @@ void gen_assign_float(Node* node);
 vector<Node*> fields_of(Node* owner);
 Node* find_method(Node* class_node, string name);
 Node* class_of_method(Node* class_node, string name);
+string method_label(Node* class_node, string prefix, string name);
 void gen_choice(Node* node);
 int line_up_of(Node* type);
 int field_spot(Node* struct_node, string field_name);
@@ -930,6 +931,29 @@ bool has_loop(Node* node) {
     return has_loop(node->left) || has_loop(node->right);
 }
 
+// is there a call anywhere under node
+// a long divide or shift calls a helper in long_math.s so it counts too
+bool makes_call(Node* node) {
+    if (node == nullptr) {
+        return false;
+    }
+    if (node->kind == NodeKind::Call) {
+        return true;
+    }
+    //only a long divide or remainder or shift calls a helper
+    if (node->kind == NodeKind::Binary && (is_wide(node) == true || is_wide(node->left) == true || is_wide(node->right) == true)) {
+        if (node->text == "/" || node->text == "%" || node->text == "SHL" || node->text == "SHR") {
+            return true;
+        }
+    }
+    for (size_t i = 0; i < node->children.size(); i = i + 1) {
+        if (makes_call(node->children[i]) == true) {
+            return true;
+        }
+    }
+    return makes_call(node->left) || makes_call(node->right);
+}
+
 // can this variable live in a register
 // only a plain int that nothing takes the address of
 // in a function without a loop saving the register costs more than it gives
@@ -1032,9 +1056,14 @@ void gen_function(Node* node) {
     //the label
     out << current_name << ":" << endl;
 
+    //a function that calls nothing never changes ra so it keeps it as is
+    bool keeps_ra = makes_call(node);
+
     //take the chunk and save ra in the top slot
     print_line("addi sp, sp, -" + to_string(chunk), "gen_function: take the stack chunk");
-    print_line("sw   ra, " + to_string(chunk - 4) + "(sp)", "gen_function: save the return address");
+    if (keeps_ra == true) {
+        print_line("sw   ra, " + to_string(chunk - 4) + "(sp)", "gen_function: save the return address");
+    }
 
     //our caller keeps its own values in these so save them before we use them
     vector<int> saved_spots;
@@ -1159,7 +1188,9 @@ void gen_function(Node* node) {
         print_line("lw   s" + to_string(i) + ", " + to_string(saved_spots[i - 1]) + "(sp)", "gen_function: give the caller s" + to_string(i) + " back");
     }
     //load ra back and give the chunk back
-    print_line("lw   ra, " + to_string(chunk - 4) + "(sp)", "gen_function: load the return address back");
+    if (keeps_ra == true) {
+        print_line("lw   ra, " + to_string(chunk - 4) + "(sp)", "gen_function: load the return address back");
+    }
     print_line("addi sp, sp, " + to_string(chunk), "gen_function: give the stack chunk back");
     print_line("ret", "gen_function: go back to the caller");
 }
@@ -1664,8 +1695,63 @@ bool is_int_math(Node* node) {
     return is_wide(node->left) == false && is_wide(node->right) == false;
 }
 
+// works out int math made only of numbers like 7 * 8 + 5
+// gives back false if any part is not a plain number or + - *
+// value is the 32 bits the cpu would have made
+bool constant_math(Node* node, unsigned int &value) {
+    //a plain whole number
+    if (node->kind == NodeKind::Number) {
+        if (is_float_type(node->type) == true || is_wide(node) == true) {
+            return false;
+        }
+        value = (unsigned int)number_from_text(node->text);
+        return true;
+    }
+    //a minus in front of constant math like -5
+    if (node->kind == NodeKind::Unary && node->text == "-") {
+        unsigned int inside = 0;
+        if (constant_math(node->left, inside) == false) {
+            return false;
+        }
+        value = 0 - inside;
+        return true;
+    }
+    //only + - and * on ints from here
+    if (is_int_math(node) == false) {
+        return false;
+    }
+    if (node->text != "+" && node->text != "-" && node->text != "*") {
+        return false;
+    }
+    unsigned int left = 0;
+    unsigned int right = 0;
+    if (constant_math(node->left, left) == false || constant_math(node->right, right) == false) {
+        return false;
+    }
+    //unsigned math wraps at 32 bits the same way the cpu does
+    if (node->text == "+") {
+        value = left + right;
+    } else if (node->text == "-") {
+        value = left - right;
+    } else {
+        value = left * right;
+    }
+    return true;
+}
+
 // writes int math with the answer going straight into target
 void gen_math(Node* node, string target) {
+    //math made only of numbers is worked out here and not by the cpu
+    unsigned int constant = 0;
+    if (constant_math(node, constant) == true) {
+        bool is_unsigned_answer = type_is_unsigned(node->left->type) || type_is_unsigned(node->right->type);
+        if (is_unsigned_answer == true) {
+            print_line("li   " + target + ", " + to_string(constant), "gen_math: the answer worked out while compiling");
+        } else {
+            print_line("li   " + target + ", " + to_string((int)constant), "gen_math: the answer worked out while compiling");
+        }
+        return;
+    }
     //a number can be added straight onto a register
     if (gen_register_addi(node, target) == true) {
         return;
@@ -1857,6 +1943,8 @@ void gen_call(Node* node) {
     //the object is hero or a pointer to one like this
     Node* object = nullptr;
     Node* object_class = nullptr;
+    //the file the class is in with a dot after it like thing. and this files own prefix for a class of this file
+    string object_prefix = unit_prefix;
     if (called->kind == NodeKind::Field && called->left->type != nullptr) {
         Node* object_type = called->left->type;
         if (object_type->text == "^") {
@@ -1866,6 +1954,10 @@ void gen_call(Node* node) {
         if (found != nullptr && found->kind == NodeKind::Class) {
             object = called->left;
             object_class = found;
+            size_t object_dot = object_type->text.find('.');
+            if (object_dot != string::npos) {
+                object_prefix = object_type->text.substr(0, object_dot + 1);
+            }
         }
     }
 
@@ -1874,7 +1966,7 @@ void gen_call(Node* node) {
     if (object != nullptr) {
         function = find_method(object_class, called->text);
         //the function can be in a parent class so the label has that classes name
-        label = unit_prefix + class_of_method(object_class, called->text)->text + "." + called->text;
+        label = method_label(object_class, object_prefix, called->text);
         if (object->type->text == "^") {
             //a pointer already holds the address
             gen_value(object);
@@ -3395,6 +3487,29 @@ Node* class_of_method(Node* class_node, string name) {
         class_node = find_struct(class_node->left->text);
     }
     return nullptr;
+}
+
+// gives back the label of a function that belongs to a class like thing.Thing.advance
+// prefix is the file the class is in with its dot, a parent from another file switches it to that file
+string method_label(Node* class_node, string prefix, string name) {
+    for (int steps = 0; steps < 50 && class_node != nullptr; steps = steps + 1) {
+        for (size_t i = 0; i < class_node->children.size(); i = i + 1) {
+            Node* member = class_node->children[i]->left;
+            if (member != nullptr && member->kind == NodeKind::Function && member->text == name) {
+                return prefix + class_node->text + "." + name;
+            }
+        }
+        if (class_node->left == nullptr) {
+            break;
+        }
+        string parent_name = class_node->left->text;
+        size_t dot = parent_name.find('.');
+        if (dot != string::npos) {
+            prefix = parent_name.substr(0, dot + 1);
+        }
+        class_node = find_struct(parent_name);
+    }
+    return prefix + name;
 }
 
 // gives back the Function node of a function inside a class

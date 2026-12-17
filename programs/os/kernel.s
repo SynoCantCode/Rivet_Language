@@ -473,7 +473,6 @@ card_constants.IRQ_BLOCK_READY:
 .globl card.wait_idle
 card.wait_idle:
     addi sp, sp, -80        # gen_function: take the stack chunk
-    sw   ra, 76(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -501,14 +500,12 @@ card.wait_idle_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl card.wait_card_free
 card.wait_card_free:
     addi sp, sp, -80        # gen_function: take the stack chunk
-    sw   ra, 76(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -536,7 +533,6 @@ card.wait_card_free_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -596,7 +592,6 @@ card.run_end:
 .globl card.check_status
 card.check_status:
     addi sp, sp, -96        # gen_function: take the stack chunk
-    sw   ra, 92(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input status
     lw   a0, 0(sp)          # gen_value: load status
     sw   a0, 4(sp)          # gen_binary: keep the left side of AND
@@ -673,7 +668,6 @@ endif_12:
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     j    card.check_status_end# gen_return: go to the end of the function
 card.check_status_end:
-    lw   ra, 92(sp)         # gen_function: load the return address back
     addi sp, sp, 96         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -1657,7 +1651,6 @@ time.wait_ms_end:
 .globl dma.copy_words
 dma.copy_words:
     addi sp, sp, -176       # gen_function: take the stack chunk
-    sw   ra, 172(sp)        # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input source
     sw   a1, 4(sp)          # gen_function: store the input dest
     sw   a2, 8(sp)          # gen_function: store the input count
@@ -1780,14 +1773,12 @@ next_73:
     sw   a0, 0(t0)          # gen_store: store it at the address
 endif_72:
 dma.copy_words_end:
-    lw   ra, 172(sp)        # gen_function: load the return address back
     addi sp, sp, 176        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl dma.wait_done
 dma.wait_done:
     addi sp, sp, -96        # gen_function: take the stack chunk
-    sw   ra, 92(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     la   t0, dma_constants.DMA_BASE# gen_field: the address of dma_constants.DMA_BASE
@@ -1838,7 +1829,6 @@ endif_76:
 dma.wait_done_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
-    lw   ra, 92(sp)         # gen_function: load the return address back
     addi sp, sp, 96         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -2154,7 +2144,6 @@ fat32.wanted:
 .globl fat32.read16
 fat32.read16:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input at
     la   a0, fat32.work     # gen_address: the address of work
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -2183,7 +2172,6 @@ fat32.read16:
     or   a0, t0, a0         # gen_binary: keep the bits that are 1 in either
     j    fat32.read16_end   # gen_return: go to the end of the function
 fat32.read16_end:
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -2218,7 +2206,6 @@ fat32.read32_end:
 .globl fat32.write16
 fat32.write16:
     addi sp, sp, -80        # gen_function: take the stack chunk
-    sw   ra, 76(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input at
     sw   a1, 4(sp)          # gen_function: store the input value
     la   a0, fat32.work     # gen_address: the address of work
@@ -2254,7 +2241,6 @@ fat32.write16:
     lw   t0, 20(sp)         # gen_assign_index: the address back into t0
     sb   a0, 0(t0)          # gen_assign_index: store it in the item
 fat32.write16_end:
-    lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -2298,7 +2284,6 @@ fat32.write32_end:
 .globl fat32.base_of
 fat32.base_of:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input which
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 4(sp)          # gen_binary: keep the left side of ==
@@ -2316,7 +2301,6 @@ endif_78:
     lw   a0, 0(t0)          # gen_field: load card_constants.BREAKOUT_SD_BASE
     j    fat32.base_of_end  # gen_return: go to the end of the function
 fat32.base_of_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -2622,7 +2606,6 @@ fat32.start_end:
 .globl fat32.blocks_per_cluster
 fat32.blocks_per_cluster:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input which
     la   a0, fat32.blocks_per_cluster_per_card# gen_address: the address of blocks_per_cluster_per_card
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -2633,14 +2616,12 @@ fat32.blocks_per_cluster:
     lw   a0, 0(a0)          # gen_index: load the item
     j    fat32.blocks_per_cluster_end# gen_return: go to the end of the function
 fat32.blocks_per_cluster_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl fat32.cluster_block
 fat32.cluster_block:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input which
     sw   a1, 4(sp)          # gen_function: store the input cluster
     lw   a0, 4(sp)          # gen_value: load cluster
@@ -2673,7 +2654,6 @@ fat32.cluster_block:
     add  a0, t0, a0         # gen_binary: left + right
     j    fat32.cluster_block_end# gen_return: go to the end of the function
 fat32.cluster_block_end:
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -2843,7 +2823,6 @@ fat32.next_cluster_end:
 .globl fat32.root_folder
 fat32.root_folder:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input which
     la   a0, fat32.root_cluster_per_card# gen_address: the address of root_cluster_per_card
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -2854,14 +2833,12 @@ fat32.root_folder:
     lw   a0, 0(a0)          # gen_index: load the item
     j    fat32.root_folder_end# gen_return: go to the end of the function
 fat32.root_folder_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl fat32.name_matches
 fat32.name_matches:
     addi sp, sp, -80        # gen_function: take the stack chunk
-    sw   ra, 76(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -2903,7 +2880,6 @@ fat32.name_matches_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -3135,7 +3111,6 @@ fat32.find_end:
 .globl fat32.is_real_folder
 fat32.is_real_folder:
     addi sp, sp, -96        # gen_function: take the stack chunk
-    sw   ra, 92(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input at
     la   a0, fat32.work     # gen_address: the address of work
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -3201,14 +3176,12 @@ endif_121:
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
     j    fat32.is_real_folder_end# gen_return: go to the end of the function
 fat32.is_real_folder_end:
-    lw   ra, 92(sp)         # gen_function: load the return address back
     addi sp, sp, 96         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl fat32.copy_name
 fat32.copy_name:
     addi sp, sp, -128       # gen_function: take the stack chunk
-    sw   ra, 124(sp)        # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -3270,7 +3243,6 @@ fat32.copy_name_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 124(sp)        # gen_function: load the return address back
     addi sp, sp, 128        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -3494,7 +3466,6 @@ fat32.nth_folder_end:
 .globl fat32.card_letter
 fat32.card_letter:
     addi sp, sp, -160       # gen_function: take the stack chunk
-    sw   ra, 156(sp)        # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input letter
     lw   a0, 0(sp)          # gen_value: load letter
     sw   a0, 4(sp)          # gen_binary: keep the left side of >=
@@ -3591,7 +3562,6 @@ endif_154:
     lw   a0, 0(t0)          # gen_field: load fat32_constants.NOT_ALLOWED
     j    fat32.card_letter_end# gen_return: go to the end of the function
 fat32.card_letter_end:
-    lw   ra, 156(sp)        # gen_function: load the return address back
     addi sp, sp, 160        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -4159,7 +4129,6 @@ fat32.find_path_end:
 .globl fat32.clusters_left_to_map
 fat32.clusters_left_to_map:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input reader
     la   a0, fat32.blocks_per_cluster_per_card# gen_address: the address of blocks_per_cluster_per_card
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -4196,7 +4165,6 @@ fat32.clusters_left_to_map:
     div  a0, t0, a0         # gen_binary: left / right
     j    fat32.clusters_left_to_map_end# gen_return: go to the end of the function
 fat32.clusters_left_to_map_end:
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -4456,7 +4424,6 @@ fat32.open_end:
 .globl fat32.finished
 fat32.finished:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input reader
     lw   a0, 0(sp)          # gen_value: load reader
     addi a0, a0, 8          # gen_address: the field done is 8 bytes in
@@ -4470,7 +4437,6 @@ fat32.finished:
     xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
     j    fat32.finished_end # gen_return: go to the end of the function
 fat32.finished_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -7262,13 +7228,24 @@ timer.next_check:
 timer.wake_at:
     .word 0                 # gen_globals: the low half of wake_at
     .word 0                 # gen_globals: the high half of wake_at
+.balign 8
+timer.next_sound:
+    .word 0                 # gen_globals: the low half of next_sound
+    .word 0                 # gen_globals: the high half of next_sound
+.balign 8
+timer.slowest_refill:
+    .word 0                 # gen_globals: the low half of slowest_refill
+    .word 0                 # gen_globals: the high half of slowest_refill
+.balign 4
+timer.stream_seen:
+    .word 0                 # gen_globals: stream_seen is 4 bytes
 
 .section .text
 
 .globl timer.arm
 timer.arm:
-    addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
+    addi sp, sp, -96        # gen_function: take the stack chunk
+    sw   ra, 92(sp)         # gen_function: save the return address
     la   t0, timer.next_check# gen_wide_value: the address of next_check
     lw   a0, 0(t0)          # gen_wide_value: load the low half of next_check
     lw   a1, 4(t0)          # gen_wide_value: load the high half of next_check
@@ -7313,16 +7290,55 @@ skip_432:
     j    endif_430          # gen_if: done so skip the other branches
 next_431:
 endif_430:
+    la   t0, timer.next_sound# gen_wide_value: the address of next_sound
+    lw   a0, 0(t0)          # gen_wide_value: load the low half of next_sound
+    lw   a1, 4(t0)          # gen_wide_value: load the high half of next_sound
+    sw   a0, 24(sp)         # gen_wide_compare: keep the low half of the left side of !=
+    sw   a1, 28(sp)         # gen_wide_compare: keep the high half of the left side of !=
+    li   a0, 0              # gen_value: the number 0
+    srai a1, a0, 31         # gen_cast: the high half is copies of the sign
+    lw   t0, 24(sp)         # gen_wide_compare: the low half of the left side back
+    lw   t1, 28(sp)         # gen_wide_compare: the high half of the left side back
+    xor  t0, t0, a0         # gen_wide_compare: 0 if the low halves match
+    xor  t1, t1, a1         # gen_wide_compare: 0 if the high halves match
+    or   a0, t0, t1         # gen_wide_compare: 0 if both match
+    snez a0, a0             # gen_wide_compare: 1 if left != right
+    beqz a0, skip_435       # gen_binary: left is false so the right side of and is skipped
+    la   t0, timer.next_sound# gen_wide_value: the address of next_sound
+    lw   a0, 0(t0)          # gen_wide_value: load the low half of next_sound
+    lw   a1, 4(t0)          # gen_wide_value: load the high half of next_sound
+    sw   a0, 32(sp)         # gen_wide_compare: keep the low half of the left side of <
+    sw   a1, 36(sp)         # gen_wide_compare: keep the high half of the left side of <
     lw   a0, 0(sp)          # gen_wide_value: load the low half of when
     lw   a1, 4(sp)          # gen_wide_value: load the high half of when
-    sw   a0, 24(sp)         # gen_call: keep the low half of input 1
-    sw   a1, 28(sp)         # gen_call: keep the high half of input 1
-    lw   a0, 24(sp)         # gen_call: the low half of input 1 into a0
-    lw   a1, 28(sp)         # gen_call: the high half of input 1 into a1
+    lw   t0, 32(sp)         # gen_wide_compare: the low half of the left side back
+    lw   t1, 36(sp)         # gen_wide_compare: the high half of the left side back
+    slt  t2, t1, a1         # gen_wide_compare: 1 if left high < right high
+    sub  t3, t1, a1         # gen_wide_compare: 0 if the high halves are equal
+    seqz t3, t3             # gen_wide_compare: 1 if the high halves are equal
+    sltu t4, t0, a0         # gen_wide_compare: 1 if left low < right low
+    and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low < right low
+    or   a0, t2, t3         # gen_wide_compare: 1 if left < right
+skip_435:
+    beqz a0, next_434       # gen_branch_false: false so jump
+    la   t0, timer.next_sound# gen_wide_value: the address of next_sound
+    lw   a0, 0(t0)          # gen_wide_value: load the low half of next_sound
+    lw   a1, 4(t0)          # gen_wide_value: load the high half of next_sound
+    sw   a0, 0(sp)          # gen_assign: store the low half of when
+    sw   a1, 4(sp)          # gen_assign: store the high half of when
+    j    endif_433          # gen_if: done so skip the other branches
+next_434:
+endif_433:
+    lw   a0, 0(sp)          # gen_wide_value: load the low half of when
+    lw   a1, 4(sp)          # gen_wide_value: load the high half of when
+    sw   a0, 40(sp)         # gen_call: keep the low half of input 1
+    sw   a1, 44(sp)         # gen_call: keep the high half of input 1
+    lw   a0, 40(sp)         # gen_call: the low half of input 1 into a0
+    lw   a1, 44(sp)         # gen_call: the high half of input 1 into a1
     call clock.set_alarm    # gen_call: the answer comes back in a0
 timer.arm_end:
-    lw   ra, 60(sp)         # gen_function: load the return address back
-    addi sp, sp, 64         # gen_function: give the stack chunk back
+    lw   ra, 92(sp)         # gen_function: load the return address back
+    addi sp, sp, 96         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl timer.start
@@ -7368,10 +7384,228 @@ timer.start_end:
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
+.globl timer.sound_tick
+timer.sound_tick:
+    addi sp, sp, -224       # gen_function: take the stack chunk
+    sw   ra, 220(sp)        # gen_function: save the return address
+    call mixer.stream_active# gen_call: the answer comes back in a0
+    beqz a0, next_437       # gen_branch_false: false so jump
+    call background_load.landed# gen_call: the answer comes back in a0
+    sw   a0, 0(sp)          # gen_declare: store it in landed
+    lw   a0, 0(sp)          # gen_value: load landed
+    mv   t0, a0             # gen_binary: keep the left side of != in t0
+    la   a0, timer.stream_seen# gen_value: the address of stream_seen
+    lw   a0, 0(a0)          # gen_value: load stream_seen
+    beq t0, a0, next_439    # gen_branch_false: jump when != is false
+    call cpu.cache_empty    # gen_call: the answer comes back in a0
+    lw   a0, 0(sp)          # gen_value: load landed
+    la   t0, timer.stream_seen# gen_assign: the address of stream_seen
+    sw   a0, 0(t0)          # gen_assign: store it in stream_seen
+    j    endif_438          # gen_if: done so skip the other branches
+next_439:
+endif_438:
+    lw   a0, 0(sp)          # gen_value: load landed
+    sw   a0, 4(sp)          # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_call: input 1 into a0
+    call mixer.stream_update# gen_call: the answer comes back in a0
+    j    endif_436          # gen_if: done so skip the other branches
+next_437:
+endif_436:
+    call mixer.halves_filled# gen_call: the answer comes back in a0
+    sw   a0, 8(sp)          # gen_declare: store it in halves_before
+    call clock.timer_now    # gen_call: the answer comes back in a0
+    sw   a0, 16(sp)         # gen_declare: store the low half of began
+    sw   a1, 20(sp)         # gen_declare: store the high half of began
+    call mixer.refill       # gen_call: the answer comes back in a0
+    sb   a0, 24(sp)         # gen_declare: store it in more
+    call mixer.halves_filled# gen_call: the answer comes back in a0
+    mv   t0, a0             # gen_binary: keep the left side of != in t0
+    lw   a0, 8(sp)          # gen_value: load halves_before
+    beq t0, a0, next_441    # gen_branch_false: jump when != is false
+    call clock.timer_now    # gen_call: the answer comes back in a0
+    sw   a0, 28(sp)         # gen_wide_binary: keep the low half of the left side of -
+    sw   a1, 32(sp)         # gen_wide_binary: keep the high half of the left side of -
+    lw   a0, 16(sp)         # gen_wide_value: load the low half of began
+    lw   a1, 20(sp)         # gen_wide_value: load the high half of began
+    lw   t0, 28(sp)         # gen_wide_binary: the low half of the left side back
+    lw   t1, 32(sp)         # gen_wide_binary: the high half of the left side back
+    sltu t2, t0, a0         # gen_wide_binary: 1 if the low halves have to borrow
+    sub  a0, t0, a0         # gen_wide_binary: subtract the low halves
+    sub  a1, t1, a1         # gen_wide_binary: subtract the high halves
+    sub  a1, a1, t2         # gen_wide_binary: subtract the borrow
+    sw   a0, 40(sp)         # gen_declare: store the low half of spent
+    sw   a1, 44(sp)         # gen_declare: store the high half of spent
+    lw   a0, 40(sp)         # gen_wide_value: load the low half of spent
+    lw   a1, 44(sp)         # gen_wide_value: load the high half of spent
+    sw   a0, 48(sp)         # gen_wide_compare: keep the low half of the left side of >
+    sw   a1, 52(sp)         # gen_wide_compare: keep the high half of the left side of >
+    la   t0, timer.slowest_refill# gen_wide_value: the address of slowest_refill
+    lw   a0, 0(t0)          # gen_wide_value: load the low half of slowest_refill
+    lw   a1, 4(t0)          # gen_wide_value: load the high half of slowest_refill
+    lw   t0, 48(sp)         # gen_wide_compare: the low half of the left side back
+    lw   t1, 52(sp)         # gen_wide_compare: the high half of the left side back
+    slt  t2, a1, t1         # gen_wide_compare: 1 if left high > right high
+    sub  t3, t1, a1         # gen_wide_compare: 0 if the high halves are equal
+    seqz t3, t3             # gen_wide_compare: 1 if the high halves are equal
+    sltu t4, a0, t0         # gen_wide_compare: 1 if left low > right low
+    and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low > right low
+    or   a0, t2, t3         # gen_wide_compare: 1 if left > right
+    beqz a0, next_443       # gen_branch_false: false so jump
+    lw   a0, 40(sp)         # gen_wide_value: load the low half of spent
+    lw   a1, 44(sp)         # gen_wide_value: load the high half of spent
+    la   t0, timer.slowest_refill# gen_assign: the address of slowest_refill
+    sw   a0, 0(t0)          # gen_assign: store the low half of slowest_refill
+    sw   a1, 4(t0)          # gen_assign: store the high half of slowest_refill
+    j    endif_442          # gen_if: done so skip the other branches
+next_443:
+endif_442:
+    j    endif_440          # gen_if: done so skip the other branches
+next_441:
+endif_440:
+    call mixer.stream_active# gen_call: the answer comes back in a0
+    beqz a0, next_445       # gen_branch_false: false so jump
+    call mixer.stream_used_bytes# gen_call: the answer comes back in a0
+    sw   a0, 56(sp)         # gen_call: keep input 1
+    lw   a0, 56(sp)         # gen_call: input 1 into a0
+    call background_load.set_used# gen_call: the answer comes back in a0
+    call background_load.resume# gen_call: the answer comes back in a0
+    j    endif_444          # gen_if: done so skip the other branches
+next_445:
+endif_444:
+    call mixer.take_stream_over# gen_call: the answer comes back in a0
+    beqz a0, next_447       # gen_branch_false: false so jump
+    call background_load.cancel# gen_call: the answer comes back in a0
+    li   a0, 0              # gen_value: the number 0
+    la   t0, timer.stream_seen# gen_assign: the address of stream_seen
+    sw   a0, 0(t0)          # gen_assign: store it in stream_seen
+    la   a0, str_448        # gen_wide_value: the address of the string
+    li   a1, 49             # gen_wide_value: how many letters it has
+    sw   a0, 60(sp)         # gen_call: keep the low half of input 1
+    sw   a1, 64(sp)         # gen_call: keep the high half of input 1
+    lw   a0, 60(sp)         # gen_call: the low half of input 1 into a0
+    lw   a1, 64(sp)         # gen_call: the high half of input 1 into a1
+    call print.print        # gen_call: the answer comes back in a0
+    call mixer.stream_quiet_halves# gen_call: the answer comes back in a0
+    sw   a0, 68(sp)         # gen_call: keep input 1
+    lw   a0, 68(sp)         # gen_call: input 1 into a0
+    call print.num          # gen_call: the answer comes back in a0
+    call print.nl           # gen_call: the answer comes back in a0
+    j    endif_446          # gen_if: done so skip the other branches
+next_447:
+endif_446:
+    lb   a0, 24(sp)         # gen_value: load more
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: false
+    bne t0, a0, next_450    # gen_branch_false: jump when == is false
+    call timer.print_sound_numbers# gen_call: the answer comes back in a0
+    j    endif_449          # gen_if: done so skip the other branches
+next_450:
+endif_449:
+    lb   a0, 24(sp)         # gen_value: load more
+    j    timer.sound_tick_end# gen_return: go to the end of the function
+timer.sound_tick_end:
+    lw   ra, 220(sp)        # gen_function: load the return address back
+    addi sp, sp, 224        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl timer.print_sound_numbers
+timer.print_sound_numbers:
+    addi sp, sp, -192       # gen_function: take the stack chunk
+    sw   ra, 188(sp)        # gen_function: save the return address
+    call mixer.halves_filled# gen_call: the answer comes back in a0
+    sw   a0, 0(sp)          # gen_declare: store it in halves
+    call mixer.underruns_when_stopped# gen_call: the answer comes back in a0
+    sw   a0, 4(sp)          # gen_declare: store it in silent
+    lw   a0, 0(sp)          # gen_value: load halves
+    mv   t0, a0             # gen_binary: keep the left side of >= in t0
+    li   a0, 94             # gen_value: the number 94
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
+    bnez a0, skip_453       # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 4(sp)          # gen_value: load silent
+    mv   t0, a0             # gen_binary: keep the left side of > in t0
+    li   a0, 0              # gen_value: the number 0
+    slt  a0, a0, t0         # gen_binary: 1 if left > right
+skip_453:
+    beqz a0, next_452       # gen_branch_false: false so jump
+    la   a0, str_454        # gen_wide_value: the address of the string
+    li   a1, 26             # gen_wide_value: how many letters it has
+    sw   a0, 8(sp)          # gen_call: keep the low half of input 1
+    sw   a1, 12(sp)         # gen_call: keep the high half of input 1
+    lw   a0, 8(sp)          # gen_call: the low half of input 1 into a0
+    lw   a1, 12(sp)         # gen_call: the high half of input 1 into a1
+    call print.print        # gen_call: the answer comes back in a0
+    lw   a0, 0(sp)          # gen_value: load halves
+    sw   a0, 16(sp)         # gen_call: keep input 1
+    lw   a0, 16(sp)         # gen_call: input 1 into a0
+    call print.num          # gen_call: the answer comes back in a0
+    la   a0, str_455        # gen_wide_value: the address of the string
+    li   a1, 20             # gen_wide_value: how many letters it has
+    sw   a0, 20(sp)         # gen_call: keep the low half of input 1
+    sw   a1, 24(sp)         # gen_call: keep the high half of input 1
+    lw   a0, 20(sp)         # gen_call: the low half of input 1 into a0
+    lw   a1, 24(sp)         # gen_call: the high half of input 1 into a1
+    call print.print        # gen_call: the answer comes back in a0
+    la   t0, timer.slowest_refill# gen_wide_value: the address of slowest_refill
+    lw   a0, 0(t0)          # gen_wide_value: load the low half of slowest_refill
+    lw   a1, 4(t0)          # gen_wide_value: load the high half of slowest_refill
+    sw   a0, 28(sp)         # gen_wide_binary: keep the low half of the left side of /
+    sw   a1, 32(sp)         # gen_wide_binary: keep the high half of the left side of /
+    call clock.ticks_per_ms # gen_call: the answer comes back in a0
+    mv   t0, a0             # gen_binary: keep the left side of / in t0
+    li   a0, 1000           # gen_value: the number 1000
+    div  a0, t0, a0         # gen_binary: left / right
+    srai a1, a0, 31         # gen_cast: the high half is copies of the sign
+    lw   t0, 28(sp)         # gen_wide_binary: the low half of the left side back
+    lw   t1, 32(sp)         # gen_wide_binary: the high half of the left side back
+    mv   a2, a0             # gen_wide_binary: the low half of the right side into a2
+    mv   a3, a1             # gen_wide_binary: the high half of the right side into a3
+    mv   a0, t0             # gen_wide_binary: the low half of the left side into a0
+    mv   a1, t1             # gen_wide_binary: the high half of the left side into a1
+    call long_divide        # gen_wide_binary: the answer comes back in a0 and a1
+    sw   a0, 36(sp)         # gen_call: keep input 1
+    lw   a0, 36(sp)         # gen_call: input 1 into a0
+    call print.num          # gen_call: the answer comes back in a0
+    la   a0, str_456        # gen_wide_value: the address of the string
+    li   a1, 14             # gen_wide_value: how many letters it has
+    sw   a0, 40(sp)         # gen_call: keep the low half of input 1
+    sw   a1, 44(sp)         # gen_call: keep the high half of input 1
+    lw   a0, 40(sp)         # gen_call: the low half of input 1 into a0
+    lw   a1, 44(sp)         # gen_call: the high half of input 1 into a1
+    call print.print        # gen_call: the answer comes back in a0
+    call mixer.peak_voices_seen# gen_call: the answer comes back in a0
+    sw   a0, 48(sp)         # gen_call: keep input 1
+    lw   a0, 48(sp)         # gen_call: input 1 into a0
+    call print.num          # gen_call: the answer comes back in a0
+    la   a0, str_457        # gen_wide_value: the address of the string
+    li   a1, 23             # gen_wide_value: how many letters it has
+    sw   a0, 52(sp)         # gen_call: keep the low half of input 1
+    sw   a1, 56(sp)         # gen_call: keep the high half of input 1
+    lw   a0, 52(sp)         # gen_call: the low half of input 1 into a0
+    lw   a1, 56(sp)         # gen_call: the high half of input 1 into a1
+    call print.print        # gen_call: the answer comes back in a0
+    lw   a0, 4(sp)          # gen_value: load silent
+    sw   a0, 60(sp)         # gen_call: keep input 1
+    lw   a0, 60(sp)         # gen_call: input 1 into a0
+    call print.num          # gen_call: the answer comes back in a0
+    call print.nl           # gen_call: the answer comes back in a0
+    j    endif_451          # gen_if: done so skip the other branches
+next_452:
+endif_451:
+    li   a0, 0              # gen_value: the number 0
+    srai a1, a0, 31         # gen_cast: the high half is copies of the sign
+    la   t0, timer.slowest_refill# gen_assign: the address of slowest_refill
+    sw   a0, 0(t0)          # gen_assign: store the low half of slowest_refill
+    sw   a1, 4(t0)          # gen_assign: store the high half of slowest_refill
+timer.print_sound_numbers_end:
+    lw   ra, 188(sp)        # gen_function: load the return address back
+    addi sp, sp, 192        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
 .globl timer.handler
 timer.handler:
-    addi sp, sp, -80        # gen_function: take the stack chunk
-    sw   ra, 76(sp)         # gen_function: save the return address
+    addi sp, sp, -144       # gen_function: take the stack chunk
+    sw   ra, 140(sp)        # gen_function: save the return address
     call clock.timer_now    # gen_call: the answer comes back in a0
     sw   a0, 0(sp)          # gen_declare: store the low half of now
     sw   a1, 4(sp)          # gen_declare: store the high half of now
@@ -7391,7 +7625,7 @@ timer.handler:
     and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low < right low
     or   a0, t2, t3         # gen_wide_compare: 1 if left < right
     xori a0, a0, 1          # gen_wide_compare: flip it for >=
-    beqz a0, next_434       # gen_branch_false: false so jump
+    beqz a0, next_459       # gen_branch_false: false so jump
     call controllers.check_gone# gen_call: the answer comes back in a0
     la   t0, timer_constants.CHECK_MS# gen_field: the address of timer_constants.CHECK_MS
     lw   a0, 0(t0)          # gen_field: load timer_constants.CHECK_MS
@@ -7426,13 +7660,87 @@ timer.handler:
     la   t0, timer.next_check# gen_assign: the address of next_check
     sw   a0, 0(t0)          # gen_assign: store the low half of next_check
     sw   a1, 4(t0)          # gen_assign: store the high half of next_check
-    j    endif_433          # gen_if: done so skip the other branches
-next_434:
-endif_433:
+    j    endif_458          # gen_if: done so skip the other branches
+next_459:
+endif_458:
+    la   t0, timer.next_sound# gen_wide_value: the address of next_sound
+    lw   a0, 0(t0)          # gen_wide_value: load the low half of next_sound
+    lw   a1, 4(t0)          # gen_wide_value: load the high half of next_sound
+    sw   a0, 40(sp)         # gen_wide_compare: keep the low half of the left side of !=
+    sw   a1, 44(sp)         # gen_wide_compare: keep the high half of the left side of !=
+    li   a0, 0              # gen_value: the number 0
+    srai a1, a0, 31         # gen_cast: the high half is copies of the sign
+    lw   t0, 40(sp)         # gen_wide_compare: the low half of the left side back
+    lw   t1, 44(sp)         # gen_wide_compare: the high half of the left side back
+    xor  t0, t0, a0         # gen_wide_compare: 0 if the low halves match
+    xor  t1, t1, a1         # gen_wide_compare: 0 if the high halves match
+    or   a0, t0, t1         # gen_wide_compare: 0 if both match
+    snez a0, a0             # gen_wide_compare: 1 if left != right
+    beqz a0, skip_462       # gen_binary: left is false so the right side of and is skipped
+    lw   a0, 0(sp)          # gen_wide_value: load the low half of now
+    lw   a1, 4(sp)          # gen_wide_value: load the high half of now
+    sw   a0, 48(sp)         # gen_wide_compare: keep the low half of the left side of >=
+    sw   a1, 52(sp)         # gen_wide_compare: keep the high half of the left side of >=
+    la   t0, timer.next_sound# gen_wide_value: the address of next_sound
+    lw   a0, 0(t0)          # gen_wide_value: load the low half of next_sound
+    lw   a1, 4(t0)          # gen_wide_value: load the high half of next_sound
+    lw   t0, 48(sp)         # gen_wide_compare: the low half of the left side back
+    lw   t1, 52(sp)         # gen_wide_compare: the high half of the left side back
+    slt  t2, t1, a1         # gen_wide_compare: 1 if left high < right high
+    sub  t3, t1, a1         # gen_wide_compare: 0 if the high halves are equal
+    seqz t3, t3             # gen_wide_compare: 1 if the high halves are equal
+    sltu t4, t0, a0         # gen_wide_compare: 1 if left low < right low
+    and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low < right low
+    or   a0, t2, t3         # gen_wide_compare: 1 if left < right
+    xori a0, a0, 1          # gen_wide_compare: flip it for >=
+skip_462:
+    beqz a0, next_461       # gen_branch_false: false so jump
+    call timer.sound_tick   # gen_call: the answer comes back in a0
+    beqz a0, next_464       # gen_branch_false: false so jump
+    lw   a0, 0(sp)          # gen_wide_value: load the low half of now
+    lw   a1, 4(sp)          # gen_wide_value: load the high half of now
+    sw   a0, 56(sp)         # gen_wide_binary: keep the low half of the left side of +
+    sw   a1, 60(sp)         # gen_wide_binary: keep the high half of the left side of +
+    la   t0, sound_constants.SOUND_MS# gen_field: the address of sound_constants.SOUND_MS
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SOUND_MS
+    srai a1, a0, 31         # gen_cast: the high half is copies of the sign
+    sw   a0, 64(sp)         # gen_wide_binary: keep the low half of the left side of *
+    sw   a1, 68(sp)         # gen_wide_binary: keep the high half of the left side of *
+    call clock.ticks_per_ms # gen_call: the answer comes back in a0
+    srai a1, a0, 31         # gen_cast: the high half is copies of the sign
+    lw   t0, 64(sp)         # gen_wide_binary: the low half of the left side back
+    lw   t1, 68(sp)         # gen_wide_binary: the high half of the left side back
+    mul  t2, t1, a0         # gen_wide_binary: left high * right low
+    mul  t3, t0, a1         # gen_wide_binary: left low * right high
+    add  t2, t2, t3         # gen_wide_binary: add those two
+    mulhu t3, t0, a0        # gen_wide_binary: what left low * right low spills over
+    add  t2, t2, t3         # gen_wide_binary: add that too
+    mul  a0, t0, a0         # gen_wide_binary: the low half is left low * right low
+    mv   a1, t2             # gen_wide_binary: the high half
+    lw   t0, 56(sp)         # gen_wide_binary: the low half of the left side back
+    lw   t1, 60(sp)         # gen_wide_binary: the high half of the left side back
+    add  a0, t0, a0         # gen_wide_binary: add the low halves
+    sltu t2, a0, t0         # gen_wide_binary: 1 if the low halves carried
+    add  a1, t1, a1         # gen_wide_binary: add the high halves
+    add  a1, a1, t2         # gen_wide_binary: add the carry
+    la   t0, timer.next_sound# gen_assign: the address of next_sound
+    sw   a0, 0(t0)          # gen_assign: store the low half of next_sound
+    sw   a1, 4(t0)          # gen_assign: store the high half of next_sound
+    j    endif_463          # gen_if: done so skip the other branches
+next_464:
+    li   a0, 0              # gen_value: the number 0
+    srai a1, a0, 31         # gen_cast: the high half is copies of the sign
+    la   t0, timer.next_sound# gen_assign: the address of next_sound
+    sw   a0, 0(t0)          # gen_assign: store the low half of next_sound
+    sw   a1, 4(t0)          # gen_assign: store the high half of next_sound
+endif_463:
+    j    endif_460          # gen_if: done so skip the other branches
+next_461:
+endif_460:
     call timer.arm          # gen_call: the answer comes back in a0
 timer.handler_end:
-    lw   ra, 76(sp)         # gen_function: load the return address back
-    addi sp, sp, 80         # gen_function: give the stack chunk back
+    lw   ra, 140(sp)        # gen_function: load the return address back
+    addi sp, sp, 144        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl timer.sleep_until
@@ -7465,6 +7773,44 @@ timer.sleep_done:
 timer.sleep_done_end:
     lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl timer.sound_on
+timer.sound_on:
+    addi sp, sp, -48        # gen_function: take the stack chunk
+    sw   ra, 44(sp)         # gen_function: save the return address
+    call clock.timer_now    # gen_call: the answer comes back in a0
+    sw   a0, 0(sp)          # gen_wide_binary: keep the low half of the left side of +
+    sw   a1, 4(sp)          # gen_wide_binary: keep the high half of the left side of +
+    la   t0, sound_constants.SOUND_MS# gen_field: the address of sound_constants.SOUND_MS
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SOUND_MS
+    srai a1, a0, 31         # gen_cast: the high half is copies of the sign
+    sw   a0, 8(sp)          # gen_wide_binary: keep the low half of the left side of *
+    sw   a1, 12(sp)         # gen_wide_binary: keep the high half of the left side of *
+    call clock.ticks_per_ms # gen_call: the answer comes back in a0
+    srai a1, a0, 31         # gen_cast: the high half is copies of the sign
+    lw   t0, 8(sp)          # gen_wide_binary: the low half of the left side back
+    lw   t1, 12(sp)         # gen_wide_binary: the high half of the left side back
+    mul  t2, t1, a0         # gen_wide_binary: left high * right low
+    mul  t3, t0, a1         # gen_wide_binary: left low * right high
+    add  t2, t2, t3         # gen_wide_binary: add those two
+    mulhu t3, t0, a0        # gen_wide_binary: what left low * right low spills over
+    add  t2, t2, t3         # gen_wide_binary: add that too
+    mul  a0, t0, a0         # gen_wide_binary: the low half is left low * right low
+    mv   a1, t2             # gen_wide_binary: the high half
+    lw   t0, 0(sp)          # gen_wide_binary: the low half of the left side back
+    lw   t1, 4(sp)          # gen_wide_binary: the high half of the left side back
+    add  a0, t0, a0         # gen_wide_binary: add the low halves
+    sltu t2, a0, t0         # gen_wide_binary: 1 if the low halves carried
+    add  a1, t1, a1         # gen_wide_binary: add the high halves
+    add  a1, a1, t2         # gen_wide_binary: add the carry
+    la   t0, timer.next_sound# gen_assign: the address of next_sound
+    sw   a0, 0(t0)          # gen_assign: store the low half of next_sound
+    sw   a1, 4(t0)          # gen_assign: store the high half of next_sound
+    call timer.arm          # gen_call: the answer comes back in a0
+timer.sound_on_end:
+    lw   ra, 44(sp)         # gen_function: load the return address back
+    addi sp, sp, 48         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .section .data
@@ -7526,7 +7872,6 @@ controllers.spot_base:
 .globl controllers.spot_get
 controllers.spot_get:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input player
     sw   a1, 4(sp)          # gen_function: store the input at
     la   a0, controllers.spot_base# gen_value: the address of spot_base
@@ -7552,14 +7897,12 @@ controllers.spot_get:
     lbu  a0, 0(a0)          # gen_index: load the item
     j    controllers.spot_get_end# gen_return: go to the end of the function
 controllers.spot_get_end:
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl controllers.spot_put
 controllers.spot_put:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input player
     sw   a1, 4(sp)          # gen_function: store the input at
     sw   a2, 8(sp)          # gen_function: store the input value
@@ -7589,14 +7932,12 @@ controllers.spot_put:
     lw   t0, 28(sp)         # gen_assign_index: the address back into t0
     sb   a0, 0(t0)          # gen_assign_index: store it in the item
 controllers.spot_put_end:
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl controllers.start
 controllers.start:
     addi sp, sp, -112       # gen_function: take the stack chunk
-    sw   ra, 108(sp)        # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -7607,10 +7948,10 @@ controllers.start:
     sw   a0, 0(t0)          # gen_assign: store it in spot_base
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: row lives in this register
-for_435:
+for_465:
     la   t0, controllers_constants.MOST# gen_field: the address of controllers_constants.MOST
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MOST
-    blt a0, s2, endfor_436  # gen_branch_false: jump when <= is false
+    blt a0, s2, endfor_466  # gen_branch_false: jump when <= is false
     la   t0, controllers.batteries# gen_quick_item: where item 0 is
     slli a0, s2, 2          # gen_quick_item: how far in the item is
     add  a0, t0, a0         # gen_quick_item: the address of the item
@@ -7619,19 +7960,19 @@ for_435:
     lw   a0, 0(t0)          # gen_field: load controllers_constants.BATTERY_UNKNOWN
     lw   t0, 24(sp)         # gen_assign_index: the address back into t0
     sw   a0, 0(t0)          # gen_assign_index: store it in the item
-step_437:
+step_467:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_435            # gen_for: go check again
-endfor_436:
+    j    for_465            # gen_for: go check again
+endfor_466:
     la   a0, controllers.spot_base# gen_value: the address of spot_base
     lw   a0, 0(a0)          # gen_value: load spot_base
     sw   a0, 28(sp)         # gen_declare: store it in spot
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: i lives in this register
-for_438:
+for_468:
     la   t0, controllers_constants.SPOT_BYTES# gen_field: the address of controllers_constants.SPOT_BYTES
     lw   a0, 0(t0)          # gen_field: load controllers_constants.SPOT_BYTES
-    bge s2, a0, endfor_439  # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_469  # gen_branch_false: jump when < is false
     lw   a0, 28(sp)         # gen_value: load spot
     sw   a0, 36(sp)         # gen_address: keep where item 0 is
     mv   a0, s2             # gen_value: i from its register
@@ -7642,16 +7983,15 @@ for_438:
     andi a0, a0, 255        # gen_cast: keep the bottom 8 bits and zero the rest
     lw   t0, 40(sp)         # gen_assign_index: the address back into t0
     sb   a0, 0(t0)          # gen_assign_index: store it in the item
-step_440:
+step_470:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_438            # gen_for: go check again
-endfor_439:
+    j    for_468            # gen_for: go check again
+endfor_469:
 controllers.start_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
     lw   s4, 12(sp)         # gen_function: give the caller s4 back
-    lw   ra, 108(sp)        # gen_function: load the return address back
     addi sp, sp, 112        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -7665,10 +8005,10 @@ controllers.clear_player:
     mv   s1, a0             # gen_function: the input player lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: at lives in this register
-for_441:
+for_471:
     la   t0, controllers_constants.PRESSES_AT# gen_field: the address of controllers_constants.PRESSES_AT
     lw   a0, 0(t0)          # gen_field: load controllers_constants.PRESSES_AT
-    bge s2, a0, endfor_442  # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_472  # gen_branch_false: jump when < is false
     mv   a0, s1             # gen_value: player from its register
     sw   a0, 20(sp)         # gen_call: keep input 1
     mv   a0, s2             # gen_value: at from its register
@@ -7679,10 +8019,10 @@ for_441:
     lw   a1, 24(sp)         # gen_call: input 2 into a1
     lw   a2, 28(sp)         # gen_call: input 3 into a2
     call controllers.spot_put# gen_call: the answer comes back in a0
-step_443:
+step_473:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_441            # gen_for: go check again
-endfor_442:
+    j    for_471            # gen_for: go check again
+endfor_472:
 controllers.clear_player_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
@@ -7694,17 +8034,16 @@ controllers.clear_player_end:
 .globl controllers.mac_set
 controllers.mac_set:
     addi sp, sp, -80        # gen_function: take the stack chunk
-    sw   ra, 76(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
     mv   s1, a0             # gen_function: the input row lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: i lives in this register
-for_444:
+for_474:
     la   t0, controllers_constants.MAC_BYTES# gen_field: the address of controllers_constants.MAC_BYTES
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MAC_BYTES
-    bge s2, a0, endfor_445  # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_475  # gen_branch_false: jump when < is false
     la   a0, controllers.macs# gen_address: the address of macs
     sw   a0, 20(sp)         # gen_address: keep where item 0 is
     la   t0, controllers_constants.MAC_BYTES# gen_field: the address of controllers_constants.MAC_BYTES
@@ -7718,40 +8057,38 @@ for_444:
     li   a0, 0              # gen_value: the number 0
     andi a0, a0, 255        # gen_cast: keep the bottom 8 bits and zero the rest
     lw   t0, 24(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_448    # gen_branch_false: jump when != is false
+    beq t0, a0, next_478    # gen_branch_false: jump when != is false
     li   a0, 1              # gen_value: true
     j    controllers.mac_set_end# gen_return: go to the end of the function
-    j    endif_447          # gen_if: done so skip the other branches
-next_448:
-endif_447:
-step_446:
+    j    endif_477          # gen_if: done so skip the other branches
+next_478:
+endif_477:
+step_476:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_444            # gen_for: go check again
-endfor_445:
+    j    for_474            # gen_for: go check again
+endfor_475:
     li   a0, 0              # gen_value: false
     j    controllers.mac_set_end# gen_return: go to the end of the function
 controllers.mac_set_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl controllers.mac_same
 controllers.mac_same:
     addi sp, sp, -96        # gen_function: take the stack chunk
-    sw   ra, 92(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
     mv   s1, a0             # gen_function: the input row lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: i lives in this register
-for_449:
+for_479:
     la   t0, controllers_constants.MAC_BYTES# gen_field: the address of controllers_constants.MAC_BYTES
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MAC_BYTES
-    bge s2, a0, endfor_450  # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_480  # gen_branch_false: jump when < is false
     la   a0, controllers.macs# gen_address: the address of macs
     sw   a0, 20(sp)         # gen_address: keep where item 0 is
     la   t0, controllers_constants.MAC_BYTES# gen_field: the address of controllers_constants.MAC_BYTES
@@ -7766,86 +8103,82 @@ for_449:
     add  a0, t0, s2         # gen_quick_item: the address of the item
     lbu  a0, 0(a0)          # gen_index: load the item
     lw   t0, 24(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_453    # gen_branch_false: jump when != is false
+    beq t0, a0, next_483    # gen_branch_false: jump when != is false
     li   a0, 0              # gen_value: false
     j    controllers.mac_same_end# gen_return: go to the end of the function
-    j    endif_452          # gen_if: done so skip the other branches
-next_453:
-endif_452:
-step_451:
+    j    endif_482          # gen_if: done so skip the other branches
+next_483:
+endif_482:
+step_481:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_449            # gen_for: go check again
-endfor_450:
+    j    for_479            # gen_for: go check again
+endfor_480:
     li   a0, 1              # gen_value: true
     j    controllers.mac_same_end# gen_return: go to the end of the function
 controllers.mac_same_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 92(sp)         # gen_function: load the return address back
     addi sp, sp, 96         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl controllers.lowest_free_player
 controllers.lowest_free_player:
     addi sp, sp, -96        # gen_function: take the stack chunk
-    sw   ra, 92(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     li   a0, 1              # gen_value: the number 1
     mv   s1, a0             # gen_declare: player lives in this register
-for_454:
+for_484:
     la   t0, controllers_constants.MOST# gen_field: the address of controllers_constants.MOST
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MOST
-    blt a0, s1, endfor_455  # gen_branch_false: jump when <= is false
+    blt a0, s1, endfor_485  # gen_branch_false: jump when <= is false
     li   a0, 0              # gen_value: false
     sb   a0, 12(sp)         # gen_declare: store it in taken
     li   a0, 1              # gen_value: the number 1
     mv   s2, a0             # gen_declare: row lives in this register
-for_457:
+for_487:
     la   t0, controllers_constants.MOST# gen_field: the address of controllers_constants.MOST
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MOST
-    blt a0, s2, endfor_458  # gen_branch_false: jump when <= is false
+    blt a0, s2, endfor_488  # gen_branch_false: jump when <= is false
     la   t0, controllers.players# gen_quick_item: where item 0 is
     slli a0, s2, 2          # gen_quick_item: how far in the item is
     add  a0, t0, a0         # gen_quick_item: the address of the item
     lw   a0, 0(a0)          # gen_index: load the item
-    bne a0, s1, next_461    # gen_branch_false: jump when == is false
+    bne a0, s1, next_491    # gen_branch_false: jump when == is false
     li   a0, 1              # gen_value: true
     sb   a0, 12(sp)         # gen_assign: store it in taken
-    j    endif_460          # gen_if: done so skip the other branches
-next_461:
-endif_460:
-step_459:
+    j    endif_490          # gen_if: done so skip the other branches
+next_491:
+endif_490:
+step_489:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_457            # gen_for: go check again
-endfor_458:
+    j    for_487            # gen_for: go check again
+endfor_488:
     lb   a0, 12(sp)         # gen_value: load taken
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
-    bne t0, a0, next_463    # gen_branch_false: jump when == is false
+    bne t0, a0, next_493    # gen_branch_false: jump when == is false
     mv   a0, s1             # gen_value: player from its register
     j    controllers.lowest_free_player_end# gen_return: go to the end of the function
-    j    endif_462          # gen_if: done so skip the other branches
-next_463:
-endif_462:
-step_456:
+    j    endif_492          # gen_if: done so skip the other branches
+next_493:
+endif_492:
+step_486:
     addi s1, s1, 1          # gen_register_addi: add straight from the register
-    j    for_454            # gen_for: go check again
-endfor_455:
+    j    for_484            # gen_for: go check again
+endfor_485:
     li   a0, 0              # gen_value: the number 0
     j    controllers.lowest_free_player_end# gen_return: go to the end of the function
 controllers.lowest_free_player_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
-    lw   ra, 92(sp)         # gen_function: load the return address back
     addi sp, sp, 96         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl controllers.motion_of
 controllers.motion_of:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input player
     la   a0, controllers.game_motion# gen_address: the address of game_motion
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -7864,61 +8197,57 @@ controllers.motion_of:
     or   a0, t0, a0         # gen_binary: keep the bits that are 1 in either
     j    controllers.motion_of_end# gen_return: go to the end of the function
 controllers.motion_of_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl controllers.row_of
 controllers.row_of:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
     mv   s1, a0             # gen_function: the input player lives in this register
     li   a0, 1              # gen_value: the number 1
     mv   s2, a0             # gen_declare: row lives in this register
-for_464:
+for_494:
     li   a0, 15             # gen_value: the number 15
-    bge s2, a0, endfor_465  # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_495  # gen_branch_false: jump when < is false
     la   t0, controllers.players# gen_quick_item: where item 0 is
     slli a0, s2, 2          # gen_quick_item: how far in the item is
     add  a0, t0, a0         # gen_quick_item: the address of the item
     lw   a0, 0(a0)          # gen_index: load the item
-    bne a0, s1, next_468    # gen_branch_false: jump when == is false
+    bne a0, s1, next_498    # gen_branch_false: jump when == is false
     mv   a0, s2             # gen_value: row from its register
     j    controllers.row_of_end# gen_return: go to the end of the function
-    j    endif_467          # gen_if: done so skip the other branches
-next_468:
-endif_467:
-step_466:
+    j    endif_497          # gen_if: done so skip the other branches
+next_498:
+endif_497:
+step_496:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_464            # gen_for: go check again
-endfor_465:
+    j    for_494            # gen_for: go check again
+endfor_495:
     li   a0, 0              # gen_value: the number 0
     j    controllers.row_of_end# gen_return: go to the end of the function
 controllers.row_of_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl controllers.start_out
 controllers.start_out:
     addi sp, sp, -144       # gen_function: take the stack chunk
-    sw   ra, 140(sp)        # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
     mv   s1, a0             # gen_function: the input row lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: i lives in this register
-for_469:
+for_499:
     la   t0, controllers_constants.MAC_BYTES# gen_field: the address of controllers_constants.MAC_BYTES
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MAC_BYTES
-    bge s2, a0, endfor_470  # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_500  # gen_branch_false: jump when < is false
     la   t0, controllers.out# gen_quick_item: where item 0 is
     add  a0, t0, s2         # gen_quick_item: the address of the item
     sw   a0, 20(sp)         # gen_assign_index: keep the address
@@ -7933,10 +8262,10 @@ for_469:
     lbu  a0, 0(a0)          # gen_index: load the item
     lw   t0, 20(sp)         # gen_assign_index: the address back into t0
     sb   a0, 0(t0)          # gen_assign_index: store it in the item
-step_471:
+step_501:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_469            # gen_for: go check again
-endfor_470:
+    j    for_499            # gen_for: go check again
+endfor_500:
     la   a0, controllers.out# gen_address: the address of out
     sw   a0, 28(sp)         # gen_address: keep where item 0 is
     la   t0, controllers_constants.MAGIC_AT# gen_field: the address of controllers_constants.MAGIC_AT
@@ -7996,7 +8325,6 @@ controllers.start_out_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 140(sp)        # gen_function: load the return address back
     addi sp, sp, 144        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -8084,19 +8412,19 @@ controllers.set_game_motion:
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 1              # gen_value: the number 1
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-    bnez a0, skip_474       # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_504       # gen_binary: left is true so the right side of or is skipped
     lw   a0, 0(sp)          # gen_value: load player
     sw   a0, 8(sp)          # gen_binary: keep the left side of >
     la   t0, controllers_constants.MOST# gen_field: the address of controllers_constants.MOST
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MOST
     lw   t0, 8(sp)          # gen_binary: get the left side of > back
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-skip_474:
-    beqz a0, next_473       # gen_branch_false: false so jump
+skip_504:
+    beqz a0, next_503       # gen_branch_false: false so jump
     j    controllers.set_game_motion_end# gen_return: go to the end of the function
-    j    endif_472          # gen_if: done so skip the other branches
-next_473:
-endif_472:
+    j    endif_502          # gen_if: done so skip the other branches
+next_503:
+endif_502:
     lw   a0, 0(sp)          # gen_value: load player
     sw   a0, 12(sp)         # gen_call: keep input 1
     lw   a0, 12(sp)         # gen_call: input 1 into a0
@@ -8127,7 +8455,7 @@ endif_472:
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
-    beqz a0, skip_478       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_508       # gen_binary: left is false so the right side of and is skipped
     la   a0, controllers.lost# gen_address: the address of lost
     sw   a0, 40(sp)         # gen_address: keep where item 0 is
     lw   a0, 36(sp)         # gen_value: load row
@@ -8139,8 +8467,8 @@ endif_472:
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_478:
-    beqz a0, skip_477       # gen_binary: left is false so the right side of and is skipped
+skip_508:
+    beqz a0, skip_507       # gen_binary: left is false so the right side of and is skipped
     lw   a0, 0(sp)          # gen_value: load player
     sw   a0, 44(sp)         # gen_call: keep input 1
     lw   a0, 44(sp)         # gen_call: input 1 into a0
@@ -8149,15 +8477,15 @@ skip_478:
     lw   a0, 16(sp)         # gen_value: load before
     sub  a0, t0, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
-skip_477:
-    beqz a0, next_476       # gen_branch_false: false so jump
+skip_507:
+    beqz a0, next_506       # gen_branch_false: false so jump
     lw   a0, 36(sp)         # gen_value: load row
     sw   a0, 48(sp)         # gen_call: keep input 1
     lw   a0, 48(sp)         # gen_call: input 1 into a0
     call controllers.send_settings# gen_call: the answer comes back in a0
-    j    endif_475          # gen_if: done so skip the other branches
-next_476:
-endif_475:
+    j    endif_505          # gen_if: done so skip the other branches
+next_506:
+endif_505:
 controllers.set_game_motion_end:
     lw   ra, 156(sp)        # gen_function: load the return address back
     addi sp, sp, 160        # gen_function: give the stack chunk back
@@ -8275,19 +8603,19 @@ controllers.rumble:
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 1              # gen_value: the number 1
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-    bnez a0, skip_481       # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_511       # gen_binary: left is true so the right side of or is skipped
     lw   a0, 0(sp)          # gen_value: load player
     sw   a0, 8(sp)          # gen_binary: keep the left side of >
     la   t0, controllers_constants.MOST# gen_field: the address of controllers_constants.MOST
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MOST
     lw   t0, 8(sp)          # gen_binary: get the left side of > back
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-skip_481:
-    beqz a0, next_480       # gen_branch_false: false so jump
+skip_511:
+    beqz a0, next_510       # gen_branch_false: false so jump
     j    controllers.rumble_end# gen_return: go to the end of the function
-    j    endif_479          # gen_if: done so skip the other branches
-next_480:
-endif_479:
+    j    endif_509          # gen_if: done so skip the other branches
+next_510:
+endif_509:
     lw   a0, 0(sp)          # gen_value: load player
     sw   a0, 12(sp)         # gen_call: keep input 1
     lw   a0, 12(sp)         # gen_call: input 1 into a0
@@ -8298,7 +8626,7 @@ endif_479:
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    bnez a0, skip_484       # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_514       # gen_binary: left is true so the right side of or is skipped
     la   a0, controllers.lost# gen_address: the address of lost
     sw   a0, 20(sp)         # gen_address: keep where item 0 is
     lw   a0, 16(sp)         # gen_value: load row
@@ -8310,12 +8638,12 @@ endif_479:
     li   a0, 1              # gen_value: the number 1
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_484:
-    beqz a0, next_483       # gen_branch_false: false so jump
+skip_514:
+    beqz a0, next_513       # gen_branch_false: false so jump
     j    controllers.rumble_end# gen_return: go to the end of the function
-    j    endif_482          # gen_if: done so skip the other branches
-next_483:
-endif_482:
+    j    endif_512          # gen_if: done so skip the other branches
+next_513:
+endif_512:
     lw   a0, 4(sp)          # gen_value: load ms
     sw   a0, 24(sp)         # gen_binary: keep the left side of +
     la   t0, controllers_constants.RUMBLE_STEP_MS# gen_field: the address of controllers_constants.RUMBLE_STEP_MS
@@ -8336,22 +8664,22 @@ endif_482:
     la   t0, controllers_constants.RUMBLE_MOST_STEPS# gen_field: the address of controllers_constants.RUMBLE_MOST_STEPS
     lw   a0, 0(t0)          # gen_field: load controllers_constants.RUMBLE_MOST_STEPS
     lw   t0, 36(sp)         # gen_binary: get the left side of > back
-    bge a0, t0, next_486    # gen_branch_false: jump when > is false
+    bge a0, t0, next_516    # gen_branch_false: jump when > is false
     la   t0, controllers_constants.RUMBLE_MOST_STEPS# gen_field: the address of controllers_constants.RUMBLE_MOST_STEPS
     lw   a0, 0(t0)          # gen_field: load controllers_constants.RUMBLE_MOST_STEPS
     sw   a0, 32(sp)         # gen_assign: store it in steps
-    j    endif_485          # gen_if: done so skip the other branches
-next_486:
-endif_485:
+    j    endif_515          # gen_if: done so skip the other branches
+next_516:
+endif_515:
     lw   a0, 32(sp)         # gen_value: load steps
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 0              # gen_value: the number 0
-    bge t0, a0, next_488    # gen_branch_false: jump when < is false
+    bge t0, a0, next_518    # gen_branch_false: jump when < is false
     li   a0, 0              # gen_value: the number 0
     sw   a0, 32(sp)         # gen_assign: store it in steps
-    j    endif_487          # gen_if: done so skip the other branches
-next_488:
-endif_487:
+    j    endif_517          # gen_if: done so skip the other branches
+next_518:
+endif_517:
     lw   a0, 16(sp)         # gen_value: load row
     sw   a0, 40(sp)         # gen_call: keep input 1
     lw   a0, 32(sp)         # gen_value: load steps
@@ -8371,10 +8699,10 @@ controllers.game_ended:
     sw   s1, 0(sp)          # gen_function: save the callers s1
     li   a0, 1              # gen_value: the number 1
     mv   s1, a0             # gen_declare: player lives in this register
-for_489:
+for_519:
     la   t0, controllers_constants.MOST# gen_field: the address of controllers_constants.MOST
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MOST
-    blt a0, s1, endfor_490  # gen_branch_false: jump when <= is false
+    blt a0, s1, endfor_520  # gen_branch_false: jump when <= is false
     la   t0, controllers.game_motion# gen_quick_item: where item 0 is
     add  a0, t0, s1         # gen_quick_item: the address of the item
     lbu  a0, 0(a0)          # gen_index: load the item
@@ -8382,7 +8710,7 @@ for_489:
     li   a0, 0              # gen_value: the number 0
     andi a0, a0, 255        # gen_cast: keep the bottom 8 bits and zero the rest
     lw   t0, 8(sp)          # gen_binary: get the left side of != back
-    beq t0, a0, next_493    # gen_branch_false: jump when != is false
+    beq t0, a0, next_523    # gen_branch_false: jump when != is false
     mv   a0, s1             # gen_value: player from its register
     sw   a0, 12(sp)         # gen_call: keep input 1
     li   a0, 0              # gen_value: the number 0
@@ -8390,13 +8718,13 @@ for_489:
     lw   a0, 12(sp)         # gen_call: input 1 into a0
     lw   a1, 16(sp)         # gen_call: input 2 into a1
     call controllers.set_game_motion# gen_call: the answer comes back in a0
-    j    endif_492          # gen_if: done so skip the other branches
-next_493:
-endif_492:
-step_491:
+    j    endif_522          # gen_if: done so skip the other branches
+next_523:
+endif_522:
+step_521:
     addi s1, s1, 1          # gen_register_addi: add straight from the register
-    j    for_489            # gen_for: go check again
-endfor_490:
+    j    for_519            # gen_for: go check again
+endfor_520:
 controllers.game_ended_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   ra, 76(sp)         # gen_function: load the return address back
@@ -8510,7 +8838,7 @@ controllers.on_hello:
     sw   a0, 20(sp)         # gen_call: keep input 1
     lw   a0, 20(sp)         # gen_call: input 1 into a0
     call controllers.mac_set# gen_call: the answer comes back in a0
-    beqz a0, skip_496       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_526       # gen_binary: left is false so the right side of and is skipped
     mv   a0, s1             # gen_value: row from its register
     sw   a0, 24(sp)         # gen_call: keep input 1
     lw   a0, 24(sp)         # gen_call: input 1 into a0
@@ -8519,8 +8847,8 @@ controllers.on_hello:
     li   a0, 0              # gen_value: false
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_496:
-    beqz a0, next_495       # gen_branch_false: false so jump
+skip_526:
+    beqz a0, next_525       # gen_branch_false: false so jump
     la   a0, controllers.claims# gen_value: the address of claims
     lw   a0, 0(a0)          # gen_value: load claims
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -8528,7 +8856,7 @@ skip_496:
     add  a0, t0, a0         # gen_binary: left + right
     la   t0, controllers.claims# gen_assign: the address of claims
     sw   a0, 0(t0)          # gen_assign: store it in claims
-    la   a0, str_497        # gen_wide_value: the address of the string
+    la   a0, str_527        # gen_wide_value: the address of the string
     li   a1, 47             # gen_wide_value: how many letters it has
     sw   a0, 28(sp)         # gen_call: keep the low half of input 1
     sw   a1, 32(sp)         # gen_call: keep the high half of input 1
@@ -8541,30 +8869,30 @@ skip_496:
     call print.num          # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
     j    controllers.on_hello_end# gen_return: go to the end of the function
-    j    endif_494          # gen_if: done so skip the other branches
-next_495:
-endif_494:
+    j    endif_524          # gen_if: done so skip the other branches
+next_525:
+endif_524:
     la   t0, controllers.players# gen_quick_item: where item 0 is
     slli a0, s1, 2          # gen_quick_item: how far in the item is
     add  a0, t0, a0         # gen_quick_item: the address of the item
     lw   a0, 0(a0)          # gen_index: load the item
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_499    # gen_branch_false: jump when == is false
+    bne t0, a0, next_529    # gen_branch_false: jump when == is false
     call controllers.lowest_free_player# gen_call: the answer comes back in a0
     mv   s2, a0             # gen_declare: player lives in this register
     li   a0, 0              # gen_value: the number 0
-    bne s2, a0, next_501    # gen_branch_false: jump when == is false
+    bne s2, a0, next_531    # gen_branch_false: jump when == is false
     j    controllers.on_hello_end# gen_return: go to the end of the function
-    j    endif_500          # gen_if: done so skip the other branches
-next_501:
-endif_500:
+    j    endif_530          # gen_if: done so skip the other branches
+next_531:
+endif_530:
     li   a0, 0              # gen_value: the number 0
     mv   s3, a0             # gen_declare: i lives in this register
-for_502:
+for_532:
     la   t0, controllers_constants.MAC_BYTES# gen_field: the address of controllers_constants.MAC_BYTES
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MAC_BYTES
-    bge s3, a0, endfor_503  # gen_branch_false: jump when < is false
+    bge s3, a0, endfor_533  # gen_branch_false: jump when < is false
     la   a0, controllers.macs# gen_address: the address of macs
     sw   a0, 48(sp)         # gen_address: keep where item 0 is
     la   t0, controllers_constants.MAC_BYTES# gen_field: the address of controllers_constants.MAC_BYTES
@@ -8579,10 +8907,10 @@ for_502:
     lbu  a0, 0(a0)          # gen_index: load the item
     lw   t0, 52(sp)         # gen_assign_index: the address back into t0
     sb   a0, 0(t0)          # gen_assign_index: store it in the item
-step_504:
+step_534:
     addi s3, s3, 1          # gen_register_addi: add straight from the register
-    j    for_502            # gen_for: go check again
-endfor_503:
+    j    for_532            # gen_for: go check again
+endfor_533:
     la   t0, controllers.players# gen_quick_item: where item 0 is
     slli a0, s1, 2          # gen_quick_item: how far in the item is
     add  a0, t0, a0         # gen_quick_item: the address of the item
@@ -8623,7 +8951,7 @@ endfor_503:
     lw   a1, 76(sp)         # gen_call: input 2 into a1
     lw   a2, 80(sp)         # gen_call: input 3 into a2
     call controllers.spot_put# gen_call: the answer comes back in a0
-    la   a0, str_505        # gen_wide_value: the address of the string
+    la   a0, str_535        # gen_wide_value: the address of the string
     li   a1, 24             # gen_wide_value: how many letters it has
     sw   a0, 84(sp)         # gen_call: keep the low half of input 1
     sw   a1, 88(sp)         # gen_call: keep the high half of input 1
@@ -8634,7 +8962,7 @@ endfor_503:
     sw   a0, 92(sp)         # gen_call: keep input 1
     lw   a0, 92(sp)         # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_506        # gen_wide_value: the address of the string
+    la   a0, str_536        # gen_wide_value: the address of the string
     li   a1, 11             # gen_wide_value: how many letters it has
     sw   a0, 96(sp)         # gen_call: keep the low half of input 1
     sw   a1, 100(sp)        # gen_call: keep the high half of input 1
@@ -8646,9 +8974,9 @@ endfor_503:
     lw   a0, 104(sp)        # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
-    j    endif_498          # gen_if: done so skip the other branches
-next_499:
-endif_498:
+    j    endif_528          # gen_if: done so skip the other branches
+next_529:
+endif_528:
     mv   a0, s1             # gen_value: row from its register
     sw   a0, 108(sp)        # gen_call: keep input 1
     lw   a0, 108(sp)        # gen_call: input 1 into a0
@@ -8679,7 +9007,7 @@ controllers.count_press:
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
-    beqz a0, skip_509       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_539       # gen_binary: left is false so the right side of and is skipped
     lw   a0, 8(sp)          # gen_value: load before
     mv   t0, a0             # gen_binary: keep the left side of AND in t0
     lw   a0, 12(sp)         # gen_value: load bit
@@ -8688,8 +9016,8 @@ controllers.count_press:
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_509:
-    beqz a0, next_508       # gen_branch_false: false so jump
+skip_539:
+    beqz a0, next_538       # gen_branch_false: false so jump
     lw   a0, 0(sp)          # gen_value: load player
     sw   a0, 20(sp)         # gen_call: keep input 1
     lw   a0, 16(sp)         # gen_value: load at
@@ -8714,9 +9042,9 @@ skip_509:
     lw   a1, 36(sp)         # gen_call: input 2 into a1
     lw   a2, 40(sp)         # gen_call: input 3 into a2
     call controllers.spot_put# gen_call: the answer comes back in a0
-    j    endif_507          # gen_if: done so skip the other branches
-next_508:
-endif_507:
+    j    endif_537          # gen_if: done so skip the other branches
+next_538:
+endif_537:
 controllers.count_press_end:
     lw   ra, 140(sp)        # gen_function: load the return address back
     addi sp, sp, 144        # gen_function: give the stack chunk back
@@ -8742,17 +9070,17 @@ controllers.on_input:
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    bnez a0, skip_512       # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_542       # gen_binary: left is true so the right side of or is skipped
     lw   a0, 8(sp)          # gen_value: load length
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 3              # gen_value: the number 3
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-skip_512:
-    beqz a0, next_511       # gen_branch_false: false so jump
+skip_542:
+    beqz a0, next_541       # gen_branch_false: false so jump
     j    controllers.on_input_end# gen_return: go to the end of the function
-    j    endif_510          # gen_if: done so skip the other branches
-next_511:
-endif_510:
+    j    endif_540          # gen_if: done so skip the other branches
+next_541:
+endif_540:
     la   a0, controllers.packet# gen_address: the address of packet
     sw   a0, 20(sp)         # gen_address: keep where item 0 is
     lw   a0, 4(sp)          # gen_value: load at
@@ -8930,7 +9258,7 @@ controllers.on_tilt:
     la   t0, controllers_constants.TILT_BYTES# gen_field: the address of controllers_constants.TILT_BYTES
     lw   a0, 0(t0)          # gen_field: load controllers_constants.TILT_BYTES
     lw   t0, 12(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_514    # gen_branch_false: jump when != is false
+    beq t0, a0, next_544    # gen_branch_false: jump when != is false
     la   a0, controllers.junk# gen_value: the address of junk
     lw   a0, 0(a0)          # gen_value: load junk
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -8939,9 +9267,9 @@ controllers.on_tilt:
     la   t0, controllers.junk# gen_assign: the address of junk
     sw   a0, 0(t0)          # gen_assign: store it in junk
     j    controllers.on_tilt_end# gen_return: go to the end of the function
-    j    endif_513          # gen_if: done so skip the other branches
-next_514:
-endif_513:
+    j    endif_543          # gen_if: done so skip the other branches
+next_544:
+endif_543:
     la   a0, controllers.players# gen_address: the address of players
     sw   a0, 16(sp)         # gen_address: keep where item 0 is
     lw   a0, 0(sp)          # gen_value: load row
@@ -9006,7 +9334,7 @@ controllers.on_shake:
     la   t0, controllers_constants.SHAKE_BYTES# gen_field: the address of controllers_constants.SHAKE_BYTES
     lw   a0, 0(t0)          # gen_field: load controllers_constants.SHAKE_BYTES
     lw   t0, 12(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_516    # gen_branch_false: jump when != is false
+    beq t0, a0, next_546    # gen_branch_false: jump when != is false
     la   a0, controllers.junk# gen_value: the address of junk
     lw   a0, 0(a0)          # gen_value: load junk
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -9015,9 +9343,9 @@ controllers.on_shake:
     la   t0, controllers.junk# gen_assign: the address of junk
     sw   a0, 0(t0)          # gen_assign: store it in junk
     j    controllers.on_shake_end# gen_return: go to the end of the function
-    j    endif_515          # gen_if: done so skip the other branches
-next_516:
-endif_515:
+    j    endif_545          # gen_if: done so skip the other branches
+next_546:
+endif_545:
     la   a0, controllers.players# gen_address: the address of players
     sw   a0, 16(sp)         # gen_address: keep where item 0 is
     lw   a0, 0(sp)          # gen_value: load row
@@ -9057,7 +9385,7 @@ controllers.on_turn:
     la   t0, controllers_constants.TURN_BYTES# gen_field: the address of controllers_constants.TURN_BYTES
     lw   a0, 0(t0)          # gen_field: load controllers_constants.TURN_BYTES
     lw   t0, 12(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_518    # gen_branch_false: jump when != is false
+    beq t0, a0, next_548    # gen_branch_false: jump when != is false
     la   a0, controllers.junk# gen_value: the address of junk
     lw   a0, 0(a0)          # gen_value: load junk
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -9066,9 +9394,9 @@ controllers.on_turn:
     la   t0, controllers.junk# gen_assign: the address of junk
     sw   a0, 0(t0)          # gen_assign: store it in junk
     j    controllers.on_turn_end# gen_return: go to the end of the function
-    j    endif_517          # gen_if: done so skip the other branches
-next_518:
-endif_517:
+    j    endif_547          # gen_if: done so skip the other branches
+next_548:
+endif_547:
     la   a0, controllers.players# gen_address: the address of players
     sw   a0, 16(sp)         # gen_address: keep where item 0 is
     lw   a0, 0(sp)          # gen_value: load row
@@ -9117,20 +9445,20 @@ controllers.on_data:
     lw   a0, 0(a0)          # gen_index: load the item
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_520    # gen_branch_false: jump when == is false
+    bne t0, a0, next_550    # gen_branch_false: jump when == is false
     j    controllers.on_data_end# gen_return: go to the end of the function
-    j    endif_519          # gen_if: done so skip the other branches
-next_520:
-endif_519:
+    j    endif_549          # gen_if: done so skip the other branches
+next_550:
+endif_549:
     la   t0, controllers_constants.DATA_AT# gen_field: the address of controllers_constants.DATA_AT
     lw   a0, 0(t0)          # gen_field: load controllers_constants.DATA_AT
     mv   s3, a0             # gen_declare: at lives in this register
     add  s4, s3, s2         # gen_binary: left + right
-while_521:
+while_551:
     la   t0, controllers_constants.ITEM_HEAD# gen_field: the address of controllers_constants.ITEM_HEAD
     lw   a0, 0(t0)          # gen_field: load controllers_constants.ITEM_HEAD
     add  a0, s3, a0         # gen_binary: left + right
-    blt s4, a0, endwhile_522# gen_branch_false: jump when <= is false
+    blt s4, a0, endwhile_552# gen_branch_false: jump when <= is false
     la   t0, controllers.packet# gen_quick_item: where item 0 is
     add  a0, t0, s3         # gen_quick_item: the address of the item
     lbu  a0, 0(a0)          # gen_index: load the item
@@ -9146,7 +9474,7 @@ while_521:
     lw   a0, 0(t0)          # gen_field: load controllers_constants.ITEM_HEAD
     add  s7, s3, a0         # gen_binary: left + right
     add  a0, s7, s6         # gen_binary: left + right
-    bge s4, a0, next_524    # gen_branch_false: jump when > is false
+    bge s4, a0, next_554    # gen_branch_false: jump when > is false
     la   a0, controllers.junk# gen_value: the address of junk
     lw   a0, 0(a0)          # gen_value: load junk
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -9155,12 +9483,12 @@ while_521:
     la   t0, controllers.junk# gen_assign: the address of junk
     sw   a0, 0(t0)          # gen_assign: store it in junk
     j    controllers.on_data_end# gen_return: go to the end of the function
-    j    endif_523          # gen_if: done so skip the other branches
-next_524:
-endif_523:
+    j    endif_553          # gen_if: done so skip the other branches
+next_554:
+endif_553:
     la   t0, controllers_constants.ITEM_INPUT# gen_field: the address of controllers_constants.ITEM_INPUT
     lw   a0, 0(t0)          # gen_field: load controllers_constants.ITEM_INPUT
-    bne s5, a0, next_526    # gen_branch_false: jump when == is false
+    bne s5, a0, next_556    # gen_branch_false: jump when == is false
     mv   a0, s1             # gen_value: row from its register
     sw   a0, 68(sp)         # gen_call: keep input 1
     mv   a0, s7             # gen_value: first from its register
@@ -9171,11 +9499,11 @@ endif_523:
     lw   a1, 72(sp)         # gen_call: input 2 into a1
     lw   a2, 76(sp)         # gen_call: input 3 into a2
     call controllers.on_input# gen_call: the answer comes back in a0
-    j    endif_525          # gen_if: done so skip the other branches
-next_526:
+    j    endif_555          # gen_if: done so skip the other branches
+next_556:
     la   t0, controllers_constants.ITEM_TILT# gen_field: the address of controllers_constants.ITEM_TILT
     lw   a0, 0(t0)          # gen_field: load controllers_constants.ITEM_TILT
-    bne s5, a0, next_527    # gen_branch_false: jump when == is false
+    bne s5, a0, next_557    # gen_branch_false: jump when == is false
     mv   a0, s1             # gen_value: row from its register
     sw   a0, 80(sp)         # gen_call: keep input 1
     mv   a0, s7             # gen_value: first from its register
@@ -9186,11 +9514,11 @@ next_526:
     lw   a1, 84(sp)         # gen_call: input 2 into a1
     lw   a2, 88(sp)         # gen_call: input 3 into a2
     call controllers.on_tilt# gen_call: the answer comes back in a0
-    j    endif_525          # gen_if: done so skip the other branches
-next_527:
+    j    endif_555          # gen_if: done so skip the other branches
+next_557:
     la   t0, controllers_constants.ITEM_SHAKE# gen_field: the address of controllers_constants.ITEM_SHAKE
     lw   a0, 0(t0)          # gen_field: load controllers_constants.ITEM_SHAKE
-    bne s5, a0, next_528    # gen_branch_false: jump when == is false
+    bne s5, a0, next_558    # gen_branch_false: jump when == is false
     mv   a0, s1             # gen_value: row from its register
     sw   a0, 92(sp)         # gen_call: keep input 1
     mv   a0, s7             # gen_value: first from its register
@@ -9201,11 +9529,11 @@ next_527:
     lw   a1, 96(sp)         # gen_call: input 2 into a1
     lw   a2, 100(sp)        # gen_call: input 3 into a2
     call controllers.on_shake# gen_call: the answer comes back in a0
-    j    endif_525          # gen_if: done so skip the other branches
-next_528:
+    j    endif_555          # gen_if: done so skip the other branches
+next_558:
     la   t0, controllers_constants.ITEM_TURN# gen_field: the address of controllers_constants.ITEM_TURN
     lw   a0, 0(t0)          # gen_field: load controllers_constants.ITEM_TURN
-    bne s5, a0, next_529    # gen_branch_false: jump when == is false
+    bne s5, a0, next_559    # gen_branch_false: jump when == is false
     mv   a0, s1             # gen_value: row from its register
     sw   a0, 104(sp)        # gen_call: keep input 1
     mv   a0, s7             # gen_value: first from its register
@@ -9216,12 +9544,12 @@ next_528:
     lw   a1, 108(sp)        # gen_call: input 2 into a1
     lw   a2, 112(sp)        # gen_call: input 3 into a2
     call controllers.on_turn# gen_call: the answer comes back in a0
-    j    endif_525          # gen_if: done so skip the other branches
-next_529:
-endif_525:
+    j    endif_555          # gen_if: done so skip the other branches
+next_559:
+endif_555:
     add  s3, s7, s6         # gen_binary: left + right
-    j    while_521          # gen_while: go check again
-endwhile_522:
+    j    while_551          # gen_while: go check again
+endwhile_552:
 controllers.on_data_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
@@ -9250,15 +9578,15 @@ controllers.on_home:
     lw   a0, 0(a0)          # gen_index: load the item
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_531    # gen_branch_false: jump when == is false
+    bne t0, a0, next_561    # gen_branch_false: jump when == is false
     j    controllers.on_home_end# gen_return: go to the end of the function
-    j    endif_530          # gen_if: done so skip the other branches
-next_531:
-endif_530:
+    j    endif_560          # gen_if: done so skip the other branches
+next_561:
+endif_560:
     li   a0, 1              # gen_value: true
     la   t0, controllers.home_pressed# gen_assign: the address of home_pressed
     sb   a0, 0(t0)          # gen_assign: store it in home_pressed
-    la   a0, str_532        # gen_wide_value: the address of the string
+    la   a0, str_562        # gen_wide_value: the address of the string
     li   a1, 30             # gen_wide_value: how many letters it has
     sw   a0, 8(sp)          # gen_call: keep the low half of input 1
     sw   a1, 12(sp)         # gen_call: keep the high half of input 1
@@ -9337,16 +9665,16 @@ controllers.on_goodbye:
     lw   a0, 8(sp)          # gen_value: load player
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_534    # gen_branch_false: jump when == is false
+    bne t0, a0, next_564    # gen_branch_false: jump when == is false
     j    controllers.on_goodbye_end# gen_return: go to the end of the function
-    j    endif_533          # gen_if: done so skip the other branches
-next_534:
-endif_533:
+    j    endif_563          # gen_if: done so skip the other branches
+next_564:
+endif_563:
     lw   a0, 0(sp)          # gen_value: load row
     sw   a0, 12(sp)         # gen_call: keep input 1
     lw   a0, 12(sp)         # gen_call: input 1 into a0
     call controllers.free_row# gen_call: the answer comes back in a0
-    la   a0, str_535        # gen_wide_value: the address of the string
+    la   a0, str_565        # gen_wide_value: the address of the string
     li   a1, 24             # gen_wide_value: how many letters it has
     sw   a0, 16(sp)         # gen_call: keep the low half of input 1
     sw   a1, 20(sp)         # gen_call: keep the high half of input 1
@@ -9357,7 +9685,7 @@ endif_533:
     sw   a0, 24(sp)         # gen_call: keep input 1
     lw   a0, 24(sp)         # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_536        # gen_wide_value: the address of the string
+    la   a0, str_566        # gen_wide_value: the address of the string
     li   a1, 22             # gen_wide_value: how many letters it has
     sw   a0, 28(sp)         # gen_call: keep the low half of input 1
     sw   a1, 32(sp)         # gen_call: keep the high half of input 1
@@ -9368,7 +9696,7 @@ endif_533:
     sw   a0, 36(sp)         # gen_call: keep input 1
     lw   a0, 36(sp)         # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_537        # gen_wide_value: the address of the string
+    la   a0, str_567        # gen_wide_value: the address of the string
     li   a1, 5              # gen_wide_value: how many letters it has
     sw   a0, 40(sp)         # gen_call: keep the low half of input 1
     sw   a1, 44(sp)         # gen_call: keep the high half of input 1
@@ -9396,18 +9724,18 @@ controllers.on_heartbeat:
     lw   a0, 0(a0)          # gen_index: load the item
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_539    # gen_branch_false: jump when == is false
+    bne t0, a0, next_569    # gen_branch_false: jump when == is false
     lw   a0, 0(sp)          # gen_value: load row
     sw   a0, 12(sp)         # gen_call: keep input 1
     lw   a0, 12(sp)         # gen_call: input 1 into a0
     call controllers.on_hello# gen_call: the answer comes back in a0
-    j    endif_538          # gen_if: done so skip the other branches
-next_539:
-endif_538:
+    j    endif_568          # gen_if: done so skip the other branches
+next_569:
+endif_568:
     lw   a0, 4(sp)          # gen_value: load length
     mv   t0, a0             # gen_binary: keep the left side of >= in t0
     li   a0, 1              # gen_value: the number 1
-    blt t0, a0, next_541    # gen_branch_false: jump when >= is false
+    blt t0, a0, next_571    # gen_branch_false: jump when >= is false
     la   a0, controllers.batteries# gen_address: the address of batteries
     sw   a0, 16(sp)         # gen_address: keep where item 0 is
     lw   a0, 0(sp)          # gen_value: load row
@@ -9433,7 +9761,7 @@ endif_538:
     lw   a0, 0(a0)          # gen_index: load the item
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, next_543    # gen_branch_false: jump when != is false
+    beq t0, a0, next_573    # gen_branch_false: jump when != is false
     la   a0, controllers.players# gen_address: the address of players
     sw   a0, 32(sp)         # gen_address: keep where item 0 is
     lw   a0, 0(sp)          # gen_value: load row
@@ -9457,12 +9785,12 @@ endif_538:
     lw   a1, 40(sp)         # gen_call: input 2 into a1
     lw   a2, 48(sp)         # gen_call: input 3 into a2
     call controllers.spot_put# gen_call: the answer comes back in a0
-    j    endif_542          # gen_if: done so skip the other branches
-next_543:
-endif_542:
-    j    endif_540          # gen_if: done so skip the other branches
-next_541:
-endif_540:
+    j    endif_572          # gen_if: done so skip the other branches
+next_573:
+endif_572:
+    j    endif_570          # gen_if: done so skip the other branches
+next_571:
+endif_570:
 controllers.on_heartbeat_end:
     lw   ra, 108(sp)        # gen_function: load the return address back
     addi sp, sp, 112        # gen_function: give the stack chunk back
@@ -9485,7 +9813,7 @@ controllers.on_packet:
     la   t0, controllers_constants.DATA_AT# gen_field: the address of controllers_constants.DATA_AT
     lw   a0, 0(t0)          # gen_field: load controllers_constants.DATA_AT
     lw   t0, 4(sp)          # gen_binary: get the left side of < back
-    bge t0, a0, next_545    # gen_branch_false: jump when < is false
+    bge t0, a0, next_575    # gen_branch_false: jump when < is false
     la   a0, controllers.junk# gen_value: the address of junk
     lw   a0, 0(a0)          # gen_value: load junk
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -9494,9 +9822,9 @@ controllers.on_packet:
     la   t0, controllers.junk# gen_assign: the address of junk
     sw   a0, 0(t0)          # gen_assign: store it in junk
     j    controllers.on_packet_end# gen_return: go to the end of the function
-    j    endif_544          # gen_if: done so skip the other branches
-next_545:
-endif_544:
+    j    endif_574          # gen_if: done so skip the other branches
+next_575:
+endif_574:
     la   a0, controllers.packet# gen_address: the address of packet
     sw   a0, 8(sp)          # gen_address: keep where item 0 is
     la   t0, controllers_constants.MAGIC_AT# gen_field: the address of controllers_constants.MAGIC_AT
@@ -9510,7 +9838,7 @@ endif_544:
     lw   t0, 12(sp)         # gen_binary: get the left side of != back
     sub  a0, t0, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
-    bnez a0, skip_548       # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_578       # gen_binary: left is true so the right side of or is skipped
     la   a0, controllers.packet# gen_address: the address of packet
     sw   a0, 16(sp)         # gen_address: keep where item 0 is
     la   t0, controllers_constants.VERSION_AT# gen_field: the address of controllers_constants.VERSION_AT
@@ -9524,8 +9852,8 @@ endif_544:
     lw   t0, 20(sp)         # gen_binary: get the left side of != back
     sub  a0, t0, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
-skip_548:
-    beqz a0, next_547       # gen_branch_false: false so jump
+skip_578:
+    beqz a0, next_577       # gen_branch_false: false so jump
     la   a0, controllers.junk# gen_value: the address of junk
     lw   a0, 0(a0)          # gen_value: load junk
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -9534,9 +9862,9 @@ skip_548:
     la   t0, controllers.junk# gen_assign: the address of junk
     sw   a0, 0(t0)          # gen_assign: store it in junk
     j    controllers.on_packet_end# gen_return: go to the end of the function
-    j    endif_546          # gen_if: done so skip the other branches
-next_547:
-endif_546:
+    j    endif_576          # gen_if: done so skip the other branches
+next_577:
+endif_576:
     la   a0, controllers.packet# gen_address: the address of packet
     sw   a0, 24(sp)         # gen_address: keep where item 0 is
     la   t0, controllers_constants.FROM_AT# gen_field: the address of controllers_constants.FROM_AT
@@ -9552,15 +9880,15 @@ endif_546:
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 1              # gen_value: the number 1
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-    bnez a0, skip_551       # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_581       # gen_binary: left is true so the right side of or is skipped
     lw   a0, 28(sp)         # gen_value: load row
     sw   a0, 32(sp)         # gen_binary: keep the left side of >
     la   t0, controllers_constants.MOST# gen_field: the address of controllers_constants.MOST
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MOST
     lw   t0, 32(sp)         # gen_binary: get the left side of > back
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-skip_551:
-    beqz a0, next_550       # gen_branch_false: false so jump
+skip_581:
+    beqz a0, next_580       # gen_branch_false: false so jump
     la   a0, controllers.junk# gen_value: the address of junk
     lw   a0, 0(a0)          # gen_value: load junk
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -9569,9 +9897,9 @@ skip_551:
     la   t0, controllers.junk# gen_assign: the address of junk
     sw   a0, 0(t0)          # gen_assign: store it in junk
     j    controllers.on_packet_end# gen_return: go to the end of the function
-    j    endif_549          # gen_if: done so skip the other branches
-next_550:
-endif_549:
+    j    endif_579          # gen_if: done so skip the other branches
+next_580:
+endif_579:
     lw   a0, 0(sp)          # gen_value: load length
     sw   a0, 36(sp)         # gen_binary: keep the left side of -
     la   t0, controllers_constants.DATA_AT# gen_field: the address of controllers_constants.DATA_AT
@@ -9599,7 +9927,7 @@ endif_549:
     lw   a0, 0(a0)          # gen_index: load the item
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 1              # gen_value: the number 1
-    bne t0, a0, next_553    # gen_branch_false: jump when == is false
+    bne t0, a0, next_583    # gen_branch_false: jump when == is false
     la   a0, controllers.lost# gen_address: the address of lost
     sw   a0, 56(sp)         # gen_address: keep where item 0 is
     lw   a0, 28(sp)         # gen_value: load row
@@ -9630,7 +9958,7 @@ endif_549:
     sw   a0, 76(sp)         # gen_call: keep input 1
     lw   a0, 76(sp)         # gen_call: input 1 into a0
     call controllers.send_settings# gen_call: the answer comes back in a0
-    la   a0, str_554        # gen_wide_value: the address of the string
+    la   a0, str_584        # gen_wide_value: the address of the string
     li   a1, 24             # gen_wide_value: how many letters it has
     sw   a0, 80(sp)         # gen_call: keep the low half of input 1
     sw   a1, 84(sp)         # gen_call: keep the high half of input 1
@@ -9641,7 +9969,7 @@ endif_549:
     sw   a0, 88(sp)         # gen_call: keep input 1
     lw   a0, 88(sp)         # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_555        # gen_wide_value: the address of the string
+    la   a0, str_585        # gen_wide_value: the address of the string
     li   a1, 5              # gen_wide_value: how many letters it has
     sw   a0, 92(sp)         # gen_call: keep the low half of input 1
     sw   a1, 96(sp)         # gen_call: keep the high half of input 1
@@ -9649,9 +9977,9 @@ endif_549:
     lw   a1, 96(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
-    j    endif_552          # gen_if: done so skip the other branches
-next_553:
-endif_552:
+    j    endif_582          # gen_if: done so skip the other branches
+next_583:
+endif_582:
     la   a0, controllers.packet# gen_address: the address of packet
     sw   a0, 100(sp)        # gen_address: keep where item 0 is
     la   t0, controllers_constants.TYPE_AT# gen_field: the address of controllers_constants.TYPE_AT
@@ -9665,19 +9993,19 @@ endif_552:
     la   t0, controllers_constants.MSG_HELLO# gen_field: the address of controllers_constants.MSG_HELLO
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MSG_HELLO
     lw   t0, 108(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_557    # gen_branch_false: jump when == is false
+    bne t0, a0, next_587    # gen_branch_false: jump when == is false
     lw   a0, 28(sp)         # gen_value: load row
     sw   a0, 112(sp)        # gen_call: keep input 1
     lw   a0, 112(sp)        # gen_call: input 1 into a0
     call controllers.on_hello# gen_call: the answer comes back in a0
-    j    endif_556          # gen_if: done so skip the other branches
-next_557:
+    j    endif_586          # gen_if: done so skip the other branches
+next_587:
     lw   a0, 104(sp)        # gen_value: load type
     sw   a0, 116(sp)        # gen_binary: keep the left side of ==
     la   t0, controllers_constants.MSG_DATA# gen_field: the address of controllers_constants.MSG_DATA
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MSG_DATA
     lw   t0, 116(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_558    # gen_branch_false: jump when == is false
+    bne t0, a0, next_588    # gen_branch_false: jump when == is false
     lw   a0, 28(sp)         # gen_value: load row
     sw   a0, 120(sp)        # gen_call: keep input 1
     lw   a0, 40(sp)         # gen_value: load data_length
@@ -9685,14 +10013,14 @@ next_557:
     lw   a0, 120(sp)        # gen_call: input 1 into a0
     lw   a1, 124(sp)        # gen_call: input 2 into a1
     call controllers.on_data# gen_call: the answer comes back in a0
-    j    endif_556          # gen_if: done so skip the other branches
-next_558:
+    j    endif_586          # gen_if: done so skip the other branches
+next_588:
     lw   a0, 104(sp)        # gen_value: load type
     sw   a0, 128(sp)        # gen_binary: keep the left side of ==
     la   t0, controllers_constants.MSG_HEARTBEAT# gen_field: the address of controllers_constants.MSG_HEARTBEAT
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MSG_HEARTBEAT
     lw   t0, 128(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_559    # gen_branch_false: jump when == is false
+    bne t0, a0, next_589    # gen_branch_false: jump when == is false
     lw   a0, 28(sp)         # gen_value: load row
     sw   a0, 132(sp)        # gen_call: keep input 1
     lw   a0, 40(sp)         # gen_value: load data_length
@@ -9700,33 +10028,33 @@ next_558:
     lw   a0, 132(sp)        # gen_call: input 1 into a0
     lw   a1, 136(sp)        # gen_call: input 2 into a1
     call controllers.on_heartbeat# gen_call: the answer comes back in a0
-    j    endif_556          # gen_if: done so skip the other branches
-next_559:
+    j    endif_586          # gen_if: done so skip the other branches
+next_589:
     lw   a0, 104(sp)        # gen_value: load type
     sw   a0, 140(sp)        # gen_binary: keep the left side of ==
     la   t0, controllers_constants.MSG_HOME# gen_field: the address of controllers_constants.MSG_HOME
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MSG_HOME
     lw   t0, 140(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_560    # gen_branch_false: jump when == is false
+    bne t0, a0, next_590    # gen_branch_false: jump when == is false
     lw   a0, 28(sp)         # gen_value: load row
     sw   a0, 144(sp)        # gen_call: keep input 1
     lw   a0, 144(sp)        # gen_call: input 1 into a0
     call controllers.on_home# gen_call: the answer comes back in a0
-    j    endif_556          # gen_if: done so skip the other branches
-next_560:
+    j    endif_586          # gen_if: done so skip the other branches
+next_590:
     lw   a0, 104(sp)        # gen_value: load type
     sw   a0, 148(sp)        # gen_binary: keep the left side of ==
     la   t0, controllers_constants.MSG_GOODBYE# gen_field: the address of controllers_constants.MSG_GOODBYE
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MSG_GOODBYE
     lw   t0, 148(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_561    # gen_branch_false: jump when == is false
+    bne t0, a0, next_591    # gen_branch_false: jump when == is false
     lw   a0, 28(sp)         # gen_value: load row
     sw   a0, 152(sp)        # gen_call: keep input 1
     lw   a0, 152(sp)        # gen_call: input 1 into a0
     call controllers.on_goodbye# gen_call: the answer comes back in a0
-    j    endif_556          # gen_if: done so skip the other branches
-next_561:
-endif_556:
+    j    endif_586          # gen_if: done so skip the other branches
+next_591:
+endif_586:
 controllers.on_packet_end:
     lw   ra, 396(sp)        # gen_function: load the return address back
     addi sp, sp, 400        # gen_function: give the stack chunk back
@@ -9743,8 +10071,8 @@ controllers.handle:
     mv   s1, a1             # gen_function: the input length lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: i lives in this register
-for_562:
-    bge s2, s1, endfor_563  # gen_branch_false: jump when < is false
+for_592:
+    bge s2, s1, endfor_593  # gen_branch_false: jump when < is false
     la   t0, controllers.packet# gen_quick_item: where item 0 is
     add  a0, t0, s2         # gen_quick_item: the address of the item
     sw   a0, 24(sp)         # gen_assign_index: keep the address
@@ -9756,10 +10084,10 @@ for_562:
     lbu  a0, 0(a0)          # gen_index: load the item
     lw   t0, 24(sp)         # gen_assign_index: the address back into t0
     sb   a0, 0(t0)          # gen_assign_index: store it in the item
-step_564:
+step_594:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_562            # gen_for: go check again
-endfor_563:
+    j    for_592            # gen_for: go check again
+endfor_593:
     mv   a0, s1             # gen_value: length from its register
     sw   a0, 32(sp)         # gen_call: keep input 1
     lw   a0, 32(sp)         # gen_call: input 1 into a0
@@ -9775,7 +10103,6 @@ controllers.handle_end:
 .globl controllers.player_of
 controllers.player_of:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input row
     la   a0, controllers.players# gen_address: the address of players
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -9786,14 +10113,12 @@ controllers.player_of:
     lw   a0, 0(a0)          # gen_index: load the item
     j    controllers.player_of_end# gen_return: go to the end of the function
 controllers.player_of_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl controllers.battery_of
 controllers.battery_of:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input row
     la   a0, controllers.batteries# gen_address: the address of batteries
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -9804,7 +10129,6 @@ controllers.battery_of:
     lw   a0, 0(a0)          # gen_index: load the item
     j    controllers.battery_of_end# gen_return: go to the end of the function
 controllers.battery_of_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -9820,9 +10144,9 @@ controllers.take_packets:
     lw   a0, 4(sp)          # gen_call: input 1 into a0
     call exchange.next_packet# gen_call: the answer comes back in a0
     mv   s1, a0             # gen_declare: length lives in this register
-while_565:
+while_595:
     li   a0, 0              # gen_value: the number 0
-    bge a0, s1, endwhile_566# gen_branch_false: jump when > is false
+    bge a0, s1, endwhile_596# gen_branch_false: jump when > is false
     mv   a0, s1             # gen_value: length from its register
     sw   a0, 12(sp)         # gen_call: keep input 1
     lw   a0, 12(sp)         # gen_call: input 1 into a0
@@ -9834,8 +10158,8 @@ while_565:
     lw   a0, 16(sp)         # gen_call: input 1 into a0
     call exchange.next_packet# gen_call: the answer comes back in a0
     mv   s1, a0             # gen_assign: keep it in length
-    j    while_565          # gen_while: go check again
-endwhile_566:
+    j    while_595          # gen_while: go check again
+endwhile_596:
 controllers.take_packets_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   ra, 76(sp)         # gen_function: load the return address back
@@ -9907,10 +10231,10 @@ controllers.check_gone_at:
     sw   a1, 52(sp)         # gen_declare: store the high half of gone_limit
     li   a0, 1              # gen_value: the number 1
     mv   s1, a0             # gen_declare: row lives in this register
-for_567:
+for_597:
     la   t0, controllers_constants.MOST# gen_field: the address of controllers_constants.MOST
     lw   a0, 0(t0)          # gen_field: load controllers_constants.MOST
-    blt a0, s1, endfor_568  # gen_branch_false: jump when <= is false
+    blt a0, s1, endfor_598  # gen_branch_false: jump when <= is false
     la   t0, controllers.players# gen_quick_item: where item 0 is
     slli a0, s1, 2          # gen_quick_item: how far in the item is
     add  a0, t0, a0         # gen_quick_item: the address of the item
@@ -9937,7 +10261,7 @@ for_567:
     li   a0, 0              # gen_value: the number 0
     sub  a0, s2, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
-    beqz a0, skip_572       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_602       # gen_binary: left is false so the right side of and is skipped
     lw   a0, 72(sp)         # gen_wide_value: load the low half of silent
     lw   a1, 76(sp)         # gen_wide_value: load the high half of silent
     sw   a0, 80(sp)         # gen_wide_compare: keep the low half of the left side of >
@@ -9952,13 +10276,13 @@ for_567:
     sltu t4, a0, t0         # gen_wide_compare: 1 if left low > right low
     and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low > right low
     or   a0, t2, t3         # gen_wide_compare: 1 if left > right
-skip_572:
-    beqz a0, next_571       # gen_branch_false: false so jump
+skip_602:
+    beqz a0, next_601       # gen_branch_false: false so jump
     mv   a0, s1             # gen_value: row from its register
     sw   a0, 88(sp)         # gen_call: keep input 1
     lw   a0, 88(sp)         # gen_call: input 1 into a0
     call controllers.free_row# gen_call: the answer comes back in a0
-    la   a0, str_573        # gen_wide_value: the address of the string
+    la   a0, str_603        # gen_wide_value: the address of the string
     li   a1, 24             # gen_wide_value: how many letters it has
     sw   a0, 92(sp)         # gen_call: keep the low half of input 1
     sw   a1, 96(sp)         # gen_call: keep the high half of input 1
@@ -9969,7 +10293,7 @@ skip_572:
     sw   a0, 100(sp)        # gen_call: keep input 1
     lw   a0, 100(sp)        # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_574        # gen_wide_value: the address of the string
+    la   a0, str_604        # gen_wide_value: the address of the string
     li   a1, 14             # gen_wide_value: how many letters it has
     sw   a0, 104(sp)        # gen_call: keep the low half of input 1
     sw   a1, 108(sp)        # gen_call: keep the high half of input 1
@@ -9980,7 +10304,7 @@ skip_572:
     sw   a0, 112(sp)        # gen_call: keep input 1
     lw   a0, 112(sp)        # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_575        # gen_wide_value: the address of the string
+    la   a0, str_605        # gen_wide_value: the address of the string
     li   a1, 5              # gen_wide_value: how many letters it has
     sw   a0, 116(sp)        # gen_call: keep the low half of input 1
     sw   a1, 120(sp)        # gen_call: keep the high half of input 1
@@ -9988,12 +10312,12 @@ skip_572:
     lw   a1, 120(sp)        # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
-    j    endif_570          # gen_if: done so skip the other branches
-next_571:
+    j    endif_600          # gen_if: done so skip the other branches
+next_601:
     li   a0, 0              # gen_value: the number 0
     sub  a0, s2, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
-    beqz a0, skip_578       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_608       # gen_binary: left is false so the right side of and is skipped
     lw   a0, 72(sp)         # gen_wide_value: load the low half of silent
     lw   a1, 76(sp)         # gen_wide_value: load the high half of silent
     sw   a0, 124(sp)        # gen_wide_compare: keep the low half of the left side of >
@@ -10008,8 +10332,8 @@ next_571:
     sltu t4, a0, t0         # gen_wide_compare: 1 if left low > right low
     and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low > right low
     or   a0, t2, t3         # gen_wide_compare: 1 if left > right
-skip_578:
-    beqz a0, skip_577       # gen_binary: left is false so the right side of and is skipped
+skip_608:
+    beqz a0, skip_607       # gen_binary: left is false so the right side of and is skipped
     la   t0, controllers.lost# gen_quick_item: where item 0 is
     slli a0, s1, 2          # gen_quick_item: how far in the item is
     add  a0, t0, a0         # gen_quick_item: the address of the item
@@ -10018,8 +10342,8 @@ skip_578:
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_577:
-    beqz a0, next_576       # gen_branch_false: false so jump
+skip_607:
+    beqz a0, next_606       # gen_branch_false: false so jump
     la   t0, controllers.lost# gen_quick_item: where item 0 is
     slli a0, s1, 2          # gen_quick_item: how far in the item is
     add  a0, t0, a0         # gen_quick_item: the address of the item
@@ -10030,7 +10354,7 @@ skip_577:
     sw   a0, 132(sp)        # gen_call: keep input 1
     lw   a0, 132(sp)        # gen_call: input 1 into a0
     call controllers.clear_player# gen_call: the answer comes back in a0
-    la   a0, str_579        # gen_wide_value: the address of the string
+    la   a0, str_609        # gen_wide_value: the address of the string
     li   a1, 24             # gen_wide_value: how many letters it has
     sw   a0, 136(sp)        # gen_call: keep the low half of input 1
     sw   a1, 140(sp)        # gen_call: keep the high half of input 1
@@ -10041,7 +10365,7 @@ skip_577:
     sw   a0, 144(sp)        # gen_call: keep input 1
     lw   a0, 144(sp)        # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_580        # gen_wide_value: the address of the string
+    la   a0, str_610        # gen_wide_value: the address of the string
     li   a1, 14             # gen_wide_value: how many letters it has
     sw   a0, 148(sp)        # gen_call: keep the low half of input 1
     sw   a1, 152(sp)        # gen_call: keep the high half of input 1
@@ -10052,7 +10376,7 @@ skip_577:
     sw   a0, 156(sp)        # gen_call: keep input 1
     lw   a0, 156(sp)        # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_581        # gen_wide_value: the address of the string
+    la   a0, str_611        # gen_wide_value: the address of the string
     li   a1, 5              # gen_wide_value: how many letters it has
     sw   a0, 160(sp)        # gen_call: keep the low half of input 1
     sw   a1, 164(sp)        # gen_call: keep the high half of input 1
@@ -10060,13 +10384,13 @@ skip_577:
     lw   a1, 164(sp)        # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
-    j    endif_570          # gen_if: done so skip the other branches
-next_576:
-endif_570:
-step_569:
+    j    endif_600          # gen_if: done so skip the other branches
+next_606:
+endif_600:
+step_599:
     addi s1, s1, 1          # gen_register_addi: add straight from the register
-    j    for_567            # gen_for: go check again
-endfor_568:
+    j    for_597            # gen_for: go check again
+endfor_598:
 controllers.check_gone_at_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
@@ -10206,19 +10530,19 @@ exchange.header_check:
     mv   s1, a0             # gen_declare: sum lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: i lives in this register
-for_582:
+for_612:
     la   t0, exchange_constants.CHECK_AT# gen_field: the address of exchange_constants.CHECK_AT
     lw   a0, 0(t0)          # gen_field: load exchange_constants.CHECK_AT
-    bge s2, a0, endfor_583  # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_613  # gen_branch_false: jump when < is false
     mv   a0, s2             # gen_value: i from its register
     sw   a0, 16(sp)         # gen_call: keep input 1
     lw   a0, 16(sp)         # gen_call: input 1 into a0
     call c6_link.get        # gen_call: the answer comes back in a0
     add  s1, s1, a0         # gen_binary: left + right
-step_584:
+step_614:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_582            # gen_for: go check again
-endfor_583:
+    j    for_612            # gen_for: go check again
+endfor_613:
     li   a0, 255            # gen_value: the number 0xFF
     and  a0, s1, a0         # gen_binary: keep the bits that are 1 in both
     j    exchange.header_check_end# gen_return: go to the end of the function
@@ -10232,31 +10556,28 @@ exchange.header_check_end:
 .globl exchange.next_count
 exchange.next_count:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input count
     lw   a0, 0(sp)          # gen_value: load count
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 255            # gen_value: the number 255
-    bne t0, a0, next_586    # gen_branch_false: jump when == is false
+    bne t0, a0, next_616    # gen_branch_false: jump when == is false
     li   a0, 1              # gen_value: the number 1
     j    exchange.next_count_end# gen_return: go to the end of the function
-    j    endif_585          # gen_if: done so skip the other branches
-next_586:
-endif_585:
+    j    endif_615          # gen_if: done so skip the other branches
+next_616:
+endif_615:
     lw   a0, 0(sp)          # gen_value: load count
     mv   t0, a0             # gen_binary: keep the left side of + in t0
     li   a0, 1              # gen_value: the number 1
     add  a0, t0, a0         # gen_binary: left + right
     j    exchange.next_count_end# gen_return: go to the end of the function
 exchange.next_count_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl exchange.out_used
 exchange.out_used:
     addi sp, sp, -48        # gen_function: take the stack chunk
-    sw   ra, 44(sp)         # gen_function: save the return address
     la   a0, exchange.out_write# gen_value: the address of out_write
     lw   a0, 0(a0)          # gen_value: load out_write
     mv   t0, a0             # gen_binary: keep the left side of - in t0
@@ -10275,14 +10596,12 @@ exchange.out_used:
     rem  a0, t0, a0         # gen_binary: what is left over after left / right
     j    exchange.out_used_end# gen_return: go to the end of the function
 exchange.out_used_end:
-    lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl exchange.out_put
 exchange.out_put:
     addi sp, sp, -48        # gen_function: take the stack chunk
-    sw   ra, 44(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input value
     la   a0, exchange.out_ring# gen_address: the address of out_ring
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -10308,14 +10627,12 @@ exchange.out_put:
     la   t0, exchange.out_write# gen_assign: the address of out_write
     sw   a0, 0(t0)          # gen_assign: store it in out_write
 exchange.out_put_end:
-    lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl exchange.out_byte
 exchange.out_byte:
     addi sp, sp, -48        # gen_function: take the stack chunk
-    sw   ra, 44(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input i
     la   a0, exchange.out_ring# gen_address: the address of out_ring
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -10334,7 +10651,6 @@ exchange.out_byte:
     lbu  a0, 0(a0)          # gen_index: load the item
     j    exchange.out_byte_end# gen_return: go to the end of the function
 exchange.out_byte_end:
-    lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -10362,11 +10678,11 @@ exchange.send_message:
     sub  s3, t0, a0         # gen_binary: left - right
     li   a0, 255            # gen_value: the number 255
     slt  a0, a0, s2         # gen_binary: 1 if left > right
-    bnez a0, skip_589       # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_619       # gen_binary: left is true so the right side of or is skipped
     addi a0, s2, 2          # gen_register_addi: add straight from the register
     slt  a0, s3, a0         # gen_binary: 1 if left > right
-skip_589:
-    beqz a0, next_588       # gen_branch_false: false so jump
+skip_619:
+    beqz a0, next_618       # gen_branch_false: false so jump
     la   a0, exchange.out_dropped# gen_value: the address of out_dropped
     lw   a0, 0(a0)          # gen_value: load out_dropped
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -10376,9 +10692,9 @@ skip_589:
     sw   a0, 0(t0)          # gen_assign: store it in out_dropped
     li   a0, 0              # gen_value: false
     j    exchange.send_message_end# gen_return: go to the end of the function
-    j    endif_587          # gen_if: done so skip the other branches
-next_588:
-endif_587:
+    j    endif_617          # gen_if: done so skip the other branches
+next_618:
+endif_617:
     mv   a0, s1             # gen_value: type from its register
     sw   a0, 44(sp)         # gen_call: keep input 1
     lw   a0, 44(sp)         # gen_call: input 1 into a0
@@ -10389,8 +10705,8 @@ endif_587:
     call exchange.out_put   # gen_call: the answer comes back in a0
     li   a0, 0              # gen_value: the number 0
     mv   s4, a0             # gen_declare: i lives in this register
-for_590:
-    bge s4, s2, endfor_591  # gen_branch_false: jump when < is false
+for_620:
+    bge s4, s2, endfor_621  # gen_branch_false: jump when < is false
     lw   a0, 28(sp)         # gen_value: load data
     sw   a0, 56(sp)         # gen_address: keep where item 0 is
     mv   a0, s4             # gen_value: i from its register
@@ -10400,10 +10716,10 @@ for_590:
     sw   a0, 60(sp)         # gen_call: keep input 1
     lw   a0, 60(sp)         # gen_call: input 1 into a0
     call exchange.out_put   # gen_call: the answer comes back in a0
-step_592:
+step_622:
     addi s4, s4, 1          # gen_register_addi: add straight from the register
-    j    for_590            # gen_for: go check again
-endfor_591:
+    j    for_620            # gen_for: go check again
+endfor_621:
     li   a0, 1              # gen_value: true
     j    exchange.send_message_end# gen_return: go to the end of the function
 exchange.send_message_end:
@@ -10426,11 +10742,11 @@ exchange.fill_flight:
     li   a0, 0              # gen_value: the number 0
     la   t0, exchange.flight_bytes# gen_assign: the address of flight_bytes
     sw   a0, 0(t0)          # gen_assign: store it in flight_bytes
-while_593:
+while_623:
     call exchange.out_used  # gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of >= in t0
     li   a0, 2              # gen_value: the number 2
-    blt t0, a0, endwhile_594# gen_branch_false: jump when >= is false
+    blt t0, a0, endwhile_624# gen_branch_false: jump when >= is false
     la   a0, exchange.out_ring# gen_address: the address of out_ring
     sw   a0, 8(sp)          # gen_address: keep where item 0 is
     la   a0, exchange.out_read# gen_value: the address of out_read
@@ -10457,17 +10773,17 @@ while_593:
     la   t0, exchange_constants.OUT_MOST# gen_field: the address of exchange_constants.OUT_MOST
     lw   a0, 0(t0)          # gen_field: load exchange_constants.OUT_MOST
     lw   t0, 20(sp)         # gen_binary: get the left side of > back
-    bge a0, t0, next_596    # gen_branch_false: jump when > is false
+    bge a0, t0, next_626    # gen_branch_false: jump when > is false
     j    exchange.fill_flight_end# gen_return: go to the end of the function
-    j    endif_595          # gen_if: done so skip the other branches
-next_596:
-endif_595:
+    j    endif_625          # gen_if: done so skip the other branches
+next_626:
+endif_625:
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: i lives in this register
-for_597:
+for_627:
     li   a0, 2              # gen_value: the number 2
     add  a0, a0, s1         # gen_binary: left + right
-    bge s2, a0, endfor_598  # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_628  # gen_branch_false: jump when < is false
     la   a0, exchange.flight# gen_address: the address of flight
     sw   a0, 28(sp)         # gen_address: keep where item 0 is
     la   a0, exchange.flight_bytes# gen_value: the address of flight_bytes
@@ -10503,12 +10819,12 @@ for_597:
     rem  a0, t0, a0         # gen_binary: what is left over after left / right
     la   t0, exchange.out_read# gen_assign: the address of out_read
     sw   a0, 0(t0)          # gen_assign: store it in out_read
-step_599:
+step_629:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_597            # gen_for: go check again
-endfor_598:
-    j    while_593          # gen_while: go check again
-endwhile_594:
+    j    for_627            # gen_for: go check again
+endfor_628:
+    j    while_623          # gen_while: go check again
+endwhile_624:
 exchange.fill_flight_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
@@ -10519,7 +10835,6 @@ exchange.fill_flight_end:
 .globl exchange.flight_crc
 exchange.flight_crc:
     addi sp, sp, -176       # gen_function: take the stack chunk
-    sw   ra, 172(sp)        # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -10527,10 +10842,10 @@ exchange.flight_crc:
     mv   s1, a0             # gen_declare: crc lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: i lives in this register
-for_600:
+for_630:
     la   a0, exchange.flight_bytes# gen_value: the address of flight_bytes
     lw   a0, 0(a0)          # gen_value: load flight_bytes
-    bge s2, a0, endfor_601  # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_631  # gen_branch_false: jump when < is false
     la   t0, exchange.flight# gen_quick_item: where item 0 is
     add  a0, t0, s2         # gen_quick_item: the address of the item
     lbu  a0, 0(a0)          # gen_index: load the item
@@ -10540,14 +10855,14 @@ for_600:
     xor  s1, s1, a0         # gen_binary: keep the bits that are different
     li   a0, 0              # gen_value: the number 0
     mv   s3, a0             # gen_declare: bit lives in this register
-for_603:
+for_633:
     li   a0, 8              # gen_value: the number 8
-    bge s3, a0, endfor_604  # gen_branch_false: jump when < is false
+    bge s3, a0, endfor_634  # gen_branch_false: jump when < is false
     li   a0, 32768          # gen_value: the number 0x8000
     and  a0, s1, a0         # gen_binary: keep the bits that are 1 in both
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, next_607    # gen_branch_false: jump when != is false
+    beq t0, a0, next_637    # gen_branch_false: jump when != is false
     li   a0, 1              # gen_value: the number 1
     sll  a0, s1, a0         # gen_binary: move the bits of left up by right places
     mv   t0, a0             # gen_binary: keep the left side of XOR in t0
@@ -10556,29 +10871,28 @@ for_603:
     mv   t0, a0             # gen_binary: keep the left side of AND in t0
     li   a0, 65535          # gen_value: the number 0xFFFF
     and  s1, t0, a0         # gen_binary: keep the bits that are 1 in both
-    j    endif_606          # gen_if: done so skip the other branches
-next_607:
+    j    endif_636          # gen_if: done so skip the other branches
+next_637:
     li   a0, 1              # gen_value: the number 1
     sll  a0, s1, a0         # gen_binary: move the bits of left up by right places
     mv   t0, a0             # gen_binary: keep the left side of AND in t0
     li   a0, 65535          # gen_value: the number 0xFFFF
     and  s1, t0, a0         # gen_binary: keep the bits that are 1 in both
-endif_606:
-step_605:
+endif_636:
+step_635:
     addi s3, s3, 1          # gen_register_addi: add straight from the register
-    j    for_603            # gen_for: go check again
-endfor_604:
-step_602:
+    j    for_633            # gen_for: go check again
+endfor_634:
+step_632:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_600            # gen_for: go check again
-endfor_601:
+    j    for_630            # gen_for: go check again
+endfor_631:
     mv   a0, s1             # gen_value: crc from its register
     j    exchange.flight_crc_end# gen_return: go to the end of the function
 exchange.flight_crc_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 172(sp)        # gen_function: load the return address back
     addi sp, sp, 176        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -10592,13 +10906,13 @@ exchange.put_header:
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    beqz a0, skip_610       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_640       # gen_binary: left is false so the right side of and is skipped
     call exchange.out_used  # gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of > in t0
     li   a0, 0              # gen_value: the number 0
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-skip_610:
-    beqz a0, next_609       # gen_branch_false: false so jump
+skip_640:
+    beqz a0, next_639       # gen_branch_false: false so jump
     call exchange.fill_flight# gen_call: the answer comes back in a0
     li   a0, 0              # gen_value: false
     la   t0, exchange.flight_sent# gen_assign: the address of flight_sent
@@ -10610,9 +10924,9 @@ skip_610:
     call exchange.next_count# gen_call: the answer comes back in a0
     la   t0, exchange.our_count# gen_assign: the address of our_count
     sw   a0, 0(t0)          # gen_assign: store it in our_count
-    j    endif_608          # gen_if: done so skip the other branches
-next_609:
-endif_608:
+    j    endif_638          # gen_if: done so skip the other branches
+next_639:
+endif_638:
     li   a0, 0              # gen_value: the number 0
     la   t0, exchange.announced# gen_assign: the address of announced
     sw   a0, 0(t0)          # gen_assign: store it in announced
@@ -10621,15 +10935,15 @@ endif_608:
     mv   t0, a0             # gen_binary: keep the left side of > in t0
     li   a0, 0              # gen_value: the number 0
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-    beqz a0, skip_613       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_643       # gen_binary: left is false so the right side of and is skipped
     la   a0, exchange.flight_sent# gen_value: the address of flight_sent
     lb   a0, 0(a0)          # gen_value: load flight_sent
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_613:
-    beqz a0, next_612       # gen_branch_false: false so jump
+skip_643:
+    beqz a0, next_642       # gen_branch_false: false so jump
     la   a0, exchange.flight_bytes# gen_value: the address of flight_bytes
     lw   a0, 0(a0)          # gen_value: load flight_bytes
     sw   a0, 4(sp)          # gen_binary: keep the left side of +
@@ -10639,9 +10953,9 @@ skip_613:
     add  a0, t0, a0         # gen_binary: left + right
     la   t0, exchange.announced# gen_assign: the address of announced
     sw   a0, 0(t0)          # gen_assign: store it in announced
-    j    endif_611          # gen_if: done so skip the other branches
-next_612:
-endif_611:
+    j    endif_641          # gen_if: done so skip the other branches
+next_642:
+endif_641:
     la   t0, exchange_constants.MAGIC_AT# gen_field: the address of exchange_constants.MAGIC_AT
     lw   a0, 0(t0)          # gen_field: load exchange_constants.MAGIC_AT
     sw   a0, 8(sp)          # gen_call: keep input 1
@@ -10737,12 +11051,12 @@ exchange.header_ok:
     la   t0, exchange_constants.LINK_MAGIC# gen_field: the address of exchange_constants.LINK_MAGIC
     lw   a0, 0(t0)          # gen_field: load exchange_constants.LINK_MAGIC
     lw   t0, 4(sp)          # gen_binary: get the left side of != back
-    beq t0, a0, next_615    # gen_branch_false: jump when != is false
+    beq t0, a0, next_645    # gen_branch_false: jump when != is false
     li   a0, 0              # gen_value: false
     j    exchange.header_ok_end# gen_return: go to the end of the function
-    j    endif_614          # gen_if: done so skip the other branches
-next_615:
-endif_614:
+    j    endif_644          # gen_if: done so skip the other branches
+next_645:
+endif_644:
     la   t0, exchange_constants.VERSION_AT# gen_field: the address of exchange_constants.VERSION_AT
     lw   a0, 0(t0)          # gen_field: load exchange_constants.VERSION_AT
     sw   a0, 8(sp)          # gen_call: keep input 1
@@ -10752,12 +11066,12 @@ endif_614:
     la   t0, exchange_constants.LINK_VERSION# gen_field: the address of exchange_constants.LINK_VERSION
     lw   a0, 0(t0)          # gen_field: load exchange_constants.LINK_VERSION
     lw   t0, 12(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_617    # gen_branch_false: jump when != is false
+    beq t0, a0, next_647    # gen_branch_false: jump when != is false
     li   a0, 0              # gen_value: false
     j    exchange.header_ok_end# gen_return: go to the end of the function
-    j    endif_616          # gen_if: done so skip the other branches
-next_617:
-endif_616:
+    j    endif_646          # gen_if: done so skip the other branches
+next_647:
+endif_646:
     la   t0, exchange_constants.CHECK_AT# gen_field: the address of exchange_constants.CHECK_AT
     lw   a0, 0(t0)          # gen_field: load exchange_constants.CHECK_AT
     sw   a0, 16(sp)         # gen_call: keep input 1
@@ -10766,12 +11080,12 @@ endif_616:
     sw   a0, 20(sp)         # gen_binary: keep the left side of !=
     call exchange.header_check# gen_call: the answer comes back in a0
     lw   t0, 20(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_619    # gen_branch_false: jump when != is false
+    beq t0, a0, next_649    # gen_branch_false: jump when != is false
     li   a0, 0              # gen_value: false
     j    exchange.header_ok_end# gen_return: go to the end of the function
-    j    endif_618          # gen_if: done so skip the other branches
-next_619:
-endif_618:
+    j    endif_648          # gen_if: done so skip the other branches
+next_649:
+endif_648:
     la   t0, exchange_constants.LENGTH_LOW_AT# gen_field: the address of exchange_constants.LENGTH_LOW_AT
     lw   a0, 0(t0)          # gen_field: load exchange_constants.LENGTH_LOW_AT
     sw   a0, 24(sp)         # gen_call: keep input 1
@@ -10816,8 +11130,8 @@ exchange.body_crc:
     mv   s2, a0             # gen_declare: crc lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s3, a0             # gen_declare: i lives in this register
-for_620:
-    bge s3, s1, endfor_621  # gen_branch_false: jump when < is false
+for_650:
+    bge s3, s1, endfor_651  # gen_branch_false: jump when < is false
     mv   a0, s3             # gen_value: i from its register
     sw   a0, 32(sp)         # gen_call: keep input 1
     lw   a0, 32(sp)         # gen_call: input 1 into a0
@@ -10828,14 +11142,14 @@ for_620:
     xor  s2, s2, a0         # gen_binary: keep the bits that are different
     li   a0, 0              # gen_value: the number 0
     mv   s4, a0             # gen_declare: bit lives in this register
-for_623:
+for_653:
     li   a0, 8              # gen_value: the number 8
-    bge s4, a0, endfor_624  # gen_branch_false: jump when < is false
+    bge s4, a0, endfor_654  # gen_branch_false: jump when < is false
     li   a0, 32768          # gen_value: the number 0x8000
     and  a0, s2, a0         # gen_binary: keep the bits that are 1 in both
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, next_627    # gen_branch_false: jump when != is false
+    beq t0, a0, next_657    # gen_branch_false: jump when != is false
     li   a0, 1              # gen_value: the number 1
     sll  a0, s2, a0         # gen_binary: move the bits of left up by right places
     mv   t0, a0             # gen_binary: keep the left side of XOR in t0
@@ -10844,22 +11158,22 @@ for_623:
     mv   t0, a0             # gen_binary: keep the left side of AND in t0
     li   a0, 65535          # gen_value: the number 0xFFFF
     and  s2, t0, a0         # gen_binary: keep the bits that are 1 in both
-    j    endif_626          # gen_if: done so skip the other branches
-next_627:
+    j    endif_656          # gen_if: done so skip the other branches
+next_657:
     li   a0, 1              # gen_value: the number 1
     sll  a0, s2, a0         # gen_binary: move the bits of left up by right places
     mv   t0, a0             # gen_binary: keep the left side of AND in t0
     li   a0, 65535          # gen_value: the number 0xFFFF
     and  s2, t0, a0         # gen_binary: keep the bits that are 1 in both
-endif_626:
-step_625:
+endif_656:
+step_655:
     addi s4, s4, 1          # gen_register_addi: add straight from the register
-    j    for_623            # gen_for: go check again
-endfor_624:
-step_622:
+    j    for_653            # gen_for: go check again
+endfor_654:
+step_652:
     addi s3, s3, 1          # gen_register_addi: add straight from the register
-    j    for_620            # gen_for: go check again
-endfor_621:
+    j    for_650            # gen_for: go check again
+endfor_651:
     mv   a0, s2             # gen_value: crc from its register
     j    exchange.body_crc_end# gen_return: go to the end of the function
 exchange.body_crc_end:
@@ -10875,7 +11189,6 @@ exchange.body_crc_end:
 .globl exchange.key_space
 exchange.key_space:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     la   a0, exchange.key_write# gen_value: the address of key_write
     lw   a0, 0(a0)          # gen_value: load key_write
     mv   t0, a0             # gen_binary: keep the left side of - in t0
@@ -10903,14 +11216,12 @@ exchange.key_space:
     sub  a0, t0, a0         # gen_binary: left - right
     j    exchange.key_space_end# gen_return: go to the end of the function
 exchange.key_space_end:
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl exchange.keep_key
 exchange.keep_key:
     addi sp, sp, -48        # gen_function: take the stack chunk
-    sw   ra, 44(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input key
     la   a0, exchange.keys  # gen_address: the address of keys
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -10935,14 +11246,12 @@ exchange.keep_key:
     la   t0, exchange.key_write# gen_assign: the address of key_write
     sw   a0, 0(t0)          # gen_assign: store it in key_write
 exchange.keep_key_end:
-    lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl exchange.packet_space
 exchange.packet_space:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     la   a0, exchange.packet_write# gen_value: the address of packet_write
     lw   a0, 0(a0)          # gen_value: load packet_write
     mv   t0, a0             # gen_binary: keep the left side of - in t0
@@ -10970,7 +11279,6 @@ exchange.packet_space:
     sub  a0, t0, a0         # gen_binary: left - right
     j    exchange.packet_space_end# gen_return: go to the end of the function
 exchange.packet_space_end:
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -11010,8 +11318,8 @@ exchange.keep_packet:
     sw   a0, 0(t0)          # gen_assign: store it in packet_write
     li   a0, 0              # gen_value: the number 0
     mv   s3, a0             # gen_declare: i lives in this register
-for_628:
-    bge s3, s2, endfor_629  # gen_branch_false: jump when < is false
+for_658:
+    bge s3, s2, endfor_659  # gen_branch_false: jump when < is false
     la   a0, exchange.packets# gen_address: the address of packets
     sw   a0, 44(sp)         # gen_address: keep where item 0 is
     la   a0, exchange.packet_write# gen_value: the address of packet_write
@@ -11038,10 +11346,10 @@ for_628:
     rem  a0, t0, a0         # gen_binary: what is left over after left / right
     la   t0, exchange.packet_write# gen_assign: the address of packet_write
     sw   a0, 0(t0)          # gen_assign: store it in packet_write
-step_630:
+step_660:
     addi s3, s3, 1          # gen_register_addi: add straight from the register
-    j    for_628            # gen_for: go check again
-endfor_629:
+    j    for_658            # gen_for: go check again
+endfor_659:
 exchange.keep_packet_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
@@ -11066,9 +11374,9 @@ exchange.count_keys:
     mv   s2, a0             # gen_declare: found lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s3, a0             # gen_declare: at lives in this register
-while_631:
+while_661:
     addi a0, s3, 2          # gen_register_addi: add straight from the register
-    blt s1, a0, endwhile_632# gen_branch_false: jump when <= is false
+    blt s1, a0, endwhile_662# gen_branch_false: jump when <= is false
     addi a0, s3, 1          # gen_register_addi: add straight from the register
     sw   a0, 32(sp)         # gen_call: keep input 1
     lw   a0, 32(sp)         # gen_call: input 1 into a0
@@ -11076,12 +11384,12 @@ while_631:
     mv   s4, a0             # gen_declare: length lives in this register
     addi a0, s3, 2          # gen_register_addi: add straight from the register
     add  a0, a0, s4         # gen_binary: left + right
-    bge s1, a0, next_634    # gen_branch_false: jump when > is false
+    bge s1, a0, next_664    # gen_branch_false: jump when > is false
     mv   a0, s2             # gen_value: found from its register
     j    exchange.count_keys_end# gen_return: go to the end of the function
-    j    endif_633          # gen_if: done so skip the other branches
-next_634:
-endif_633:
+    j    endif_663          # gen_if: done so skip the other branches
+next_664:
+endif_663:
     mv   a0, s3             # gen_value: at from its register
     sw   a0, 40(sp)         # gen_call: keep input 1
     lw   a0, 40(sp)         # gen_call: input 1 into a0
@@ -11090,15 +11398,15 @@ endif_633:
     la   t0, exchange_constants.KEY_MESSAGE# gen_field: the address of exchange_constants.KEY_MESSAGE
     lw   a0, 0(t0)          # gen_field: load exchange_constants.KEY_MESSAGE
     lw   t0, 44(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_636    # gen_branch_false: jump when == is false
+    bne t0, a0, next_666    # gen_branch_false: jump when == is false
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    endif_635          # gen_if: done so skip the other branches
-next_636:
-endif_635:
+    j    endif_665          # gen_if: done so skip the other branches
+next_666:
+endif_665:
     addi a0, s3, 2          # gen_register_addi: add straight from the register
     add  s3, a0, s4         # gen_binary: left + right
-    j    while_631          # gen_while: go check again
-endwhile_632:
+    j    while_661          # gen_while: go check again
+endwhile_662:
     mv   a0, s2             # gen_value: found from its register
     j    exchange.count_keys_end# gen_return: go to the end of the function
 exchange.count_keys_end:
@@ -11125,9 +11433,9 @@ exchange.count_packet_bytes:
     mv   s2, a0             # gen_declare: needed lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s3, a0             # gen_declare: at lives in this register
-while_637:
+while_667:
     addi a0, s3, 2          # gen_register_addi: add straight from the register
-    blt s1, a0, endwhile_638# gen_branch_false: jump when <= is false
+    blt s1, a0, endwhile_668# gen_branch_false: jump when <= is false
     addi a0, s3, 1          # gen_register_addi: add straight from the register
     sw   a0, 32(sp)         # gen_call: keep input 1
     lw   a0, 32(sp)         # gen_call: input 1 into a0
@@ -11135,12 +11443,12 @@ while_637:
     mv   s4, a0             # gen_declare: length lives in this register
     addi a0, s3, 2          # gen_register_addi: add straight from the register
     add  a0, a0, s4         # gen_binary: left + right
-    bge s1, a0, next_640    # gen_branch_false: jump when > is false
+    bge s1, a0, next_670    # gen_branch_false: jump when > is false
     mv   a0, s2             # gen_value: needed from its register
     j    exchange.count_packet_bytes_end# gen_return: go to the end of the function
-    j    endif_639          # gen_if: done so skip the other branches
-next_640:
-endif_639:
+    j    endif_669          # gen_if: done so skip the other branches
+next_670:
+endif_669:
     mv   a0, s3             # gen_value: at from its register
     sw   a0, 40(sp)         # gen_call: keep input 1
     lw   a0, 40(sp)         # gen_call: input 1 into a0
@@ -11149,16 +11457,16 @@ endif_639:
     la   t0, exchange_constants.RADIO_MESSAGE# gen_field: the address of exchange_constants.RADIO_MESSAGE
     lw   a0, 0(t0)          # gen_field: load exchange_constants.RADIO_MESSAGE
     lw   t0, 44(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_642    # gen_branch_false: jump when == is false
+    bne t0, a0, next_672    # gen_branch_false: jump when == is false
     addi a0, s2, 1          # gen_register_addi: add straight from the register
     add  s2, a0, s4         # gen_binary: left + right
-    j    endif_641          # gen_if: done so skip the other branches
-next_642:
-endif_641:
+    j    endif_671          # gen_if: done so skip the other branches
+next_672:
+endif_671:
     addi a0, s3, 2          # gen_register_addi: add straight from the register
     add  s3, a0, s4         # gen_binary: left + right
-    j    while_637          # gen_while: go check again
-endwhile_638:
+    j    while_667          # gen_while: go check again
+endwhile_668:
     mv   a0, s2             # gen_value: needed from its register
     j    exchange.count_packet_bytes_end# gen_return: go to the end of the function
 exchange.count_packet_bytes_end:
@@ -11183,9 +11491,9 @@ exchange.read_messages:
     mv   s1, a0             # gen_function: the input count lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: at lives in this register
-while_643:
+while_673:
     addi a0, s2, 2          # gen_register_addi: add straight from the register
-    blt s1, a0, endwhile_644# gen_branch_false: jump when <= is false
+    blt s1, a0, endwhile_674# gen_branch_false: jump when <= is false
     mv   a0, s2             # gen_value: at from its register
     sw   a0, 28(sp)         # gen_call: keep input 1
     lw   a0, 28(sp)         # gen_call: input 1 into a0
@@ -11198,21 +11506,21 @@ while_643:
     mv   s4, a0             # gen_declare: length lives in this register
     addi a0, s2, 2          # gen_register_addi: add straight from the register
     add  a0, a0, s4         # gen_binary: left + right
-    bge s1, a0, next_646    # gen_branch_false: jump when > is false
+    bge s1, a0, next_676    # gen_branch_false: jump when > is false
     j    exchange.read_messages_end# gen_return: go to the end of the function
-    j    endif_645          # gen_if: done so skip the other branches
-next_646:
-endif_645:
+    j    endif_675          # gen_if: done so skip the other branches
+next_676:
+endif_675:
     la   t0, exchange_constants.KEY_MESSAGE# gen_field: the address of exchange_constants.KEY_MESSAGE
     lw   a0, 0(t0)          # gen_field: load exchange_constants.KEY_MESSAGE
     sub  a0, s3, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    beqz a0, skip_649       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_679       # gen_binary: left is false so the right side of and is skipped
     li   a0, 1              # gen_value: the number 1
     slt  a0, s4, a0         # gen_binary: 1 if left < right
     xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
-skip_649:
-    beqz a0, next_648       # gen_branch_false: false so jump
+skip_679:
+    beqz a0, next_678       # gen_branch_false: false so jump
     addi a0, s2, 2          # gen_register_addi: add straight from the register
     sw   a0, 44(sp)         # gen_call: keep input 1
     lw   a0, 44(sp)         # gen_call: input 1 into a0
@@ -11220,18 +11528,18 @@ skip_649:
     sw   a0, 48(sp)         # gen_call: keep input 1
     lw   a0, 48(sp)         # gen_call: input 1 into a0
     call exchange.keep_key  # gen_call: the answer comes back in a0
-    j    endif_647          # gen_if: done so skip the other branches
-next_648:
+    j    endif_677          # gen_if: done so skip the other branches
+next_678:
     la   t0, exchange_constants.RADIO_MESSAGE# gen_field: the address of exchange_constants.RADIO_MESSAGE
     lw   a0, 0(t0)          # gen_field: load exchange_constants.RADIO_MESSAGE
     sub  a0, s3, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    beqz a0, skip_651       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_681       # gen_binary: left is false so the right side of and is skipped
     li   a0, 1              # gen_value: the number 1
     slt  a0, s4, a0         # gen_binary: 1 if left < right
     xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
-skip_651:
-    beqz a0, next_650       # gen_branch_false: false so jump
+skip_681:
+    beqz a0, next_680       # gen_branch_false: false so jump
     addi a0, s2, 2          # gen_register_addi: add straight from the register
     sw   a0, 52(sp)         # gen_call: keep input 1
     mv   a0, s4             # gen_value: length from its register
@@ -11239,13 +11547,13 @@ skip_651:
     lw   a0, 52(sp)         # gen_call: input 1 into a0
     lw   a1, 56(sp)         # gen_call: input 2 into a1
     call exchange.keep_packet# gen_call: the answer comes back in a0
-    j    endif_647          # gen_if: done so skip the other branches
-next_650:
-endif_647:
+    j    endif_677          # gen_if: done so skip the other branches
+next_680:
+endif_677:
     addi a0, s2, 2          # gen_register_addi: add straight from the register
     add  s2, a0, s4         # gen_binary: left + right
-    j    while_643          # gen_while: go check again
-endwhile_644:
+    j    while_673          # gen_while: go check again
+endwhile_674:
 exchange.read_messages_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
@@ -11277,7 +11585,7 @@ exchange.do_headers:
     call exchange.header_ok # gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
-    bne t0, a0, next_653    # gen_branch_false: jump when == is false
+    bne t0, a0, next_683    # gen_branch_false: jump when == is false
     la   a0, exchange.bad_headers# gen_value: the address of bad_headers
     lw   a0, 0(a0)          # gen_value: load bad_headers
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -11286,9 +11594,9 @@ exchange.do_headers:
     la   t0, exchange.bad_headers# gen_assign: the address of bad_headers
     sw   a0, 0(t0)          # gen_assign: store it in bad_headers
     j    exchange.do_headers_end# gen_return: go to the end of the function
-    j    endif_652          # gen_if: done so skip the other branches
-next_653:
-endif_652:
+    j    endif_682          # gen_if: done so skip the other branches
+next_683:
+endif_682:
     la   t0, exchange_constants.LENGTH_LOW_AT# gen_field: the address of exchange_constants.LENGTH_LOW_AT
     lw   a0, 0(t0)          # gen_field: load exchange_constants.LENGTH_LOW_AT
     sw   a0, 12(sp)         # gen_call: keep input 1
@@ -11324,19 +11632,19 @@ endif_652:
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     la   a0, exchange.c6_session# gen_value: the address of c6_session
     lw   a0, 0(a0)          # gen_value: load c6_session
-    beq t0, a0, next_655    # gen_branch_false: jump when != is false
+    beq t0, a0, next_685    # gen_branch_false: jump when != is false
     lw   a0, 32(sp)         # gen_value: load session_now
     la   t0, exchange.c6_session# gen_assign: the address of c6_session
     sw   a0, 0(t0)          # gen_assign: store it in c6_session
     li   a0, 0              # gen_value: the number 0
     la   t0, exchange.last_c6_count# gen_assign: the address of last_c6_count
     sw   a0, 0(t0)          # gen_assign: store it in last_c6_count
-    j    endif_654          # gen_if: done so skip the other branches
-next_655:
-endif_654:
+    j    endif_684          # gen_if: done so skip the other branches
+next_685:
+endif_684:
     la   a0, exchange.flight_sent# gen_value: the address of flight_sent
     lb   a0, 0(a0)          # gen_value: load flight_sent
-    beqz a0, next_657       # gen_branch_false: false so jump
+    beqz a0, next_687       # gen_branch_false: false so jump
     la   t0, exchange_constants.ACK_AT# gen_field: the address of exchange_constants.ACK_AT
     lw   a0, 0(t0)          # gen_field: load exchange_constants.ACK_AT
     sw   a0, 36(sp)         # gen_call: keep input 1
@@ -11345,12 +11653,12 @@ endif_654:
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     la   a0, exchange.our_count# gen_value: the address of our_count
     lw   a0, 0(a0)          # gen_value: load our_count
-    bne t0, a0, next_659    # gen_branch_false: jump when == is false
+    bne t0, a0, next_689    # gen_branch_false: jump when == is false
     li   a0, 0              # gen_value: the number 0
     la   t0, exchange.flight_bytes# gen_assign: the address of flight_bytes
     sw   a0, 0(t0)          # gen_assign: store it in flight_bytes
-    j    endif_658          # gen_if: done so skip the other branches
-next_659:
+    j    endif_688          # gen_if: done so skip the other branches
+next_689:
     la   a0, exchange.resends# gen_value: the address of resends
     lw   a0, 0(a0)          # gen_value: load resends
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -11358,13 +11666,13 @@ next_659:
     add  a0, t0, a0         # gen_binary: left + right
     la   t0, exchange.resends# gen_assign: the address of resends
     sw   a0, 0(t0)          # gen_assign: store it in resends
-endif_658:
+endif_688:
     li   a0, 0              # gen_value: false
     la   t0, exchange.flight_sent# gen_assign: the address of flight_sent
     sb   a0, 0(t0)          # gen_assign: store it in flight_sent
-    j    endif_656          # gen_if: done so skip the other branches
-next_657:
-endif_656:
+    j    endif_686          # gen_if: done so skip the other branches
+next_687:
+endif_686:
     la   a0, exchange.c6_bytes# gen_value: the address of c6_bytes
     lw   a0, 0(a0)          # gen_value: load c6_bytes
     la   t0, exchange.body_bytes# gen_assign: the address of body_bytes
@@ -11374,19 +11682,19 @@ endif_656:
     mv   t0, a0             # gen_binary: keep the left side of > in t0
     la   a0, exchange.body_bytes# gen_value: the address of body_bytes
     lw   a0, 0(a0)          # gen_value: load body_bytes
-    bge a0, t0, next_661    # gen_branch_false: jump when > is false
+    bge a0, t0, next_691    # gen_branch_false: jump when > is false
     la   a0, exchange.announced# gen_value: the address of announced
     lw   a0, 0(a0)          # gen_value: load announced
     la   t0, exchange.body_bytes# gen_assign: the address of body_bytes
     sw   a0, 0(t0)          # gen_assign: store it in body_bytes
-    j    endif_660          # gen_if: done so skip the other branches
-next_661:
-endif_660:
+    j    endif_690          # gen_if: done so skip the other branches
+next_691:
+endif_690:
     la   a0, exchange.body_bytes# gen_value: the address of body_bytes
     lw   a0, 0(a0)          # gen_value: load body_bytes
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_663    # gen_branch_false: jump when == is false
+    bne t0, a0, next_693    # gen_branch_false: jump when == is false
     la   a0, exchange.exchanges# gen_value: the address of exchanges
     lw   a0, 0(a0)          # gen_value: load exchanges
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -11395,9 +11703,9 @@ endif_660:
     la   t0, exchange.exchanges# gen_assign: the address of exchanges
     sw   a0, 0(t0)          # gen_assign: store it in exchanges
     j    exchange.do_headers_end# gen_return: go to the end of the function
-    j    endif_662          # gen_if: done so skip the other branches
-next_663:
-endif_662:
+    j    endif_692          # gen_if: done so skip the other branches
+next_693:
+endif_692:
     li   a0, 1              # gen_choice: LinkState::WaitingBody is 1
     la   t0, exchange.state # gen_assign: the address of state
     sw   a0, 0(t0)          # gen_assign: store it in state
@@ -11424,13 +11732,13 @@ exchange.put_body:
     lw   a0, 0(a0)          # gen_value: load announced
     mv   t0, a0             # gen_binary: keep the left side of > in t0
     li   a0, 0              # gen_value: the number 0
-    bge a0, t0, next_665    # gen_branch_false: jump when > is false
+    bge a0, t0, next_695    # gen_branch_false: jump when > is false
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: i lives in this register
-for_666:
+for_696:
     la   a0, exchange.flight_bytes# gen_value: the address of flight_bytes
     lw   a0, 0(a0)          # gen_value: load flight_bytes
-    bge s2, a0, endfor_667  # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_697  # gen_branch_false: jump when < is false
     mv   a0, s2             # gen_value: i from its register
     sw   a0, 24(sp)         # gen_call: keep input 1
     la   t0, exchange.flight# gen_quick_item: where item 0 is
@@ -11440,10 +11748,10 @@ for_666:
     lw   a0, 24(sp)         # gen_call: input 1 into a0
     lw   a1, 28(sp)         # gen_call: input 2 into a1
     call c6_link.put        # gen_call: the answer comes back in a0
-step_668:
+step_698:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_666            # gen_for: go check again
-endfor_667:
+    j    for_696            # gen_for: go check again
+endfor_697:
     call exchange.flight_crc# gen_call: the answer comes back in a0
     mv   s2, a0             # gen_declare: crc lives in this register
     la   a0, exchange.flight_bytes# gen_value: the address of flight_bytes
@@ -11470,15 +11778,15 @@ endfor_667:
     la   a0, exchange.announced# gen_value: the address of announced
     lw   a0, 0(a0)          # gen_value: load announced
     mv   s1, a0             # gen_assign: keep it in at
-    j    endif_664          # gen_if: done so skip the other branches
-next_665:
-endif_664:
+    j    endif_694          # gen_if: done so skip the other branches
+next_695:
+endif_694:
     mv   a0, s1             # gen_value: at from its register
     mv   s2, a0             # gen_declare: i lives in this register
-for_669:
+for_699:
     la   a0, exchange.body_bytes# gen_value: the address of body_bytes
     lw   a0, 0(a0)          # gen_value: load body_bytes
-    bge s2, a0, endfor_670  # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_700  # gen_branch_false: jump when < is false
     mv   a0, s2             # gen_value: i from its register
     sw   a0, 56(sp)         # gen_call: keep input 1
     li   a0, 0              # gen_value: the number 0
@@ -11486,10 +11794,10 @@ for_669:
     lw   a0, 56(sp)         # gen_call: input 1 into a0
     lw   a1, 60(sp)         # gen_call: input 2 into a1
     call c6_link.put        # gen_call: the answer comes back in a0
-step_671:
+step_701:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_669            # gen_for: go check again
-endfor_670:
+    j    for_699            # gen_for: go check again
+endfor_700:
 exchange.put_body_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
@@ -11531,22 +11839,22 @@ exchange.do_body:
     lw   a0, 0(a0)          # gen_value: load announced
     mv   t0, a0             # gen_binary: keep the left side of > in t0
     li   a0, 0              # gen_value: the number 0
-    bge a0, t0, next_673    # gen_branch_false: jump when > is false
+    bge a0, t0, next_703    # gen_branch_false: jump when > is false
     li   a0, 1              # gen_value: true
     la   t0, exchange.flight_sent# gen_assign: the address of flight_sent
     sb   a0, 0(t0)          # gen_assign: store it in flight_sent
-    j    endif_672          # gen_if: done so skip the other branches
-next_673:
-endif_672:
+    j    endif_702          # gen_if: done so skip the other branches
+next_703:
+endif_702:
     la   a0, exchange.c6_bytes# gen_value: the address of c6_bytes
     lw   a0, 0(a0)          # gen_value: load c6_bytes
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_675    # gen_branch_false: jump when == is false
+    bne t0, a0, next_705    # gen_branch_false: jump when == is false
     j    exchange.do_body_end# gen_return: go to the end of the function
-    j    endif_674          # gen_if: done so skip the other branches
-next_675:
-endif_674:
+    j    endif_704          # gen_if: done so skip the other branches
+next_705:
+endif_704:
     la   a0, exchange.c6_bytes# gen_value: the address of c6_bytes
     lw   a0, 0(a0)          # gen_value: load c6_bytes
     sw   a0, 12(sp)         # gen_binary: keep the left side of -
@@ -11558,7 +11866,7 @@ endif_674:
     lw   a0, 16(sp)         # gen_value: load messages
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 0              # gen_value: the number 0
-    bge t0, a0, next_677    # gen_branch_false: jump when < is false
+    bge t0, a0, next_707    # gen_branch_false: jump when < is false
     la   a0, exchange.bad_bodies# gen_value: the address of bad_bodies
     lw   a0, 0(a0)          # gen_value: load bad_bodies
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -11567,9 +11875,9 @@ endif_674:
     la   t0, exchange.bad_bodies# gen_assign: the address of bad_bodies
     sw   a0, 0(t0)          # gen_assign: store it in bad_bodies
     j    exchange.do_body_end# gen_return: go to the end of the function
-    j    endif_676          # gen_if: done so skip the other branches
-next_677:
-endif_676:
+    j    endif_706          # gen_if: done so skip the other branches
+next_707:
+endif_706:
     lw   a0, 16(sp)         # gen_value: load messages
     sw   a0, 20(sp)         # gen_call: keep input 1
     lw   a0, 20(sp)         # gen_call: input 1 into a0
@@ -11594,7 +11902,7 @@ endif_676:
     call exchange.body_crc  # gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     lw   a0, 32(sp)         # gen_value: load sent_crc
-    beq t0, a0, next_679    # gen_branch_false: jump when != is false
+    beq t0, a0, next_709    # gen_branch_false: jump when != is false
     la   a0, exchange.bad_bodies# gen_value: the address of bad_bodies
     lw   a0, 0(a0)          # gen_value: load bad_bodies
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -11603,15 +11911,15 @@ endif_676:
     la   t0, exchange.bad_bodies# gen_assign: the address of bad_bodies
     sw   a0, 0(t0)          # gen_assign: store it in bad_bodies
     j    exchange.do_body_end# gen_return: go to the end of the function
-    j    endif_678          # gen_if: done so skip the other branches
-next_679:
-endif_678:
+    j    endif_708          # gen_if: done so skip the other branches
+next_709:
+endif_708:
     la   a0, exchange.c6_count# gen_value: the address of c6_count
     lw   a0, 0(a0)          # gen_value: load c6_count
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     la   a0, exchange.last_c6_count# gen_value: the address of last_c6_count
     lw   a0, 0(a0)          # gen_value: load last_c6_count
-    bne t0, a0, next_681    # gen_branch_false: jump when == is false
+    bne t0, a0, next_711    # gen_branch_false: jump when == is false
     la   a0, exchange.duplicates# gen_value: the address of duplicates
     lw   a0, 0(a0)          # gen_value: load duplicates
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -11620,9 +11928,9 @@ endif_678:
     la   t0, exchange.duplicates# gen_assign: the address of duplicates
     sw   a0, 0(t0)          # gen_assign: store it in duplicates
     j    exchange.do_body_end# gen_return: go to the end of the function
-    j    endif_680          # gen_if: done so skip the other branches
-next_681:
-endif_680:
+    j    endif_710          # gen_if: done so skip the other branches
+next_711:
+endif_710:
     lw   a0, 16(sp)         # gen_value: load messages
     sw   a0, 40(sp)         # gen_call: keep input 1
     lw   a0, 40(sp)         # gen_call: input 1 into a0
@@ -11631,7 +11939,7 @@ endif_680:
     call exchange.key_space # gen_call: the answer comes back in a0
     lw   t0, 44(sp)         # gen_binary: get the left side of > back
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-    bnez a0, skip_684       # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_714       # gen_binary: left is true so the right side of or is skipped
     lw   a0, 16(sp)         # gen_value: load messages
     sw   a0, 48(sp)         # gen_call: keep input 1
     lw   a0, 48(sp)         # gen_call: input 1 into a0
@@ -11640,8 +11948,8 @@ endif_680:
     call exchange.packet_space# gen_call: the answer comes back in a0
     lw   t0, 52(sp)         # gen_binary: get the left side of > back
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-skip_684:
-    beqz a0, next_683       # gen_branch_false: false so jump
+skip_714:
+    beqz a0, next_713       # gen_branch_false: false so jump
     la   a0, exchange.refused# gen_value: the address of refused
     lw   a0, 0(a0)          # gen_value: load refused
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -11650,9 +11958,9 @@ skip_684:
     la   t0, exchange.refused# gen_assign: the address of refused
     sw   a0, 0(t0)          # gen_assign: store it in refused
     j    exchange.do_body_end# gen_return: go to the end of the function
-    j    endif_682          # gen_if: done so skip the other branches
-next_683:
-endif_682:
+    j    endif_712          # gen_if: done so skip the other branches
+next_713:
+endif_712:
     lw   a0, 16(sp)         # gen_value: load messages
     sw   a0, 56(sp)         # gen_call: keep input 1
     lw   a0, 56(sp)         # gen_call: input 1 into a0
@@ -11676,12 +11984,12 @@ exchange.on_attn:
     sw   a0, 0(sp)          # gen_binary: keep the left side of ==
     li   a0, 0              # gen_choice: LinkState::Idle is 0
     lw   t0, 0(sp)          # gen_binary: get the left side of == back
-    bne t0, a0, next_686    # gen_branch_false: jump when == is false
+    bne t0, a0, next_716    # gen_branch_false: jump when == is false
     call exchange.do_headers# gen_call: the answer comes back in a0
-    j    endif_685          # gen_if: done so skip the other branches
-next_686:
+    j    endif_715          # gen_if: done so skip the other branches
+next_716:
     call exchange.do_body   # gen_call: the answer comes back in a0
-endif_685:
+endif_715:
 exchange.on_attn_end:
     lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
@@ -11696,7 +12004,7 @@ exchange.drop_old_exchange:
     sw   a0, 0(sp)          # gen_binary: keep the left side of ==
     li   a0, 1              # gen_choice: LinkState::WaitingBody is 1
     lw   t0, 0(sp)          # gen_binary: get the left side of == back
-    bne t0, a0, next_688    # gen_branch_false: jump when == is false
+    bne t0, a0, next_718    # gen_branch_false: jump when == is false
     call clock.timer_now    # gen_call: the answer comes back in a0
     sw   a0, 4(sp)          # gen_wide_binary: keep the low half of the left side of -
     sw   a1, 8(sp)          # gen_wide_binary: keep the high half of the left side of -
@@ -11730,7 +12038,7 @@ exchange.drop_old_exchange:
     sltu t4, a0, t0         # gen_wide_compare: 1 if left low > right low
     and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low > right low
     or   a0, t2, t3         # gen_wide_compare: 1 if left > right
-    beqz a0, next_690       # gen_branch_false: false so jump
+    beqz a0, next_720       # gen_branch_false: false so jump
     li   a0, 0              # gen_choice: LinkState::Idle is 0
     la   t0, exchange.state # gen_assign: the address of state
     sw   a0, 0(t0)          # gen_assign: store it in state
@@ -11741,12 +12049,12 @@ exchange.drop_old_exchange:
     add  a0, t0, a0         # gen_binary: left + right
     la   t0, exchange.timeouts# gen_assign: the address of timeouts
     sw   a0, 0(t0)          # gen_assign: store it in timeouts
-    j    endif_689          # gen_if: done so skip the other branches
-next_690:
-endif_689:
-    j    endif_687          # gen_if: done so skip the other branches
-next_688:
-endif_687:
+    j    endif_719          # gen_if: done so skip the other branches
+next_720:
+endif_719:
+    j    endif_717          # gen_if: done so skip the other branches
+next_718:
+endif_717:
 exchange.drop_old_exchange_end:
     lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
@@ -11755,19 +12063,18 @@ exchange.drop_old_exchange_end:
 .globl exchange.next_key
 exchange.next_key:
     addi sp, sp, -48        # gen_function: take the stack chunk
-    sw   ra, 44(sp)         # gen_function: save the return address
     la   a0, exchange.key_read# gen_value: the address of key_read
     lw   a0, 0(a0)          # gen_value: load key_read
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     la   a0, exchange.key_write# gen_value: the address of key_write
     lw   a0, 0(a0)          # gen_value: load key_write
-    bne t0, a0, next_692    # gen_branch_false: jump when == is false
+    bne t0, a0, next_722    # gen_branch_false: jump when == is false
     li   a0, 1              # gen_value: the number 1
     neg  a0, a0             # gen_unary: flip the sign
     j    exchange.next_key_end# gen_return: go to the end of the function
-    j    endif_691          # gen_if: done so skip the other branches
-next_692:
-endif_691:
+    j    endif_721          # gen_if: done so skip the other branches
+next_722:
+endif_721:
     la   a0, exchange.keys  # gen_address: the address of keys
     sw   a0, 0(sp)          # gen_address: keep where item 0 is
     la   a0, exchange.key_read# gen_value: the address of key_read
@@ -11792,14 +12099,12 @@ endif_691:
     lw   a0, 4(sp)          # gen_value: load key
     j    exchange.next_key_end# gen_return: go to the end of the function
 exchange.next_key_end:
-    lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl exchange.next_packet
 exchange.next_packet:
     addi sp, sp, -128       # gen_function: take the stack chunk
-    sw   ra, 124(sp)        # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   a0, 8(sp)          # gen_function: store the input out
@@ -11808,12 +12113,12 @@ exchange.next_packet:
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     la   a0, exchange.packet_write# gen_value: the address of packet_write
     lw   a0, 0(a0)          # gen_value: load packet_write
-    bne t0, a0, next_694    # gen_branch_false: jump when == is false
+    bne t0, a0, next_724    # gen_branch_false: jump when == is false
     li   a0, 0              # gen_value: the number 0
     j    exchange.next_packet_end# gen_return: go to the end of the function
-    j    endif_693          # gen_if: done so skip the other branches
-next_694:
-endif_693:
+    j    endif_723          # gen_if: done so skip the other branches
+next_724:
+endif_723:
     la   a0, exchange.packets# gen_address: the address of packets
     sw   a0, 12(sp)         # gen_address: keep where item 0 is
     la   a0, exchange.packet_read# gen_value: the address of packet_read
@@ -11836,8 +12141,8 @@ endif_693:
     sw   a0, 0(t0)          # gen_assign: store it in packet_read
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: i lives in this register
-for_695:
-    bge s2, s1, endfor_696  # gen_branch_false: jump when < is false
+for_725:
+    bge s2, s1, endfor_726  # gen_branch_false: jump when < is false
     lw   a0, 8(sp)          # gen_value: load out
     sw   a0, 28(sp)         # gen_address: keep where item 0 is
     mv   a0, s2             # gen_value: i from its register
@@ -11865,16 +12170,15 @@ for_695:
     rem  a0, t0, a0         # gen_binary: what is left over after left / right
     la   t0, exchange.packet_read# gen_assign: the address of packet_read
     sw   a0, 0(t0)          # gen_assign: store it in packet_read
-step_697:
+step_727:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_695            # gen_for: go check again
-endfor_696:
+    j    for_725            # gen_for: go check again
+endfor_726:
     mv   a0, s1             # gen_value: length from its register
     j    exchange.next_packet_end# gen_return: go to the end of the function
 exchange.next_packet_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
-    lw   ra, 124(sp)        # gen_function: load the return address back
     addi sp, sp, 128        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -11950,7 +12254,6 @@ c6_link.start_end:
 .globl c6_link.select
 c6_link.select:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     sb   a0, 0(sp)          # gen_function: store the input on
     la   t0, c6_link_constants.LINK_BASE# gen_field: the address of c6_link_constants.LINK_BASE
     lw   a0, 0(t0)          # gen_field: load c6_link_constants.LINK_BASE
@@ -11962,7 +12265,7 @@ c6_link.select:
     lw   a0, 0(a0)          # gen_load: load from the address
     sw   a0, 8(sp)          # gen_declare: store it in control
     lb   a0, 0(sp)          # gen_value: load on
-    beqz a0, next_699       # gen_branch_false: false so jump
+    beqz a0, next_729       # gen_branch_false: false so jump
     lw   a0, 8(sp)          # gen_value: load control
     sw   a0, 12(sp)         # gen_binary: keep the left side of OR
     la   t0, c6_link_constants.SELECT_BIT# gen_field: the address of c6_link_constants.SELECT_BIT
@@ -11970,8 +12273,8 @@ c6_link.select:
     lw   t0, 12(sp)         # gen_binary: get the left side of OR back
     or   a0, t0, a0         # gen_binary: keep the bits that are 1 in either
     sw   a0, 8(sp)          # gen_assign: store it in control
-    j    endif_698          # gen_if: done so skip the other branches
-next_699:
+    j    endif_728          # gen_if: done so skip the other branches
+next_729:
     lw   a0, 8(sp)          # gen_value: load control
     sw   a0, 16(sp)         # gen_binary: keep the left side of AND
     la   t0, c6_link_constants.SELECT_BIT# gen_field: the address of c6_link_constants.SELECT_BIT
@@ -11980,7 +12283,7 @@ next_699:
     lw   t0, 16(sp)         # gen_binary: get the left side of AND back
     and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
     sw   a0, 8(sp)          # gen_assign: store it in control
-endif_698:
+endif_728:
     la   t0, c6_link_constants.LINK_BASE# gen_field: the address of c6_link_constants.LINK_BASE
     lw   a0, 0(t0)          # gen_field: load c6_link_constants.LINK_BASE
     sw   a0, 20(sp)         # gen_binary: keep the left side of +
@@ -11993,14 +12296,12 @@ endif_698:
     lw   t0, 24(sp)         # gen_store: the address back into t0
     sw   a0, 0(t0)          # gen_store: store it at the address
 c6_link.select_end:
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl c6_link.interrupt_on
 c6_link.interrupt_on:
     addi sp, sp, -48        # gen_function: take the stack chunk
-    sw   ra, 44(sp)         # gen_function: save the return address
     la   t0, c6_link_constants.LINK_BASE# gen_field: the address of c6_link_constants.LINK_BASE
     lw   a0, 0(t0)          # gen_field: load c6_link_constants.LINK_BASE
     sw   a0, 0(sp)          # gen_binary: keep the left side of +
@@ -12027,14 +12328,12 @@ c6_link.interrupt_on:
     lw   t0, 12(sp)         # gen_store: the address back into t0
     sw   a0, 0(t0)          # gen_store: store it at the address
 c6_link.interrupt_on_end:
-    lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl c6_link.swap
 c6_link.swap:
     addi sp, sp, -80        # gen_function: take the stack chunk
-    sw   ra, 76(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -12059,13 +12358,13 @@ c6_link.swap:
     add  a0, t0, a0         # gen_binary: left + right
     lw   a0, 0(a0)          # gen_load: load from the address
     mv   s2, a0             # gen_declare: status lives in this register
-while_700:
+while_730:
     la   t0, c6_link_constants.BUSY_BIT# gen_field: the address of c6_link_constants.BUSY_BIT
     lw   a0, 0(t0)          # gen_field: load c6_link_constants.BUSY_BIT
     and  a0, s2, a0         # gen_binary: keep the bits that are 1 in both
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, endwhile_701# gen_branch_false: jump when != is false
+    beq t0, a0, endwhile_731# gen_branch_false: jump when != is false
     la   t0, c6_link_constants.LINK_BASE# gen_field: the address of c6_link_constants.LINK_BASE
     lw   a0, 0(t0)          # gen_field: load c6_link_constants.LINK_BASE
     sw   a0, 32(sp)         # gen_binary: keep the left side of +
@@ -12075,20 +12374,18 @@ while_700:
     add  a0, t0, a0         # gen_binary: left + right
     lw   a0, 0(a0)          # gen_load: load from the address
     mv   s2, a0             # gen_assign: keep it in status
-    j    while_700          # gen_while: go check again
-endwhile_701:
+    j    while_730          # gen_while: go check again
+endwhile_731:
 c6_link.swap_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl c6_link.put
 c6_link.put:
     addi sp, sp, -144       # gen_function: take the stack chunk
-    sw   ra, 140(sp)        # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input at
     sw   a1, 4(sp)          # gen_function: store the input value
     la   t0, c6_link_constants.LINK_BASE# gen_field: the address of c6_link_constants.LINK_BASE
@@ -12148,14 +12445,12 @@ c6_link.put:
     lw   t0, 36(sp)         # gen_store: the address back into t0
     sw   a0, 0(t0)          # gen_store: store it at the address
 c6_link.put_end:
-    lw   ra, 140(sp)        # gen_function: load the return address back
     addi sp, sp, 144        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl c6_link.get
 c6_link.get:
     addi sp, sp, -96        # gen_function: take the stack chunk
-    sw   ra, 92(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input at
     la   t0, c6_link_constants.LINK_BASE# gen_field: the address of c6_link_constants.LINK_BASE
     lw   a0, 0(t0)          # gen_field: load c6_link_constants.LINK_BASE
@@ -12195,14 +12490,12 @@ c6_link.get:
     and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
     j    c6_link.get_end    # gen_return: go to the end of the function
 c6_link.get_end:
-    lw   ra, 92(sp)         # gen_function: load the return address back
     addi sp, sp, 96         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl c6_link.attn_seen
 c6_link.attn_seen:
     addi sp, sp, -48        # gen_function: take the stack chunk
-    sw   ra, 44(sp)         # gen_function: save the return address
     la   t0, c6_link_constants.LINK_BASE# gen_field: the address of c6_link_constants.LINK_BASE
     lw   a0, 0(t0)          # gen_field: load c6_link_constants.LINK_BASE
     sw   a0, 0(sp)          # gen_binary: keep the left side of +
@@ -12224,14 +12517,12 @@ c6_link.attn_seen:
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
     j    c6_link.attn_seen_end# gen_return: go to the end of the function
 c6_link.attn_seen_end:
-    lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl c6_link.clear_attn
 c6_link.clear_attn:
     addi sp, sp, -48        # gen_function: take the stack chunk
-    sw   ra, 44(sp)         # gen_function: save the return address
     la   t0, c6_link_constants.LINK_BASE# gen_field: the address of c6_link_constants.LINK_BASE
     lw   a0, 0(t0)          # gen_field: load c6_link_constants.LINK_BASE
     sw   a0, 0(sp)          # gen_binary: keep the left side of +
@@ -12254,7 +12545,6 @@ c6_link.clear_attn:
     lw   a0, 0(a0)          # gen_load: load from the address
     sw   a0, 12(sp)         # gen_declare: store it in status
 c6_link.clear_attn_end:
-    lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -12553,196 +12843,2576 @@ controllers_constants.BATTERY_UNKNOWN:
 .section .text
 
 .section .data
+.balign 4
+mixer.voice_at:
+    .zero 32                # gen_global_array: the rest of voice_at is 0
+.balign 4
+mixer.voice_first:
+    .zero 32                # gen_global_array: the rest of voice_first is 0
+.balign 4
+mixer.voice_left:
+    .zero 32                # gen_global_array: the rest of voice_left is 0
+.balign 4
+mixer.voice_total:
+    .zero 32                # gen_global_array: the rest of voice_total is 0
+.balign 4
+mixer.voice_channels:
+    .zero 32                # gen_global_array: the rest of voice_channels is 0
+.balign 4
+mixer.voice_pan:
+    .zero 32                # gen_global_array: the rest of voice_pan is 0
+.balign 4
+mixer.voice_volume:
+    .zero 32                # gen_global_array: the rest of voice_volume is 0
+.balign 4
+mixer.voice_target:
+    .zero 32                # gen_global_array: the rest of voice_target is 0
+.balign 4
+mixer.voice_halves:
+    .zero 32                # gen_global_array: the rest of voice_halves is 0
+.balign 4
+mixer.voice_delta:
+    .zero 32                # gen_global_array: the rest of voice_delta is 0
+.balign 4
+mixer.master_volume:
+    .word 16777216          # gen_globals: master_volume is 4 bytes
+.balign 4
+mixer.master_target:
+    .word 16777216          # gen_globals: master_target is 4 bytes
+.balign 4
+mixer.master_halves:
+    .word 0                 # gen_globals: master_halves is 4 bytes
+.balign 4
+mixer.master_delta:
+    .word 0                 # gen_globals: master_delta is 4 bytes
+.balign 1
+mixer.voice_loop:
+    .zero 8                 # gen_global_array: the rest of voice_loop is 0
+.balign 1
+mixer.voice_stream:
+    .zero 8                 # gen_global_array: the rest of voice_stream is 0
+.balign 4
+mixer.voice_used:
+    .zero 32                # gen_global_array: the rest of voice_used is 0
+.balign 4
+mixer.stream_ring:
+    .word 0                 # gen_globals: stream_ring is 4 bytes
+.balign 4
+mixer.stream_ring_size:
+    .word 0                 # gen_globals: stream_ring_size is 4 bytes
+.balign 4
+mixer.stream_landed:
+    .word 0                 # gen_globals: stream_landed is 4 bytes
+.balign 4
+mixer.stream_voice:
+    .word 4294967295        # gen_globals: stream_voice is 4 bytes
+.balign 4
+mixer.stream_underruns:
+    .word 0                 # gen_globals: stream_underruns is 4 bytes
+.balign 1
+mixer.stream_finished:
+    .byte 0                 # gen_globals: stream_finished is 1 byte
+.balign 1
+mixer.stream_stopped:
+    .byte 0                 # gen_globals: stream_stopped is 1 byte
+.balign 4
+mixer.mixed_left:
+    .zero 4096              # gen_global_array: the rest of mixed_left is 0
+.balign 4
+mixer.mixed_right:
+    .zero 4096              # gen_global_array: the rest of mixed_right is 0
+.balign 1
+mixer.playing:
+    .byte 0                 # gen_globals: playing is 1 byte
+.balign 4
+mixer.halves_filled_count:
+    .word 0                 # gen_globals: halves_filled_count is 4 bytes
+.balign 4
+mixer.peak_voices:
+    .word 0                 # gen_globals: peak_voices is 4 bytes
+.balign 4
+mixer.hardware_underruns:
+    .word 0                 # gen_globals: hardware_underruns is 4 bytes
+.balign 4
+mixer.quiet_halves:
+    .word 0                 # gen_globals: quiet_halves is 4 bytes
 
 .section .text
 
-.globl external.handler
-external.handler:
-    addi sp, sp, -128       # gen_function: take the stack chunk
-    sw   ra, 124(sp)        # gen_function: save the return address
-    sw   s1, 0(sp)          # gen_function: save the callers s1
-    call plic.claim         # gen_call: the answer comes back in a0
-    mv   s1, a0             # gen_declare: source lives in this register
-while_702:
-    li   a0, 0              # gen_value: the number 0
-    beq s1, a0, endwhile_703# gen_branch_false: jump when != is false
-    la   t0, plic_constants.ATTN_SOURCE# gen_field: the address of plic_constants.ATTN_SOURCE
-    lw   a0, 0(t0)          # gen_field: load plic_constants.ATTN_SOURCE
-    bne s1, a0, next_705    # gen_branch_false: jump when == is false
-    call attn.handler       # gen_call: the answer comes back in a0
-    j    endif_704          # gen_if: done so skip the other branches
-next_705:
-    la   t0, plic_constants.GAME_CARD_SOURCE# gen_field: the address of plic_constants.GAME_CARD_SOURCE
-    lw   a0, 0(t0)          # gen_field: load plic_constants.GAME_CARD_SOURCE
-    bne s1, a0, next_706    # gen_branch_false: jump when == is false
-    call background_load.on_interrupt# gen_call: the answer comes back in a0
-    j    endif_704          # gen_if: done so skip the other branches
-next_706:
-    la   t0, plic_constants.PC_LINK_SOURCE# gen_field: the address of plic_constants.PC_LINK_SOURCE
-    lw   a0, 0(t0)          # gen_field: load plic_constants.PC_LINK_SOURCE
-    bne s1, a0, next_707    # gen_branch_false: jump when == is false
-    call pc_link.on_byte_interrupt# gen_call: the answer comes back in a0
-    j    endif_704          # gen_if: done so skip the other branches
-next_707:
-    la   t0, plic_constants.DMA_SOURCE# gen_field: the address of plic_constants.DMA_SOURCE
-    lw   a0, 0(t0)          # gen_field: load plic_constants.DMA_SOURCE
-    bne s1, a0, next_708    # gen_branch_false: jump when == is false
-    call pc_link.on_dma_interrupt# gen_call: the answer comes back in a0
-    j    endif_704          # gen_if: done so skip the other branches
-next_708:
-    la   a0, str_709        # gen_wide_value: the address of the string
-    li   a1, 33             # gen_wide_value: how many letters it has
-    sw   a0, 8(sp)          # gen_call: keep the low half of input 1
-    sw   a1, 12(sp)         # gen_call: keep the high half of input 1
-    lw   a0, 8(sp)          # gen_call: the low half of input 1 into a0
-    lw   a1, 12(sp)         # gen_call: the high half of input 1 into a1
-    call print.print        # gen_call: the answer comes back in a0
-    mv   a0, s1             # gen_value: source from its register
-    sw   a0, 16(sp)         # gen_call: keep input 1
-    lw   a0, 16(sp)         # gen_call: input 1 into a0
-    call print.num          # gen_call: the answer comes back in a0
-    call print.nl           # gen_call: the answer comes back in a0
-endif_704:
-    mv   a0, s1             # gen_value: source from its register
-    sw   a0, 20(sp)         # gen_call: keep input 1
-    lw   a0, 20(sp)         # gen_call: input 1 into a0
-    call plic.complete      # gen_call: the answer comes back in a0
-    call plic.claim         # gen_call: the answer comes back in a0
-    mv   s1, a0             # gen_assign: keep it in source
-    j    while_702          # gen_while: go check again
-endwhile_703:
-external.handler_end:
-    lw   s1, 0(sp)          # gen_function: give the caller s1 back
-    lw   ra, 124(sp)        # gen_function: load the return address back
-    addi sp, sp, 128        # gen_function: give the stack chunk back
+.globl mixer.register
+mixer.register:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input offset
+    la   t0, sound_constants.SOUND_BASE# gen_field: the address of sound_constants.SOUND_BASE
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SOUND_BASE
+    mv   t0, a0             # gen_binary: keep the left side of + in t0
+    lw   a0, 0(sp)          # gen_value: load offset
+    add  a0, t0, a0         # gen_binary: left + right
+    j    mixer.register_end # gen_return: go to the end of the function
+mixer.register_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
-.section .data
-.balign 4
-plic_constants.PRIORITY_BASE:
-    .word 3825205248        # gen_globals: PRIORITY_BASE is 4 bytes
-.balign 4
-plic_constants.ENABLE_REG:
-    .word 3825213440        # gen_globals: ENABLE_REG is 4 bytes
-.balign 4
-plic_constants.THRESHOLD_REG:
-    .word 3827302400        # gen_globals: THRESHOLD_REG is 4 bytes
-.balign 4
-plic_constants.CLAIM_REG:
-    .word 3827302404        # gen_globals: CLAIM_REG is 4 bytes
-.balign 4
-plic_constants.ATTN_SOURCE:
-    .word 4                 # gen_globals: ATTN_SOURCE is 4 bytes
-.balign 4
-plic_constants.PC_LINK_SOURCE:
-    .word 9                 # gen_globals: PC_LINK_SOURCE is 4 bytes
-.balign 4
-plic_constants.DMA_SOURCE:
-    .word 10                # gen_globals: DMA_SOURCE is 4 bytes
-.balign 4
-plic_constants.GAME_CARD_SOURCE:
-    .word 11                # gen_globals: GAME_CARD_SOURCE is 4 bytes
-.balign 4
-plic_constants.OS_CARD_SOURCE:
-    .word 12                # gen_globals: OS_CARD_SOURCE is 4 bytes
+.globl mixer.samples_left
+mixer.samples_left:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input v
+    la   a0, mixer.voice_loop# gen_address: the address of voice_loop
+    sw   a0, 4(sp)          # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    lw   t0, 4(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lb   a0, 0(a0)          # gen_index: load the item
+    beqz a0, next_733       # gen_branch_false: false so jump
+    li   a0, 2147483647     # gen_value: the number 0x7FFFFFFF
+    j    mixer.samples_left_end# gen_return: go to the end of the function
+    j    endif_732          # gen_if: done so skip the other branches
+next_733:
+endif_732:
+    la   a0, mixer.voice_left# gen_address: the address of voice_left
+    sw   a0, 8(sp)          # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 8(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    j    mixer.samples_left_end# gen_return: go to the end of the function
+mixer.samples_left_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
 
-.section .text
+.globl mixer.pick_voice
+mixer.pick_voice:
+    addi sp, sp, -96        # gen_function: take the stack chunk
+    sw   ra, 92(sp)         # gen_function: save the return address
+    sw   s1, 0(sp)          # gen_function: save the callers s1
+    sw   s2, 4(sp)          # gen_function: save the callers s2
+    li   a0, 0              # gen_value: the number 0
+    mv   s1, a0             # gen_declare: best lives in this register
+    li   a0, 0              # gen_value: the number 0
+    mv   s2, a0             # gen_declare: v lives in this register
+for_734:
+    la   t0, sound_constants.VOICES# gen_field: the address of sound_constants.VOICES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.VOICES
+    bge s2, a0, endfor_735  # gen_branch_false: jump when < is false
+    la   t0, mixer.voice_left# gen_quick_item: where item 0 is
+    slli a0, s2, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: the number 0
+    bne t0, a0, next_738    # gen_branch_false: jump when == is false
+    mv   a0, s2             # gen_value: v from its register
+    j    mixer.pick_voice_end# gen_return: go to the end of the function
+    j    endif_737          # gen_if: done so skip the other branches
+next_738:
+endif_737:
+    mv   a0, s2             # gen_value: v from its register
+    sw   a0, 16(sp)         # gen_call: keep input 1
+    lw   a0, 16(sp)         # gen_call: input 1 into a0
+    call mixer.samples_left # gen_call: the answer comes back in a0
+    sw   a0, 20(sp)         # gen_binary: keep the left side of <
+    mv   a0, s1             # gen_value: best from its register
+    sw   a0, 24(sp)         # gen_call: keep input 1
+    lw   a0, 24(sp)         # gen_call: input 1 into a0
+    call mixer.samples_left # gen_call: the answer comes back in a0
+    lw   t0, 20(sp)         # gen_binary: get the left side of < back
+    bge t0, a0, next_740    # gen_branch_false: jump when < is false
+    mv   a0, s2             # gen_value: v from its register
+    mv   s1, a0             # gen_assign: keep it in best
+    j    endif_739          # gen_if: done so skip the other branches
+next_740:
+endif_739:
+step_736:
+    addi s2, s2, 1          # gen_register_addi: add straight from the register
+    j    for_734            # gen_for: go check again
+endfor_735:
+    mv   a0, s1             # gen_value: best from its register
+    j    mixer.pick_voice_end# gen_return: go to the end of the function
+mixer.pick_voice_end:
+    lw   s1, 0(sp)          # gen_function: give the caller s1 back
+    lw   s2, 4(sp)          # gen_function: give the caller s2 back
+    lw   ra, 92(sp)         # gen_function: load the return address back
+    addi sp, sp, 96         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
 
-.section .data
+.globl mixer.fit_volume
+mixer.fit_volume:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input volume
+    lw   a0, 0(sp)          # gen_value: load volume
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 0              # gen_value: the number 0
+    bge t0, a0, next_742    # gen_branch_false: jump when < is false
+    li   a0, 0              # gen_value: the number 0
+    j    mixer.fit_volume_end# gen_return: go to the end of the function
+    j    endif_741          # gen_if: done so skip the other branches
+next_742:
+endif_741:
+    lw   a0, 0(sp)          # gen_value: load volume
+    sw   a0, 4(sp)          # gen_binary: keep the left side of >
+    la   t0, sound_constants.FULL_VOLUME# gen_field: the address of sound_constants.FULL_VOLUME
+    lw   a0, 0(t0)          # gen_field: load sound_constants.FULL_VOLUME
+    lw   t0, 4(sp)          # gen_binary: get the left side of > back
+    bge a0, t0, next_744    # gen_branch_false: jump when > is false
+    la   t0, sound_constants.FULL_VOLUME# gen_field: the address of sound_constants.FULL_VOLUME
+    lw   a0, 0(t0)          # gen_field: load sound_constants.FULL_VOLUME
+    j    mixer.fit_volume_end# gen_return: go to the end of the function
+    j    endif_743          # gen_if: done so skip the other branches
+next_744:
+endif_743:
+    lw   a0, 0(sp)          # gen_value: load volume
+    j    mixer.fit_volume_end# gen_return: go to the end of the function
+mixer.fit_volume_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
 
-.section .text
+.globl mixer.start_sound
+mixer.start_sound:
+    addi sp, sp, -176       # gen_function: take the stack chunk
+    sw   ra, 172(sp)        # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input address
+    sw   a1, 4(sp)          # gen_function: store the input samples
+    sw   a2, 8(sp)          # gen_function: store the input channels
+    sw   a3, 12(sp)         # gen_function: store the input volume
+    sb   a4, 16(sp)         # gen_function: store the input loop
+    call mixer.pick_voice   # gen_call: the answer comes back in a0
+    sw   a0, 20(sp)         # gen_declare: store it in v
+    la   a0, mixer.voice_first# gen_address: the address of voice_first
+    sw   a0, 24(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 24(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    lw   a0, 0(sp)          # gen_value: load address
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_at # gen_address: the address of voice_at
+    sw   a0, 28(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 28(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    lw   a0, 0(sp)          # gen_value: load address
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_left# gen_address: the address of voice_left
+    sw   a0, 32(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 32(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    lw   a0, 4(sp)          # gen_value: load samples
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_total# gen_address: the address of voice_total
+    sw   a0, 36(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 36(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    lw   a0, 4(sp)          # gen_value: load samples
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_channels# gen_address: the address of voice_channels
+    sw   a0, 40(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 40(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    lw   a0, 8(sp)          # gen_value: load channels
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_pan# gen_address: the address of voice_pan
+    sw   a0, 44(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 44(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_stream# gen_address: the address of voice_stream
+    sw   a0, 48(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    lw   t0, 48(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lb   a0, 0(a0)          # gen_index: load the item
+    beqz a0, next_746       # gen_branch_false: false so jump
+    la   a0, mixer.voice_stream# gen_address: the address of voice_stream
+    sw   a0, 52(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    lw   t0, 52(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: false
+    sb   a0, 0(t0)          # gen_assign_index: store it in the item
+    li   a0, 1              # gen_value: true
+    la   t0, mixer.stream_stopped# gen_assign: the address of stream_stopped
+    sb   a0, 0(t0)          # gen_assign: store it in stream_stopped
+    j    endif_745          # gen_if: done so skip the other branches
+next_746:
+endif_745:
+    la   a0, mixer.voice_volume# gen_address: the address of voice_volume
+    sw   a0, 56(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 56(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 60(sp)         # gen_assign_index: keep the address
+    lw   a0, 12(sp)         # gen_value: load volume
+    sw   a0, 64(sp)         # gen_call: keep input 1
+    lw   a0, 64(sp)         # gen_call: input 1 into a0
+    call mixer.fit_volume   # gen_call: the answer comes back in a0
+    mv   t0, a0             # gen_binary: keep the left side of SHL in t0
+    li   a0, 16             # gen_value: the number 16
+    sll  a0, t0, a0         # gen_binary: move the bits of left up by right places
+    lw   t0, 60(sp)         # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_target# gen_address: the address of voice_target
+    sw   a0, 68(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 68(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 72(sp)         # gen_assign_index: keep the address
+    la   a0, mixer.voice_volume# gen_address: the address of voice_volume
+    sw   a0, 76(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 76(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    lw   t0, 72(sp)         # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_halves# gen_address: the address of voice_halves
+    sw   a0, 80(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 80(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_delta# gen_address: the address of voice_delta
+    sw   a0, 84(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 84(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_loop# gen_address: the address of voice_loop
+    sw   a0, 88(sp)         # gen_address: keep where item 0 is
+    lw   a0, 20(sp)         # gen_value: load v
+    lw   t0, 88(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    lb   a0, 16(sp)         # gen_value: load loop
+    sb   a0, 0(t0)          # gen_assign_index: store it in the item
+    lw   a0, 20(sp)         # gen_value: load v
+    j    mixer.start_sound_end# gen_return: go to the end of the function
+mixer.start_sound_end:
+    lw   ra, 172(sp)        # gen_function: load the return address back
+    addi sp, sp, 176        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
 
-.globl plic.enable
-plic.enable:
+.globl mixer.start_voice
+mixer.start_voice:
     addi sp, sp, -80        # gen_function: take the stack chunk
     sw   ra, 76(sp)         # gen_function: save the return address
-    sw   a0, 0(sp)          # gen_function: store the input source
-    sw   a1, 4(sp)          # gen_function: store the input priority
-    la   t0, plic_constants.PRIORITY_BASE# gen_field: the address of plic_constants.PRIORITY_BASE
-    lw   a0, 0(t0)          # gen_field: load plic_constants.PRIORITY_BASE
-    sw   a0, 8(sp)          # gen_binary: keep the left side of +
-    li   a0, 4              # gen_value: the number 4
-    mv   t0, a0             # gen_binary: keep the left side of * in t0
-    lw   a0, 0(sp)          # gen_value: load source
-    mul  a0, t0, a0         # gen_binary: left * right
-    lw   t0, 8(sp)          # gen_binary: get the left side of + back
-    add  a0, t0, a0         # gen_binary: left + right
-    sw   a0, 12(sp)         # gen_store: keep the address
-    lw   a0, 4(sp)          # gen_value: load priority
-    lw   t0, 12(sp)         # gen_store: the address back into t0
-    sw   a0, 0(t0)          # gen_store: store it at the address
-    la   t0, plic_constants.ENABLE_REG# gen_field: the address of plic_constants.ENABLE_REG
-    lw   a0, 0(t0)          # gen_field: load plic_constants.ENABLE_REG
-    lw   a0, 0(a0)          # gen_load: load from the address
-    sw   a0, 16(sp)         # gen_declare: store it in enabled
-    la   t0, plic_constants.ENABLE_REG# gen_field: the address of plic_constants.ENABLE_REG
-    lw   a0, 0(t0)          # gen_field: load plic_constants.ENABLE_REG
-    sw   a0, 20(sp)         # gen_store: keep the address
-    lw   a0, 16(sp)         # gen_value: load enabled
-    sw   a0, 24(sp)         # gen_binary: keep the left side of OR
+    sw   a0, 0(sp)          # gen_function: store the input address
+    sw   a1, 4(sp)          # gen_function: store the input samples
+    sw   a2, 8(sp)          # gen_function: store the input volume
+    sb   a3, 12(sp)         # gen_function: store the input loop
+    lw   a0, 0(sp)          # gen_value: load address
+    sw   a0, 16(sp)         # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load samples
+    sw   a0, 20(sp)         # gen_call: keep input 2
     li   a0, 1              # gen_value: the number 1
-    mv   t0, a0             # gen_binary: keep the left side of SHL in t0
-    lw   a0, 0(sp)          # gen_value: load source
-    sll  a0, t0, a0         # gen_binary: move the bits of left up by right places
-    lw   t0, 24(sp)         # gen_binary: get the left side of OR back
-    or   a0, t0, a0         # gen_binary: keep the bits that are 1 in either
-    lw   t0, 20(sp)         # gen_store: the address back into t0
-    sw   a0, 0(t0)          # gen_store: store it at the address
-    la   t0, plic_constants.THRESHOLD_REG# gen_field: the address of plic_constants.THRESHOLD_REG
-    lw   a0, 0(t0)          # gen_field: load plic_constants.THRESHOLD_REG
-    sw   a0, 28(sp)         # gen_store: keep the address
-    li   a0, 0              # gen_value: the number 0
-    lw   t0, 28(sp)         # gen_store: the address back into t0
-    sw   a0, 0(t0)          # gen_store: store it at the address
-plic.enable_end:
+    sw   a0, 24(sp)         # gen_call: keep input 3
+    lw   a0, 8(sp)          # gen_value: load volume
+    sw   a0, 28(sp)         # gen_call: keep input 4
+    lb   a0, 12(sp)         # gen_value: load loop
+    sw   a0, 32(sp)         # gen_call: keep input 5
+    lw   a0, 16(sp)         # gen_call: input 1 into a0
+    lw   a1, 20(sp)         # gen_call: input 2 into a1
+    lw   a2, 24(sp)         # gen_call: input 3 into a2
+    lw   a3, 28(sp)         # gen_call: input 4 into a3
+    lw   a4, 32(sp)         # gen_call: input 5 into a4
+    call mixer.start_sound  # gen_call: the answer comes back in a0
+    j    mixer.start_voice_end# gen_return: go to the end of the function
+mixer.start_voice_end:
     lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
-.globl plic.claim
-plic.claim:
+.globl mixer.start_stream
+mixer.start_stream:
+    addi sp, sp, -128       # gen_function: take the stack chunk
+    sw   ra, 124(sp)        # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input ring_at
+    sw   a1, 4(sp)          # gen_function: store the input ring_bytes
+    sw   a2, 8(sp)          # gen_function: store the input frames
+    sw   a3, 12(sp)         # gen_function: store the input channels
+    sw   a4, 16(sp)         # gen_function: store the input volume
+    lw   a0, 0(sp)          # gen_value: load ring_at
+    la   t0, mixer.stream_ring# gen_assign: the address of stream_ring
+    sw   a0, 0(t0)          # gen_assign: store it in stream_ring
+    lw   a0, 4(sp)          # gen_value: load ring_bytes
+    la   t0, mixer.stream_ring_size# gen_assign: the address of stream_ring_size
+    sw   a0, 0(t0)          # gen_assign: store it in stream_ring_size
+    li   a0, 0              # gen_value: the number 0
+    la   t0, mixer.stream_landed# gen_assign: the address of stream_landed
+    sw   a0, 0(t0)          # gen_assign: store it in stream_landed
+    li   a0, 0              # gen_value: the number 0
+    la   t0, mixer.stream_underruns# gen_assign: the address of stream_underruns
+    sw   a0, 0(t0)          # gen_assign: store it in stream_underruns
+    li   a0, 0              # gen_value: false
+    la   t0, mixer.stream_finished# gen_assign: the address of stream_finished
+    sb   a0, 0(t0)          # gen_assign: store it in stream_finished
+    li   a0, 0              # gen_value: false
+    la   t0, mixer.stream_stopped# gen_assign: the address of stream_stopped
+    sb   a0, 0(t0)          # gen_assign: store it in stream_stopped
+    lw   a0, 0(sp)          # gen_value: load ring_at
+    sw   a0, 20(sp)         # gen_call: keep input 1
+    lw   a0, 8(sp)          # gen_value: load frames
+    sw   a0, 24(sp)         # gen_call: keep input 2
+    lw   a0, 12(sp)         # gen_value: load channels
+    sw   a0, 28(sp)         # gen_call: keep input 3
+    lw   a0, 16(sp)         # gen_value: load volume
+    sw   a0, 32(sp)         # gen_call: keep input 4
+    li   a0, 0              # gen_value: false
+    sw   a0, 36(sp)         # gen_call: keep input 5
+    lw   a0, 20(sp)         # gen_call: input 1 into a0
+    lw   a1, 24(sp)         # gen_call: input 2 into a1
+    lw   a2, 28(sp)         # gen_call: input 3 into a2
+    lw   a3, 32(sp)         # gen_call: input 4 into a3
+    lw   a4, 36(sp)         # gen_call: input 5 into a4
+    call mixer.start_sound  # gen_call: the answer comes back in a0
+    sw   a0, 40(sp)         # gen_declare: store it in v
+    la   a0, mixer.voice_stream# gen_address: the address of voice_stream
+    sw   a0, 44(sp)         # gen_address: keep where item 0 is
+    lw   a0, 40(sp)         # gen_value: load v
+    lw   t0, 44(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 1              # gen_value: true
+    sb   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_used# gen_address: the address of voice_used
+    sw   a0, 48(sp)         # gen_address: keep where item 0 is
+    lw   a0, 40(sp)         # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 48(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    lw   a0, 40(sp)         # gen_value: load v
+    la   t0, mixer.stream_voice# gen_assign: the address of stream_voice
+    sw   a0, 0(t0)          # gen_assign: store it in stream_voice
+    lw   a0, 40(sp)         # gen_value: load v
+    j    mixer.start_stream_end# gen_return: go to the end of the function
+mixer.start_stream_end:
+    lw   ra, 124(sp)        # gen_function: load the return address back
+    addi sp, sp, 128        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.stream_active
+mixer.stream_active:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    la   a0, mixer.stream_voice# gen_value: the address of stream_voice
+    lw   a0, 0(a0)          # gen_value: load stream_voice
+    mv   t0, a0             # gen_binary: keep the left side of >= in t0
+    li   a0, 0              # gen_value: the number 0
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
+    j    mixer.stream_active_end# gen_return: go to the end of the function
+mixer.stream_active_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.stream_update
+mixer.stream_update:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input landed
+    lw   a0, 0(sp)          # gen_value: load landed
+    la   t0, mixer.stream_landed# gen_assign: the address of stream_landed
+    sw   a0, 0(t0)          # gen_assign: store it in stream_landed
+mixer.stream_update_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.stream_used_bytes
+mixer.stream_used_bytes:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    la   a0, mixer.stream_voice# gen_value: the address of stream_voice
+    lw   a0, 0(a0)          # gen_value: load stream_voice
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 0              # gen_value: the number 0
+    bge t0, a0, next_748    # gen_branch_false: jump when < is false
+    li   a0, 0              # gen_value: the number 0
+    j    mixer.stream_used_bytes_end# gen_return: go to the end of the function
+    j    endif_747          # gen_if: done so skip the other branches
+next_748:
+endif_747:
+    la   t0, sound_constants.SND_HEADER_BYTES# gen_field: the address of sound_constants.SND_HEADER_BYTES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_HEADER_BYTES
+    sw   a0, 0(sp)          # gen_binary: keep the left side of +
+    la   a0, mixer.voice_used# gen_address: the address of voice_used
+    sw   a0, 4(sp)          # gen_address: keep where item 0 is
+    la   a0, mixer.stream_voice# gen_value: the address of stream_voice
+    lw   a0, 0(a0)          # gen_value: load stream_voice
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 4(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    lw   t0, 0(sp)          # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    j    mixer.stream_used_bytes_end# gen_return: go to the end of the function
+mixer.stream_used_bytes_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.take_stream_over
+mixer.take_stream_over:
+    addi sp, sp, -48        # gen_function: take the stack chunk
+    la   a0, mixer.stream_finished# gen_value: the address of stream_finished
+    lb   a0, 0(a0)          # gen_value: load stream_finished
+    bnez a0, skip_749       # gen_binary: left is true so the right side of or is skipped
+    la   a0, mixer.stream_stopped# gen_value: the address of stream_stopped
+    lb   a0, 0(a0)          # gen_value: load stream_stopped
+skip_749:
+    sb   a0, 0(sp)          # gen_declare: store it in over
+    lb   a0, 0(sp)          # gen_value: load over
+    beqz a0, next_751       # gen_branch_false: false so jump
+    li   a0, 0              # gen_value: false
+    la   t0, mixer.stream_finished# gen_assign: the address of stream_finished
+    sb   a0, 0(t0)          # gen_assign: store it in stream_finished
+    li   a0, 0              # gen_value: false
+    la   t0, mixer.stream_stopped# gen_assign: the address of stream_stopped
+    sb   a0, 0(t0)          # gen_assign: store it in stream_stopped
+    li   a0, -1             # gen_math: the answer worked out while compiling
+    la   t0, mixer.stream_voice# gen_assign: the address of stream_voice
+    sw   a0, 0(t0)          # gen_assign: store it in stream_voice
+    j    endif_750          # gen_if: done so skip the other branches
+next_751:
+endif_750:
+    lb   a0, 0(sp)          # gen_value: load over
+    j    mixer.take_stream_over_end# gen_return: go to the end of the function
+mixer.take_stream_over_end:
+    addi sp, sp, 48         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.set_voice_pan
+mixer.set_voice_pan:
+    addi sp, sp, -96        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input v
+    sw   a1, 4(sp)          # gen_function: store the input pan
+    lw   a0, 0(sp)          # gen_value: load v
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 0              # gen_value: the number 0
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    bnez a0, skip_754       # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 0(sp)          # gen_value: load v
+    sw   a0, 8(sp)          # gen_binary: keep the left side of >=
+    la   t0, sound_constants.VOICES# gen_field: the address of sound_constants.VOICES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.VOICES
+    lw   t0, 8(sp)          # gen_binary: get the left side of >= back
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
+skip_754:
+    beqz a0, next_753       # gen_branch_false: false so jump
+    j    mixer.set_voice_pan_end# gen_return: go to the end of the function
+    j    endif_752          # gen_if: done so skip the other branches
+next_753:
+endif_752:
+    lw   a0, 4(sp)          # gen_value: load pan
+    sw   a0, 12(sp)         # gen_binary: keep the left side of <
+    li   a0, -256           # gen_math: the answer worked out while compiling
+    lw   t0, 12(sp)         # gen_binary: get the left side of < back
+    bge t0, a0, next_756    # gen_branch_false: jump when < is false
+    li   a0, -256           # gen_math: the answer worked out while compiling
+    sw   a0, 4(sp)          # gen_assign: store it in pan
+    j    endif_755          # gen_if: done so skip the other branches
+next_756:
+endif_755:
+    lw   a0, 4(sp)          # gen_value: load pan
+    mv   t0, a0             # gen_binary: keep the left side of > in t0
+    li   a0, 256            # gen_value: the number 256
+    bge a0, t0, next_758    # gen_branch_false: jump when > is false
+    li   a0, 256            # gen_value: the number 256
+    sw   a0, 4(sp)          # gen_assign: store it in pan
+    j    endif_757          # gen_if: done so skip the other branches
+next_758:
+endif_757:
+    la   a0, mixer.voice_pan# gen_address: the address of voice_pan
+    sw   a0, 16(sp)         # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 16(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    lw   a0, 4(sp)          # gen_value: load pan
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+mixer.set_voice_pan_end:
+    addi sp, sp, 96         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.stop_voice
+mixer.stop_voice:
+    addi sp, sp, -80        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input v
+    lw   a0, 0(sp)          # gen_value: load v
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 0              # gen_value: the number 0
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    bnez a0, skip_761       # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 0(sp)          # gen_value: load v
+    sw   a0, 4(sp)          # gen_binary: keep the left side of >=
+    la   t0, sound_constants.VOICES# gen_field: the address of sound_constants.VOICES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.VOICES
+    lw   t0, 4(sp)          # gen_binary: get the left side of >= back
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
+skip_761:
+    beqz a0, next_760       # gen_branch_false: false so jump
+    j    mixer.stop_voice_end# gen_return: go to the end of the function
+    j    endif_759          # gen_if: done so skip the other branches
+next_760:
+endif_759:
+    la   a0, mixer.voice_left# gen_address: the address of voice_left
+    sw   a0, 8(sp)          # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 8(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_loop# gen_address: the address of voice_loop
+    sw   a0, 12(sp)         # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    lw   t0, 12(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: false
+    sb   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_stream# gen_address: the address of voice_stream
+    sw   a0, 16(sp)         # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    lw   t0, 16(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lb   a0, 0(a0)          # gen_index: load the item
+    beqz a0, next_763       # gen_branch_false: false so jump
+    la   a0, mixer.voice_stream# gen_address: the address of voice_stream
+    sw   a0, 20(sp)         # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    lw   t0, 20(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: false
+    sb   a0, 0(t0)          # gen_assign_index: store it in the item
+    li   a0, 1              # gen_value: true
+    la   t0, mixer.stream_stopped# gen_assign: the address of stream_stopped
+    sb   a0, 0(t0)          # gen_assign: store it in stream_stopped
+    j    endif_762          # gen_if: done so skip the other branches
+next_763:
+endif_762:
+mixer.stop_voice_end:
+    addi sp, sp, 80         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.set_voice_volume
+mixer.set_voice_volume:
+    addi sp, sp, -112       # gen_function: take the stack chunk
+    sw   ra, 108(sp)        # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input v
+    sw   a1, 4(sp)          # gen_function: store the input volume
+    lw   a0, 0(sp)          # gen_value: load v
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 0              # gen_value: the number 0
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    bnez a0, skip_766       # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 0(sp)          # gen_value: load v
+    sw   a0, 8(sp)          # gen_binary: keep the left side of >=
+    la   t0, sound_constants.VOICES# gen_field: the address of sound_constants.VOICES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.VOICES
+    lw   t0, 8(sp)          # gen_binary: get the left side of >= back
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
+skip_766:
+    beqz a0, next_765       # gen_branch_false: false so jump
+    j    mixer.set_voice_volume_end# gen_return: go to the end of the function
+    j    endif_764          # gen_if: done so skip the other branches
+next_765:
+endif_764:
+    la   a0, mixer.voice_volume# gen_address: the address of voice_volume
+    sw   a0, 12(sp)         # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 12(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 16(sp)         # gen_assign_index: keep the address
+    lw   a0, 4(sp)          # gen_value: load volume
+    sw   a0, 20(sp)         # gen_call: keep input 1
+    lw   a0, 20(sp)         # gen_call: input 1 into a0
+    call mixer.fit_volume   # gen_call: the answer comes back in a0
+    mv   t0, a0             # gen_binary: keep the left side of SHL in t0
+    li   a0, 16             # gen_value: the number 16
+    sll  a0, t0, a0         # gen_binary: move the bits of left up by right places
+    lw   t0, 16(sp)         # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_target# gen_address: the address of voice_target
+    sw   a0, 24(sp)         # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 24(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 28(sp)         # gen_assign_index: keep the address
+    la   a0, mixer.voice_volume# gen_address: the address of voice_volume
+    sw   a0, 32(sp)         # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 32(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    lw   t0, 28(sp)         # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_halves# gen_address: the address of voice_halves
+    sw   a0, 36(sp)         # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 36(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_delta# gen_address: the address of voice_delta
+    sw   a0, 40(sp)         # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 40(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+mixer.set_voice_volume_end:
+    lw   ra, 108(sp)        # gen_function: load the return address back
+    addi sp, sp, 112        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.set_master
+mixer.set_master:
+    addi sp, sp, -64        # gen_function: take the stack chunk
+    sw   ra, 60(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input volume
+    lw   a0, 0(sp)          # gen_value: load volume
+    sw   a0, 4(sp)          # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_call: input 1 into a0
+    call mixer.fit_volume   # gen_call: the answer comes back in a0
+    mv   t0, a0             # gen_binary: keep the left side of SHL in t0
+    li   a0, 16             # gen_value: the number 16
+    sll  a0, t0, a0         # gen_binary: move the bits of left up by right places
+    la   t0, mixer.master_volume# gen_assign: the address of master_volume
+    sw   a0, 0(t0)          # gen_assign: store it in master_volume
+    la   a0, mixer.master_volume# gen_value: the address of master_volume
+    lw   a0, 0(a0)          # gen_value: load master_volume
+    la   t0, mixer.master_target# gen_assign: the address of master_target
+    sw   a0, 0(t0)          # gen_assign: store it in master_target
+    li   a0, 0              # gen_value: the number 0
+    la   t0, mixer.master_halves# gen_assign: the address of master_halves
+    sw   a0, 0(t0)          # gen_assign: store it in master_halves
+    li   a0, 0              # gen_value: the number 0
+    la   t0, mixer.master_delta# gen_assign: the address of master_delta
+    sw   a0, 0(t0)          # gen_assign: store it in master_delta
+mixer.set_master_end:
+    lw   ra, 60(sp)         # gen_function: load the return address back
+    addi sp, sp, 64         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.halves_in
+mixer.halves_in:
+    addi sp, sp, -64        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input ms
+    lw   a0, 0(sp)          # gen_value: load ms
+    mv   t0, a0             # gen_binary: keep the left side of * in t0
+    li   a0, 48             # gen_value: the number 48
+    mul  a0, t0, a0         # gen_binary: left * right
+    sw   a0, 4(sp)          # gen_binary: keep the left side of +
+    la   t0, sound_constants.HALF_SAMPLES# gen_field: the address of sound_constants.HALF_SAMPLES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.HALF_SAMPLES
+    lw   t0, 4(sp)          # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    mv   t0, a0             # gen_binary: keep the left side of - in t0
+    li   a0, 1              # gen_value: the number 1
+    sub  a0, t0, a0         # gen_binary: left - right
+    sw   a0, 8(sp)          # gen_binary: keep the left side of /
+    la   t0, sound_constants.HALF_SAMPLES# gen_field: the address of sound_constants.HALF_SAMPLES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.HALF_SAMPLES
+    lw   t0, 8(sp)          # gen_binary: get the left side of / back
+    div  a0, t0, a0         # gen_binary: left / right
+    sw   a0, 12(sp)         # gen_declare: store it in halves
+    lw   a0, 12(sp)         # gen_value: load halves
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 1              # gen_value: the number 1
+    bge t0, a0, next_768    # gen_branch_false: jump when < is false
+    li   a0, 1              # gen_value: the number 1
+    j    mixer.halves_in_end# gen_return: go to the end of the function
+    j    endif_767          # gen_if: done so skip the other branches
+next_768:
+endif_767:
+    lw   a0, 12(sp)         # gen_value: load halves
+    j    mixer.halves_in_end# gen_return: go to the end of the function
+mixer.halves_in_end:
+    addi sp, sp, 64         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.fade_voice
+mixer.fade_voice:
+    addi sp, sp, -96        # gen_function: take the stack chunk
+    sw   ra, 92(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input v
+    sw   a1, 4(sp)          # gen_function: store the input volume
+    sw   a2, 8(sp)          # gen_function: store the input ms
+    lw   a0, 0(sp)          # gen_value: load v
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 0              # gen_value: the number 0
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    bnez a0, skip_771       # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 0(sp)          # gen_value: load v
+    sw   a0, 12(sp)         # gen_binary: keep the left side of >=
+    la   t0, sound_constants.VOICES# gen_field: the address of sound_constants.VOICES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.VOICES
+    lw   t0, 12(sp)         # gen_binary: get the left side of >= back
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
+skip_771:
+    beqz a0, next_770       # gen_branch_false: false so jump
+    j    mixer.fade_voice_end# gen_return: go to the end of the function
+    j    endif_769          # gen_if: done so skip the other branches
+next_770:
+endif_769:
+    la   a0, mixer.voice_target# gen_address: the address of voice_target
+    sw   a0, 16(sp)         # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 16(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 20(sp)         # gen_assign_index: keep the address
+    lw   a0, 4(sp)          # gen_value: load volume
+    sw   a0, 24(sp)         # gen_call: keep input 1
+    lw   a0, 24(sp)         # gen_call: input 1 into a0
+    call mixer.fit_volume   # gen_call: the answer comes back in a0
+    mv   t0, a0             # gen_binary: keep the left side of SHL in t0
+    li   a0, 16             # gen_value: the number 16
+    sll  a0, t0, a0         # gen_binary: move the bits of left up by right places
+    lw   t0, 20(sp)         # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.voice_halves# gen_address: the address of voice_halves
+    sw   a0, 28(sp)         # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 28(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 32(sp)         # gen_assign_index: keep the address
+    lw   a0, 8(sp)          # gen_value: load ms
+    sw   a0, 36(sp)         # gen_call: keep input 1
+    lw   a0, 36(sp)         # gen_call: input 1 into a0
+    call mixer.halves_in    # gen_call: the answer comes back in a0
+    lw   t0, 32(sp)         # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+mixer.fade_voice_end:
+    lw   ra, 92(sp)         # gen_function: load the return address back
+    addi sp, sp, 96         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.fade_master
+mixer.fade_master:
+    addi sp, sp, -64        # gen_function: take the stack chunk
+    sw   ra, 60(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input volume
+    sw   a1, 4(sp)          # gen_function: store the input ms
+    lw   a0, 0(sp)          # gen_value: load volume
+    sw   a0, 8(sp)          # gen_call: keep input 1
+    lw   a0, 8(sp)          # gen_call: input 1 into a0
+    call mixer.fit_volume   # gen_call: the answer comes back in a0
+    mv   t0, a0             # gen_binary: keep the left side of SHL in t0
+    li   a0, 16             # gen_value: the number 16
+    sll  a0, t0, a0         # gen_binary: move the bits of left up by right places
+    la   t0, mixer.master_target# gen_assign: the address of master_target
+    sw   a0, 0(t0)          # gen_assign: store it in master_target
+    lw   a0, 4(sp)          # gen_value: load ms
+    sw   a0, 12(sp)         # gen_call: keep input 1
+    lw   a0, 12(sp)         # gen_call: input 1 into a0
+    call mixer.halves_in    # gen_call: the answer comes back in a0
+    la   t0, mixer.master_halves# gen_assign: the address of master_halves
+    sw   a0, 0(t0)          # gen_assign: store it in master_halves
+mixer.fade_master_end:
+    lw   ra, 60(sp)         # gen_function: load the return address back
+    addi sp, sp, 64         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.step_fades
+mixer.step_fades:
+    addi sp, sp, -144       # gen_function: take the stack chunk
+    sw   s1, 0(sp)          # gen_function: save the callers s1
+    li   a0, 0              # gen_value: the number 0
+    mv   s1, a0             # gen_declare: v lives in this register
+for_772:
+    la   t0, sound_constants.VOICES# gen_field: the address of sound_constants.VOICES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.VOICES
+    bge s1, a0, endfor_773  # gen_branch_false: jump when < is false
+    la   t0, mixer.voice_delta# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   t0, mixer.voice_halves# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of > in t0
+    li   a0, 0              # gen_value: the number 0
+    bge a0, t0, next_776    # gen_branch_false: jump when > is false
+    la   t0, mixer.voice_delta# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    sw   a0, 8(sp)          # gen_assign_index: keep the address
+    la   t0, mixer.voice_target# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 12(sp)         # gen_binary: keep the left side of -
+    la   t0, mixer.voice_volume# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    lw   t0, 12(sp)         # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    sw   a0, 16(sp)         # gen_binary: keep the left side of /
+    la   t0, mixer.voice_halves# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    lw   t0, 16(sp)         # gen_binary: get the left side of / back
+    div  a0, t0, a0         # gen_binary: left / right
+    sw   a0, 20(sp)         # gen_binary: keep the left side of /
+    la   t0, sound_constants.HALF_SAMPLES# gen_field: the address of sound_constants.HALF_SAMPLES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.HALF_SAMPLES
+    lw   t0, 20(sp)         # gen_binary: get the left side of / back
+    div  a0, t0, a0         # gen_binary: left / right
+    lw   t0, 8(sp)          # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    j    endif_775          # gen_if: done so skip the other branches
+next_776:
+endif_775:
+step_774:
+    addi s1, s1, 1          # gen_register_addi: add straight from the register
+    j    for_772            # gen_for: go check again
+endfor_773:
+    li   a0, 0              # gen_value: the number 0
+    la   t0, mixer.master_delta# gen_assign: the address of master_delta
+    sw   a0, 0(t0)          # gen_assign: store it in master_delta
+    la   a0, mixer.master_halves# gen_value: the address of master_halves
+    lw   a0, 0(a0)          # gen_value: load master_halves
+    mv   t0, a0             # gen_binary: keep the left side of > in t0
+    li   a0, 0              # gen_value: the number 0
+    bge a0, t0, next_778    # gen_branch_false: jump when > is false
+    la   a0, mixer.master_target# gen_value: the address of master_target
+    lw   a0, 0(a0)          # gen_value: load master_target
+    mv   t0, a0             # gen_binary: keep the left side of - in t0
+    la   a0, mixer.master_volume# gen_value: the address of master_volume
+    lw   a0, 0(a0)          # gen_value: load master_volume
+    sub  a0, t0, a0         # gen_binary: left - right
+    mv   t0, a0             # gen_binary: keep the left side of / in t0
+    la   a0, mixer.master_halves# gen_value: the address of master_halves
+    lw   a0, 0(a0)          # gen_value: load master_halves
+    div  a0, t0, a0         # gen_binary: left / right
+    sw   a0, 24(sp)         # gen_binary: keep the left side of /
+    la   t0, sound_constants.HALF_SAMPLES# gen_field: the address of sound_constants.HALF_SAMPLES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.HALF_SAMPLES
+    lw   t0, 24(sp)         # gen_binary: get the left side of / back
+    div  a0, t0, a0         # gen_binary: left / right
+    la   t0, mixer.master_delta# gen_assign: the address of master_delta
+    sw   a0, 0(t0)          # gen_assign: store it in master_delta
+    j    endif_777          # gen_if: done so skip the other branches
+next_778:
+endif_777:
+mixer.step_fades_end:
+    lw   s1, 0(sp)          # gen_function: give the caller s1 back
+    addi sp, sp, 144        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.finish_fades
+mixer.finish_fades:
+    addi sp, sp, -208       # gen_function: take the stack chunk
+    sw   s1, 0(sp)          # gen_function: save the callers s1
+    li   a0, 0              # gen_value: the number 0
+    mv   s1, a0             # gen_declare: v lives in this register
+for_779:
+    la   t0, sound_constants.VOICES# gen_field: the address of sound_constants.VOICES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.VOICES
+    bge s1, a0, endfor_780  # gen_branch_false: jump when < is false
+    la   t0, mixer.voice_halves# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of > in t0
+    li   a0, 0              # gen_value: the number 0
+    bge a0, t0, next_783    # gen_branch_false: jump when > is false
+    la   t0, mixer.voice_volume# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    sw   a0, 8(sp)          # gen_assign_index: keep the address
+    la   t0, mixer.voice_volume# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 12(sp)         # gen_binary: keep the left side of +
+    la   t0, mixer.voice_delta# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 16(sp)         # gen_binary: keep the left side of *
+    la   t0, sound_constants.HALF_SAMPLES# gen_field: the address of sound_constants.HALF_SAMPLES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.HALF_SAMPLES
+    lw   t0, 16(sp)         # gen_binary: get the left side of * back
+    mul  a0, t0, a0         # gen_binary: left * right
+    lw   t0, 12(sp)         # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    lw   t0, 8(sp)          # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   t0, mixer.voice_halves# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    sw   a0, 20(sp)         # gen_assign_index: keep the address
+    la   t0, mixer.voice_halves# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of - in t0
+    li   a0, 1              # gen_value: the number 1
+    sub  a0, t0, a0         # gen_binary: left - right
+    lw   t0, 20(sp)         # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   t0, mixer.voice_halves# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: the number 0
+    bne t0, a0, next_785    # gen_branch_false: jump when == is false
+    la   t0, mixer.voice_volume# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    sw   a0, 24(sp)         # gen_assign_index: keep the address
+    la   t0, mixer.voice_target# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    lw   t0, 24(sp)         # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   t0, mixer.voice_target# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: the number 0
+    bne t0, a0, next_787    # gen_branch_false: jump when == is false
+    la   t0, mixer.voice_left# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   t0, mixer.voice_loop# gen_quick_item: where item 0 is
+    add  a0, t0, s1         # gen_quick_item: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: false
+    sb   a0, 0(t0)          # gen_assign_index: store it in the item
+    j    endif_786          # gen_if: done so skip the other branches
+next_787:
+endif_786:
+    j    endif_784          # gen_if: done so skip the other branches
+next_785:
+endif_784:
+    j    endif_782          # gen_if: done so skip the other branches
+next_783:
+endif_782:
+step_781:
+    addi s1, s1, 1          # gen_register_addi: add straight from the register
+    j    for_779            # gen_for: go check again
+endfor_780:
+    la   a0, mixer.master_halves# gen_value: the address of master_halves
+    lw   a0, 0(a0)          # gen_value: load master_halves
+    mv   t0, a0             # gen_binary: keep the left side of > in t0
+    li   a0, 0              # gen_value: the number 0
+    bge a0, t0, next_789    # gen_branch_false: jump when > is false
+    la   a0, mixer.master_volume# gen_value: the address of master_volume
+    lw   a0, 0(a0)          # gen_value: load master_volume
+    sw   a0, 28(sp)         # gen_binary: keep the left side of +
+    la   a0, mixer.master_delta# gen_value: the address of master_delta
+    lw   a0, 0(a0)          # gen_value: load master_delta
+    sw   a0, 32(sp)         # gen_binary: keep the left side of *
+    la   t0, sound_constants.HALF_SAMPLES# gen_field: the address of sound_constants.HALF_SAMPLES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.HALF_SAMPLES
+    lw   t0, 32(sp)         # gen_binary: get the left side of * back
+    mul  a0, t0, a0         # gen_binary: left * right
+    lw   t0, 28(sp)         # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    la   t0, mixer.master_volume# gen_assign: the address of master_volume
+    sw   a0, 0(t0)          # gen_assign: store it in master_volume
+    la   a0, mixer.master_halves# gen_value: the address of master_halves
+    lw   a0, 0(a0)          # gen_value: load master_halves
+    mv   t0, a0             # gen_binary: keep the left side of - in t0
+    li   a0, 1              # gen_value: the number 1
+    sub  a0, t0, a0         # gen_binary: left - right
+    la   t0, mixer.master_halves# gen_assign: the address of master_halves
+    sw   a0, 0(t0)          # gen_assign: store it in master_halves
+    la   a0, mixer.master_halves# gen_value: the address of master_halves
+    lw   a0, 0(a0)          # gen_value: load master_halves
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: the number 0
+    bne t0, a0, next_791    # gen_branch_false: jump when == is false
+    la   a0, mixer.master_target# gen_value: the address of master_target
+    lw   a0, 0(a0)          # gen_value: load master_target
+    la   t0, mixer.master_volume# gen_assign: the address of master_volume
+    sw   a0, 0(t0)          # gen_assign: store it in master_volume
+    j    endif_790          # gen_if: done so skip the other branches
+next_791:
+endif_790:
+    j    endif_788          # gen_if: done so skip the other branches
+next_789:
+endif_788:
+mixer.finish_fades_end:
+    lw   s1, 0(sp)          # gen_function: give the caller s1 back
+    addi sp, sp, 208        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.active_voices
+mixer.active_voices:
+    addi sp, sp, -80        # gen_function: take the stack chunk
+    sw   s1, 0(sp)          # gen_function: save the callers s1
+    sw   s2, 4(sp)          # gen_function: save the callers s2
+    li   a0, 0              # gen_value: the number 0
+    mv   s1, a0             # gen_declare: count lives in this register
+    li   a0, 0              # gen_value: the number 0
+    mv   s2, a0             # gen_declare: v lives in this register
+for_792:
+    la   t0, sound_constants.VOICES# gen_field: the address of sound_constants.VOICES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.VOICES
+    bge s2, a0, endfor_793  # gen_branch_false: jump when < is false
+    la   t0, mixer.voice_left# gen_quick_item: where item 0 is
+    slli a0, s2, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of > in t0
+    li   a0, 0              # gen_value: the number 0
+    bge a0, t0, next_796    # gen_branch_false: jump when > is false
+    addi s1, s1, 1          # gen_register_addi: add straight from the register
+    j    endif_795          # gen_if: done so skip the other branches
+next_796:
+endif_795:
+step_794:
+    addi s2, s2, 1          # gen_register_addi: add straight from the register
+    j    for_792            # gen_for: go check again
+endfor_793:
+    mv   a0, s1             # gen_value: count from its register
+    j    mixer.active_voices_end# gen_return: go to the end of the function
+mixer.active_voices_end:
+    lw   s1, 0(sp)          # gen_function: give the caller s1 back
+    lw   s2, 4(sp)          # gen_function: give the caller s2 back
+    addi sp, sp, 80         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.left_gain
+mixer.left_gain:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input pan
+    lw   a0, 0(sp)          # gen_value: load pan
+    mv   t0, a0             # gen_binary: keep the left side of <= in t0
+    li   a0, 0              # gen_value: the number 0
+    blt a0, t0, next_798    # gen_branch_false: jump when <= is false
+    li   a0, 256            # gen_value: the number 256
+    j    mixer.left_gain_end# gen_return: go to the end of the function
+    j    endif_797          # gen_if: done so skip the other branches
+next_798:
+endif_797:
+    li   a0, 256            # gen_value: the number 256
+    mv   t0, a0             # gen_binary: keep the left side of - in t0
+    lw   a0, 0(sp)          # gen_value: load pan
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    mixer.left_gain_end# gen_return: go to the end of the function
+mixer.left_gain_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.right_gain
+mixer.right_gain:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input pan
+    lw   a0, 0(sp)          # gen_value: load pan
+    mv   t0, a0             # gen_binary: keep the left side of >= in t0
+    li   a0, 0              # gen_value: the number 0
+    blt t0, a0, next_800    # gen_branch_false: jump when >= is false
+    li   a0, 256            # gen_value: the number 256
+    j    mixer.right_gain_end# gen_return: go to the end of the function
+    j    endif_799          # gen_if: done so skip the other branches
+next_800:
+endif_799:
+    li   a0, 256            # gen_value: the number 256
+    mv   t0, a0             # gen_binary: keep the left side of + in t0
+    lw   a0, 0(sp)          # gen_value: load pan
+    add  a0, t0, a0         # gen_binary: left + right
+    j    mixer.right_gain_end# gen_return: go to the end of the function
+mixer.right_gain_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.mix_voice
+mixer.mix_voice:
+    addi sp, sp, -1120      # gen_function: take the stack chunk
+    sw   ra, 1116(sp)       # gen_function: save the return address
+    sw   s1, 0(sp)          # gen_function: save the callers s1
+    sw   s2, 4(sp)          # gen_function: save the callers s2
+    sw   s3, 8(sp)          # gen_function: save the callers s3
+    sw   s4, 12(sp)         # gen_function: save the callers s4
+    sw   s5, 16(sp)         # gen_function: save the callers s5
+    sw   s6, 20(sp)         # gen_function: save the callers s6
+    sw   s7, 24(sp)         # gen_function: save the callers s7
+    sw   s8, 28(sp)         # gen_function: save the callers s8
+    sw   s9, 32(sp)         # gen_function: save the callers s9
+    sw   s10, 36(sp)        # gen_function: save the callers s10
+    sw   s11, 40(sp)        # gen_function: save the callers s11
+    mv   s1, a0             # gen_function: the input v lives in this register
+    li   a0, 0              # gen_value: the number 0
+    mv   s2, a0             # gen_declare: filled lives in this register
+    la   t0, mixer.voice_volume# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   s3, a0             # gen_declare: volume lives in this register
+    la   t0, mixer.voice_delta# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   s4, a0             # gen_declare: delta lives in this register
+    la   t0, mixer.voice_channels# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   s5, a0             # gen_declare: channels lives in this register
+    la   t0, mixer.voice_pan# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 64(sp)         # gen_call: keep input 1
+    lw   a0, 64(sp)         # gen_call: input 1 into a0
+    call mixer.left_gain    # gen_call: the answer comes back in a0
+    mv   s6, a0             # gen_declare: left_part lives in this register
+    la   t0, mixer.voice_pan# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 72(sp)         # gen_call: keep input 1
+    lw   a0, 72(sp)         # gen_call: input 1 into a0
+    call mixer.right_gain   # gen_call: the answer comes back in a0
+    mv   s7, a0             # gen_declare: right_part lives in this register
+while_801:
+    la   t0, sound_constants.HALF_SAMPLES# gen_field: the address of sound_constants.HALF_SAMPLES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.HALF_SAMPLES
+    slt  a0, s2, a0         # gen_binary: 1 if left < right
+    beqz a0, skip_803       # gen_binary: left is false so the right side of and is skipped
+    la   t0, mixer.voice_left# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of > in t0
+    li   a0, 0              # gen_value: the number 0
+    slt  a0, a0, t0         # gen_binary: 1 if left > right
+skip_803:
+    beqz a0, endwhile_802   # gen_branch_false: false so jump
+    la   t0, mixer.voice_left# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   s8, a0             # gen_declare: chunk lives in this register
+    la   t0, sound_constants.HALF_SAMPLES# gen_field: the address of sound_constants.HALF_SAMPLES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.HALF_SAMPLES
+    sub  a0, a0, s2         # gen_binary: left - right
+    bge a0, s8, next_805    # gen_branch_false: jump when > is false
+    la   t0, sound_constants.HALF_SAMPLES# gen_field: the address of sound_constants.HALF_SAMPLES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.HALF_SAMPLES
+    sub  s8, a0, s2         # gen_binary: left - right
+    j    endif_804          # gen_if: done so skip the other branches
+next_805:
+endif_804:
+    la   t0, mixer.voice_at # gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 84(sp)         # gen_declare: store it in samples
+    la   t0, mixer.voice_stream# gen_quick_item: where item 0 is
+    add  a0, t0, s1         # gen_quick_item: the address of the item
+    lb   a0, 0(a0)          # gen_index: load the item
+    beqz a0, next_807       # gen_branch_false: false so jump
+    li   a0, 2              # gen_value: the number 2
+    mul  s9, a0, s5         # gen_binary: left * right
+    la   t0, sound_constants.SND_HEADER_BYTES# gen_field: the address of sound_constants.SND_HEADER_BYTES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_HEADER_BYTES
+    sw   a0, 92(sp)         # gen_binary: keep the left side of +
+    la   t0, mixer.voice_used# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    lw   t0, 92(sp)         # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    mv   t0, a0             # gen_binary: keep the left side of % in t0
+    la   a0, mixer.stream_ring_size# gen_value: the address of stream_ring_size
+    lw   a0, 0(a0)          # gen_value: load stream_ring_size
+    rem  s10, t0, a0        # gen_binary: what is left over after left / right
+    la   a0, mixer.stream_landed# gen_value: the address of stream_landed
+    lw   a0, 0(a0)          # gen_value: load stream_landed
+    sw   a0, 100(sp)        # gen_binary: keep the left side of -
+    la   t0, sound_constants.SND_HEADER_BYTES# gen_field: the address of sound_constants.SND_HEADER_BYTES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_HEADER_BYTES
+    lw   t0, 100(sp)        # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    sw   a0, 104(sp)        # gen_binary: keep the left side of -
+    la   t0, mixer.voice_used# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    lw   t0, 104(sp)        # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    div  s11, a0, s9        # gen_binary: left / right
+    la   a0, mixer.stream_ring_size# gen_value: the address of stream_ring_size
+    lw   a0, 0(a0)          # gen_value: load stream_ring_size
+    sub  a0, a0, s10        # gen_binary: left - right
+    div  a0, a0, s9         # gen_binary: left / right
+    sw   a0, 112(sp)        # gen_declare: store it in before_the_end
+    bge s11, s8, next_809   # gen_branch_false: jump when > is false
+    mv   a0, s11            # gen_value: ready from its register
+    mv   s8, a0             # gen_assign: keep it in chunk
+    j    endif_808          # gen_if: done so skip the other branches
+next_809:
+endif_808:
+    lw   a0, 112(sp)        # gen_value: load before_the_end
+    bge a0, s8, next_811    # gen_branch_false: jump when > is false
+    lw   a0, 112(sp)        # gen_value: load before_the_end
+    mv   s8, a0             # gen_assign: keep it in chunk
+    j    endif_810          # gen_if: done so skip the other branches
+next_811:
+endif_810:
+    la   a0, mixer.stream_ring# gen_value: the address of stream_ring
+    lw   a0, 0(a0)          # gen_value: load stream_ring
+    sw   a0, 116(sp)        # gen_binary: keep the left side of +
+    mv   a0, s10            # gen_value: offset from its register
+    lw   t0, 116(sp)        # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    sw   a0, 84(sp)         # gen_assign: store it in samples
+    li   a0, 0              # gen_value: the number 0
+    blt a0, s8, next_813    # gen_branch_false: jump when <= is false
+    la   a0, mixer.stream_underruns# gen_value: the address of stream_underruns
+    lw   a0, 0(a0)          # gen_value: load stream_underruns
+    mv   t0, a0             # gen_binary: keep the left side of + in t0
+    li   a0, 1              # gen_value: the number 1
+    add  a0, t0, a0         # gen_binary: left + right
+    la   t0, mixer.stream_underruns# gen_assign: the address of stream_underruns
+    sw   a0, 0(t0)          # gen_assign: store it in stream_underruns
+    la   t0, sound_constants.HALF_SAMPLES# gen_field: the address of sound_constants.HALF_SAMPLES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.HALF_SAMPLES
+    mv   s2, a0             # gen_assign: keep it in filled
+    j    endif_812          # gen_if: done so skip the other branches
+next_813:
+endif_812:
+    j    endif_806          # gen_if: done so skip the other branches
+next_807:
+endif_806:
+    li   a0, 0              # gen_value: the number 0
+    bge a0, s8, next_815    # gen_branch_false: jump when > is false
+    li   a0, 2              # gen_value: the number 2
+    bne s5, a0, next_817    # gen_branch_false: jump when == is false
+    li   a0, 0              # gen_value: the number 0
+    mv   s9, a0             # gen_declare: i lives in this register
+for_818:
+    bge s9, s8, endfor_819  # gen_branch_false: jump when < is false
+    li   a0, 16             # gen_value: the number 16
+    sra  s10, s3, a0        # gen_binary: move the bits of left down and keep the sign
+    lw   a0, 84(sp)         # gen_value: load samples
+    sw   a0, 128(sp)        # gen_address: keep where item 0 is
+    li   a0, 2              # gen_value: the number 2
+    mul  a0, a0, s9         # gen_binary: left * right
+    slli a0, a0, 1          # gen_address: the item number times the size
+    lw   t0, 128(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lh   a0, 0(a0)          # gen_index: load the item
+    mul  a0, a0, s10        # gen_binary: left * right
+    mv   t0, a0             # gen_binary: keep the left side of SHR in t0
+    li   a0, 8              # gen_value: the number 8
+    sra  s11, t0, a0        # gen_binary: move the bits of left down and keep the sign
+    lw   a0, 84(sp)         # gen_value: load samples
+    sw   a0, 136(sp)        # gen_address: keep where item 0 is
+    li   a0, 2              # gen_value: the number 2
+    mul  a0, a0, s9         # gen_binary: left * right
+    mv   t0, a0             # gen_binary: keep the left side of + in t0
+    li   a0, 1              # gen_value: the number 1
+    add  a0, t0, a0         # gen_binary: left + right
+    slli a0, a0, 1          # gen_address: the item number times the size
+    lw   t0, 136(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lh   a0, 0(a0)          # gen_index: load the item
+    mul  a0, a0, s10        # gen_binary: left * right
+    mv   t0, a0             # gen_binary: keep the left side of SHR in t0
+    li   a0, 8              # gen_value: the number 8
+    sra  a0, t0, a0         # gen_binary: move the bits of left down and keep the sign
+    sw   a0, 140(sp)        # gen_declare: store it in right_sample
+    la   a0, mixer.mixed_left# gen_address: the address of mixed_left
+    sw   a0, 144(sp)        # gen_address: keep where item 0 is
+    add  a0, s2, s9         # gen_binary: left + right
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 144(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 148(sp)        # gen_assign_index: keep the address
+    la   a0, mixer.mixed_left# gen_address: the address of mixed_left
+    sw   a0, 152(sp)        # gen_address: keep where item 0 is
+    add  a0, s2, s9         # gen_binary: left + right
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 152(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 156(sp)        # gen_binary: keep the left side of +
+    mul  a0, s11, s6        # gen_binary: left * right
+    mv   t0, a0             # gen_binary: keep the left side of SHR in t0
+    li   a0, 8              # gen_value: the number 8
+    sra  a0, t0, a0         # gen_binary: move the bits of left down and keep the sign
+    lw   t0, 156(sp)        # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    lw   t0, 148(sp)        # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.mixed_right# gen_address: the address of mixed_right
+    sw   a0, 160(sp)        # gen_address: keep where item 0 is
+    add  a0, s2, s9         # gen_binary: left + right
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 160(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 164(sp)        # gen_assign_index: keep the address
+    la   a0, mixer.mixed_right# gen_address: the address of mixed_right
+    sw   a0, 168(sp)        # gen_address: keep where item 0 is
+    add  a0, s2, s9         # gen_binary: left + right
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 168(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 172(sp)        # gen_binary: keep the left side of +
+    lw   a0, 140(sp)        # gen_value: load right_sample
+    mul  a0, a0, s7         # gen_binary: left * right
+    mv   t0, a0             # gen_binary: keep the left side of SHR in t0
+    li   a0, 8              # gen_value: the number 8
+    sra  a0, t0, a0         # gen_binary: move the bits of left down and keep the sign
+    lw   t0, 172(sp)        # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    lw   t0, 164(sp)        # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    add  s3, s3, s4         # gen_binary: left + right
+step_820:
+    addi s9, s9, 1          # gen_register_addi: add straight from the register
+    j    for_818            # gen_for: go check again
+endfor_819:
+    j    endif_816          # gen_if: done so skip the other branches
+next_817:
+    li   a0, 256            # gen_value: the number 256
+    sub  a0, s6, a0         # gen_binary: left - right
+    seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
+    beqz a0, skip_822       # gen_binary: left is false so the right side of and is skipped
+    li   a0, 256            # gen_value: the number 256
+    sub  a0, s7, a0         # gen_binary: left - right
+    seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
+skip_822:
+    beqz a0, next_821       # gen_branch_false: false so jump
+    li   a0, 0              # gen_value: the number 0
+    mv   s9, a0             # gen_declare: i lives in this register
+for_823:
+    bge s9, s8, endfor_824  # gen_branch_false: jump when < is false
+    lw   a0, 84(sp)         # gen_value: load samples
+    sw   a0, 180(sp)        # gen_address: keep where item 0 is
+    mv   a0, s9             # gen_value: i from its register
+    slli a0, a0, 1          # gen_address: the item number times the size
+    lw   t0, 180(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lh   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 184(sp)        # gen_binary: keep the left side of *
+    li   a0, 16             # gen_value: the number 16
+    sra  a0, s3, a0         # gen_binary: move the bits of left down and keep the sign
+    lw   t0, 184(sp)        # gen_binary: get the left side of * back
+    mul  a0, t0, a0         # gen_binary: left * right
+    mv   t0, a0             # gen_binary: keep the left side of SHR in t0
+    li   a0, 8              # gen_value: the number 8
+    sra  s10, t0, a0        # gen_binary: move the bits of left down and keep the sign
+    la   a0, mixer.mixed_left# gen_address: the address of mixed_left
+    sw   a0, 192(sp)        # gen_address: keep where item 0 is
+    add  a0, s2, s9         # gen_binary: left + right
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 192(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 196(sp)        # gen_assign_index: keep the address
+    la   a0, mixer.mixed_left# gen_address: the address of mixed_left
+    sw   a0, 200(sp)        # gen_address: keep where item 0 is
+    add  a0, s2, s9         # gen_binary: left + right
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 200(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    add  a0, a0, s10        # gen_binary: left + right
+    lw   t0, 196(sp)        # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.mixed_right# gen_address: the address of mixed_right
+    sw   a0, 204(sp)        # gen_address: keep where item 0 is
+    add  a0, s2, s9         # gen_binary: left + right
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 204(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 208(sp)        # gen_assign_index: keep the address
+    la   a0, mixer.mixed_right# gen_address: the address of mixed_right
+    sw   a0, 212(sp)        # gen_address: keep where item 0 is
+    add  a0, s2, s9         # gen_binary: left + right
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 212(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    add  a0, a0, s10        # gen_binary: left + right
+    lw   t0, 208(sp)        # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    add  s3, s3, s4         # gen_binary: left + right
+step_825:
+    addi s9, s9, 1          # gen_register_addi: add straight from the register
+    j    for_823            # gen_for: go check again
+endfor_824:
+    j    endif_816          # gen_if: done so skip the other branches
+next_821:
+    li   a0, 0              # gen_value: the number 0
+    mv   s9, a0             # gen_declare: i lives in this register
+for_826:
+    bge s9, s8, endfor_827  # gen_branch_false: jump when < is false
+    lw   a0, 84(sp)         # gen_value: load samples
+    sw   a0, 220(sp)        # gen_address: keep where item 0 is
+    mv   a0, s9             # gen_value: i from its register
+    slli a0, a0, 1          # gen_address: the item number times the size
+    lw   t0, 220(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lh   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 224(sp)        # gen_binary: keep the left side of *
+    li   a0, 16             # gen_value: the number 16
+    sra  a0, s3, a0         # gen_binary: move the bits of left down and keep the sign
+    lw   t0, 224(sp)        # gen_binary: get the left side of * back
+    mul  a0, t0, a0         # gen_binary: left * right
+    mv   t0, a0             # gen_binary: keep the left side of SHR in t0
+    li   a0, 8              # gen_value: the number 8
+    sra  s10, t0, a0        # gen_binary: move the bits of left down and keep the sign
+    la   a0, mixer.mixed_left# gen_address: the address of mixed_left
+    sw   a0, 232(sp)        # gen_address: keep where item 0 is
+    add  a0, s2, s9         # gen_binary: left + right
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 232(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 236(sp)        # gen_assign_index: keep the address
+    la   a0, mixer.mixed_left# gen_address: the address of mixed_left
+    sw   a0, 240(sp)        # gen_address: keep where item 0 is
+    add  a0, s2, s9         # gen_binary: left + right
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 240(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 244(sp)        # gen_binary: keep the left side of +
+    mul  a0, s10, s6        # gen_binary: left * right
+    mv   t0, a0             # gen_binary: keep the left side of SHR in t0
+    li   a0, 8              # gen_value: the number 8
+    sra  a0, t0, a0         # gen_binary: move the bits of left down and keep the sign
+    lw   t0, 244(sp)        # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    lw   t0, 236(sp)        # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.mixed_right# gen_address: the address of mixed_right
+    sw   a0, 248(sp)        # gen_address: keep where item 0 is
+    add  a0, s2, s9         # gen_binary: left + right
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 248(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 252(sp)        # gen_assign_index: keep the address
+    la   a0, mixer.mixed_right# gen_address: the address of mixed_right
+    sw   a0, 256(sp)        # gen_address: keep where item 0 is
+    add  a0, s2, s9         # gen_binary: left + right
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 256(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 260(sp)        # gen_binary: keep the left side of +
+    mul  a0, s10, s7        # gen_binary: left * right
+    mv   t0, a0             # gen_binary: keep the left side of SHR in t0
+    li   a0, 8              # gen_value: the number 8
+    sra  a0, t0, a0         # gen_binary: move the bits of left down and keep the sign
+    lw   t0, 260(sp)        # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    lw   t0, 252(sp)        # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    add  s3, s3, s4         # gen_binary: left + right
+step_828:
+    addi s9, s9, 1          # gen_register_addi: add straight from the register
+    j    for_826            # gen_for: go check again
+endfor_827:
+endif_816:
+    la   t0, mixer.voice_stream# gen_quick_item: where item 0 is
+    add  a0, t0, s1         # gen_quick_item: the address of the item
+    lb   a0, 0(a0)          # gen_index: load the item
+    beqz a0, next_830       # gen_branch_false: false so jump
+    la   t0, mixer.voice_used# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    sw   a0, 264(sp)        # gen_assign_index: keep the address
+    la   t0, mixer.voice_used# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 268(sp)        # gen_binary: keep the left side of +
+    li   a0, 2              # gen_value: the number 2
+    mul  a0, s8, a0         # gen_binary: left * right
+    mul  a0, a0, s5         # gen_binary: left * right
+    lw   t0, 268(sp)        # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    lw   t0, 264(sp)        # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    j    endif_829          # gen_if: done so skip the other branches
+next_830:
+    la   t0, mixer.voice_at # gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    sw   a0, 272(sp)        # gen_assign_index: keep the address
+    la   t0, mixer.voice_at # gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 276(sp)        # gen_binary: keep the left side of +
+    li   a0, 2              # gen_value: the number 2
+    mul  a0, s8, a0         # gen_binary: left * right
+    mul  a0, a0, s5         # gen_binary: left * right
+    lw   t0, 276(sp)        # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    lw   t0, 272(sp)        # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+endif_829:
+    la   t0, mixer.voice_left# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    sw   a0, 280(sp)        # gen_assign_index: keep the address
+    la   t0, mixer.voice_left# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sub  a0, a0, s8         # gen_binary: left - right
+    lw   t0, 280(sp)        # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    add  s2, s2, s8         # gen_binary: left + right
+    la   t0, mixer.voice_left# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: the number 0
+    sub  a0, t0, a0         # gen_binary: left - right
+    seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
+    beqz a0, skip_833       # gen_binary: left is false so the right side of and is skipped
+    la   t0, mixer.voice_stream# gen_quick_item: where item 0 is
+    add  a0, t0, s1         # gen_quick_item: the address of the item
+    lb   a0, 0(a0)          # gen_index: load the item
+skip_833:
+    beqz a0, next_832       # gen_branch_false: false so jump
+    la   t0, mixer.voice_stream# gen_quick_item: where item 0 is
+    add  a0, t0, s1         # gen_quick_item: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: false
+    sb   a0, 0(t0)          # gen_assign_index: store it in the item
+    li   a0, 1              # gen_value: true
+    la   t0, mixer.stream_finished# gen_assign: the address of stream_finished
+    sb   a0, 0(t0)          # gen_assign: store it in stream_finished
+    j    endif_831          # gen_if: done so skip the other branches
+next_832:
+endif_831:
+    la   t0, mixer.voice_left# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: the number 0
+    sub  a0, t0, a0         # gen_binary: left - right
+    seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
+    beqz a0, skip_836       # gen_binary: left is false so the right side of and is skipped
+    la   t0, mixer.voice_loop# gen_quick_item: where item 0 is
+    add  a0, t0, s1         # gen_quick_item: the address of the item
+    lb   a0, 0(a0)          # gen_index: load the item
+skip_836:
+    beqz a0, next_835       # gen_branch_false: false so jump
+    la   t0, mixer.voice_at # gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    sw   a0, 284(sp)        # gen_assign_index: keep the address
+    la   t0, mixer.voice_first# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    lw   t0, 284(sp)        # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   t0, mixer.voice_left# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    sw   a0, 288(sp)        # gen_assign_index: keep the address
+    la   t0, mixer.voice_total# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    lw   t0, 288(sp)        # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    j    endif_834          # gen_if: done so skip the other branches
+next_835:
+endif_834:
+    j    endif_814          # gen_if: done so skip the other branches
+next_815:
+endif_814:
+    j    while_801          # gen_while: go check again
+endwhile_802:
+mixer.mix_voice_end:
+    lw   s1, 0(sp)          # gen_function: give the caller s1 back
+    lw   s2, 4(sp)          # gen_function: give the caller s2 back
+    lw   s3, 8(sp)          # gen_function: give the caller s3 back
+    lw   s4, 12(sp)         # gen_function: give the caller s4 back
+    lw   s5, 16(sp)         # gen_function: give the caller s5 back
+    lw   s6, 20(sp)         # gen_function: give the caller s6 back
+    lw   s7, 24(sp)         # gen_function: give the caller s7 back
+    lw   s8, 28(sp)         # gen_function: give the caller s8 back
+    lw   s9, 32(sp)         # gen_function: give the caller s9 back
+    lw   s10, 36(sp)        # gen_function: give the caller s10 back
+    lw   s11, 40(sp)        # gen_function: give the caller s11 back
+    lw   ra, 1116(sp)       # gen_function: load the return address back
+    addi sp, sp, 1120       # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.mix_half
+mixer.mix_half:
+    addi sp, sp, -144       # gen_function: take the stack chunk
+    sw   ra, 140(sp)        # gen_function: save the return address
+    sw   s1, 0(sp)          # gen_function: save the callers s1
+    sw   s2, 4(sp)          # gen_function: save the callers s2
+    sw   s3, 8(sp)          # gen_function: save the callers s3
+    call mixer.step_fades   # gen_call: the answer comes back in a0
+    li   a0, 0              # gen_value: the number 0
+    mv   s1, a0             # gen_declare: i lives in this register
+for_837:
+    la   t0, sound_constants.HALF_SAMPLES# gen_field: the address of sound_constants.HALF_SAMPLES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.HALF_SAMPLES
+    bge s1, a0, endfor_838  # gen_branch_false: jump when < is false
+    la   t0, mixer.mixed_left# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   t0, mixer.mixed_right# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+step_839:
+    addi s1, s1, 1          # gen_register_addi: add straight from the register
+    j    for_837            # gen_for: go check again
+endfor_838:
+    li   a0, 0              # gen_value: the number 0
+    mv   s1, a0             # gen_declare: used lives in this register
+    li   a0, 0              # gen_value: the number 0
+    mv   s2, a0             # gen_declare: v lives in this register
+for_840:
+    la   t0, sound_constants.VOICES# gen_field: the address of sound_constants.VOICES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.VOICES
+    bge s2, a0, endfor_841  # gen_branch_false: jump when < is false
+    la   t0, mixer.voice_left# gen_quick_item: where item 0 is
+    slli a0, s2, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of > in t0
+    li   a0, 0              # gen_value: the number 0
+    bge a0, t0, next_844    # gen_branch_false: jump when > is false
+    mv   a0, s2             # gen_value: v from its register
+    sw   a0, 24(sp)         # gen_call: keep input 1
+    lw   a0, 24(sp)         # gen_call: input 1 into a0
+    call mixer.mix_voice    # gen_call: the answer comes back in a0
+    addi s1, s1, 1          # gen_register_addi: add straight from the register
+    j    endif_843          # gen_if: done so skip the other branches
+next_844:
+endif_843:
+step_842:
+    addi s2, s2, 1          # gen_register_addi: add straight from the register
+    j    for_840            # gen_for: go check again
+endfor_841:
+    mv   a0, s1             # gen_value: used from its register
+    j    mixer.mix_half_end # gen_return: go to the end of the function
+mixer.mix_half_end:
+    lw   s1, 0(sp)          # gen_function: give the caller s1 back
+    lw   s2, 4(sp)          # gen_function: give the caller s2 back
+    lw   s3, 8(sp)          # gen_function: give the caller s3 back
+    lw   ra, 140(sp)        # gen_function: load the return address back
+    addi sp, sp, 144        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.fit_sample
+mixer.fit_sample:
+    addi sp, sp, -48        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input sample
+    lw   a0, 0(sp)          # gen_value: load sample
+    mv   t0, a0             # gen_binary: keep the left side of > in t0
+    li   a0, 32767          # gen_value: the number 32767
+    bge a0, t0, next_846    # gen_branch_false: jump when > is false
+    li   a0, 32767          # gen_value: the number 32767
+    j    mixer.fit_sample_end# gen_return: go to the end of the function
+    j    endif_845          # gen_if: done so skip the other branches
+next_846:
+endif_845:
+    lw   a0, 0(sp)          # gen_value: load sample
+    sw   a0, 4(sp)          # gen_binary: keep the left side of <
+    li   a0, -32768         # gen_math: the answer worked out while compiling
+    lw   t0, 4(sp)          # gen_binary: get the left side of < back
+    bge t0, a0, next_848    # gen_branch_false: jump when < is false
+    li   a0, -32768         # gen_math: the answer worked out while compiling
+    j    mixer.fit_sample_end# gen_return: go to the end of the function
+    j    endif_847          # gen_if: done so skip the other branches
+next_848:
+endif_847:
+    lw   a0, 0(sp)          # gen_value: load sample
+    j    mixer.fit_sample_end# gen_return: go to the end of the function
+mixer.fit_sample_end:
+    addi sp, sp, 48         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.stereo_word
+mixer.stereo_word:
+    addi sp, sp, -64        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input left
+    sw   a1, 4(sp)          # gen_function: store the input right
+    lw   a0, 0(sp)          # gen_value: load left
+    mv   t0, a0             # gen_binary: keep the left side of AND in t0
+    li   a0, 65535          # gen_value: the number 0xFFFF
+    and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
+    mv   t0, a0             # gen_binary: keep the left side of SHL in t0
+    li   a0, 16             # gen_value: the number 16
+    sll  a0, t0, a0         # gen_binary: move the bits of left up by right places
+    sw   a0, 8(sp)          # gen_binary: keep the left side of OR
+    lw   a0, 4(sp)          # gen_value: load right
+    mv   t0, a0             # gen_binary: keep the left side of AND in t0
+    li   a0, 65535          # gen_value: the number 0xFFFF
+    and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
+    lw   t0, 8(sp)          # gen_binary: get the left side of OR back
+    or   a0, t0, a0         # gen_binary: keep the bits that are 1 in either
+    j    mixer.stereo_word_end# gen_return: go to the end of the function
+mixer.stereo_word_end:
+    addi sp, sp, 64         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.with_master
+mixer.with_master:
+    addi sp, sp, -48        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input sample
+    sw   a1, 4(sp)          # gen_function: store the input volume
+    lw   a0, 0(sp)          # gen_value: load sample
+    sw   a0, 8(sp)          # gen_binary: keep the left side of *
+    lw   a0, 4(sp)          # gen_value: load volume
+    mv   t0, a0             # gen_binary: keep the left side of SHR in t0
+    li   a0, 16             # gen_value: the number 16
+    sra  a0, t0, a0         # gen_binary: move the bits of left down and keep the sign
+    lw   t0, 8(sp)          # gen_binary: get the left side of * back
+    mul  a0, t0, a0         # gen_binary: left * right
+    mv   t0, a0             # gen_binary: keep the left side of SHR in t0
+    li   a0, 8              # gen_value: the number 8
+    sra  a0, t0, a0         # gen_binary: move the bits of left down and keep the sign
+    j    mixer.with_master_end# gen_return: go to the end of the function
+mixer.with_master_end:
+    addi sp, sp, 48         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.write_half
+mixer.write_half:
+    addi sp, sp, -256       # gen_function: take the stack chunk
+    sw   ra, 252(sp)        # gen_function: save the return address
+    sw   s1, 0(sp)          # gen_function: save the callers s1
+    sw   s2, 4(sp)          # gen_function: save the callers s2
+    sw   s3, 8(sp)          # gen_function: save the callers s3
+    sw   s4, 12(sp)         # gen_function: save the callers s4
+    sw   s5, 16(sp)         # gen_function: save the callers s5
+    mv   s1, a0             # gen_function: the input half lives in this register
+    la   t0, sound_constants.BUFFER_REG# gen_field: the address of sound_constants.BUFFER_REG
+    lw   a0, 0(t0)          # gen_field: load sound_constants.BUFFER_REG
+    sw   a0, 24(sp)         # gen_call: keep input 1
+    lw   a0, 24(sp)         # gen_call: input 1 into a0
+    call mixer.register     # gen_call: the answer comes back in a0
+    sw   a0, 28(sp)         # gen_declare: store it in buffer
+    la   t0, sound_constants.HALF_SAMPLES# gen_field: the address of sound_constants.HALF_SAMPLES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.HALF_SAMPLES
+    mul  s2, s1, a0         # gen_binary: left * right
+    la   a0, mixer.master_volume# gen_value: the address of master_volume
+    lw   a0, 0(a0)          # gen_value: load master_volume
+    mv   s3, a0             # gen_declare: master lives in this register
+    li   a0, 0              # gen_value: the number 0
+    mv   s4, a0             # gen_declare: i lives in this register
+for_849:
+    la   t0, sound_constants.HALF_SAMPLES# gen_field: the address of sound_constants.HALF_SAMPLES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.HALF_SAMPLES
+    bge s4, a0, endfor_850  # gen_branch_false: jump when < is false
+    lw   a0, 28(sp)         # gen_value: load buffer
+    sw   a0, 44(sp)         # gen_address: keep where item 0 is
+    add  a0, s2, s4         # gen_binary: left + right
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 44(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 48(sp)         # gen_assign_index: keep the address
+    la   t0, mixer.mixed_left# gen_quick_item: where item 0 is
+    slli a0, s4, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 52(sp)         # gen_call: keep input 1
+    mv   a0, s3             # gen_value: master from its register
+    sw   a0, 56(sp)         # gen_call: keep input 2
+    lw   a0, 52(sp)         # gen_call: input 1 into a0
+    lw   a1, 56(sp)         # gen_call: input 2 into a1
+    call mixer.with_master  # gen_call: the answer comes back in a0
+    sw   a0, 60(sp)         # gen_call: keep input 1
+    lw   a0, 60(sp)         # gen_call: input 1 into a0
+    call mixer.fit_sample   # gen_call: the answer comes back in a0
+    sw   a0, 64(sp)         # gen_call: keep input 1
+    la   t0, mixer.mixed_right# gen_quick_item: where item 0 is
+    slli a0, s4, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 68(sp)         # gen_call: keep input 1
+    mv   a0, s3             # gen_value: master from its register
+    sw   a0, 72(sp)         # gen_call: keep input 2
+    lw   a0, 68(sp)         # gen_call: input 1 into a0
+    lw   a1, 72(sp)         # gen_call: input 2 into a1
+    call mixer.with_master  # gen_call: the answer comes back in a0
+    sw   a0, 76(sp)         # gen_call: keep input 1
+    lw   a0, 76(sp)         # gen_call: input 1 into a0
+    call mixer.fit_sample   # gen_call: the answer comes back in a0
+    sw   a0, 80(sp)         # gen_call: keep input 2
+    lw   a0, 64(sp)         # gen_call: input 1 into a0
+    lw   a1, 80(sp)         # gen_call: input 2 into a1
+    call mixer.stereo_word  # gen_call: the answer comes back in a0
+    lw   t0, 48(sp)         # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   a0, mixer.master_delta# gen_value: the address of master_delta
+    lw   a0, 0(a0)          # gen_value: load master_delta
+    add  s3, s3, a0         # gen_binary: left + right
+step_851:
+    addi s4, s4, 1          # gen_register_addi: add straight from the register
+    j    for_849            # gen_for: go check again
+endfor_850:
+    la   t0, sound_constants.STATUS_REG# gen_field: the address of sound_constants.STATUS_REG
+    lw   a0, 0(t0)          # gen_field: load sound_constants.STATUS_REG
+    sw   a0, 84(sp)         # gen_call: keep input 1
+    lw   a0, 84(sp)         # gen_call: input 1 into a0
+    call mixer.register     # gen_call: the answer comes back in a0
+    sw   a0, 88(sp)         # gen_declare: store it in status
+    lw   a0, 88(sp)         # gen_value: load status
+    sw   a0, 92(sp)         # gen_address: keep where item 0 is
+    li   a0, 0              # gen_value: the number 0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 92(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 96(sp)         # gen_assign_index: keep the address
+    li   a0, 1              # gen_value: the number 1
+    sll  a0, a0, s1         # gen_binary: move the bits of left up by right places
+    lw   t0, 96(sp)         # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+mixer.write_half_end:
+    lw   s1, 0(sp)          # gen_function: give the caller s1 back
+    lw   s2, 4(sp)          # gen_function: give the caller s2 back
+    lw   s3, 8(sp)          # gen_function: give the caller s3 back
+    lw   s4, 12(sp)         # gen_function: give the caller s4 back
+    lw   s5, 16(sp)         # gen_function: give the caller s5 back
+    lw   ra, 252(sp)        # gen_function: load the return address back
+    addi sp, sp, 256        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.fill_half
+mixer.fill_half:
+    addi sp, sp, -96        # gen_function: take the stack chunk
+    sw   ra, 92(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input half
+    call mixer.mix_half     # gen_call: the answer comes back in a0
+    sw   a0, 4(sp)          # gen_declare: store it in used
+    la   a0, mixer.halves_filled_count# gen_value: the address of halves_filled_count
+    lw   a0, 0(a0)          # gen_value: load halves_filled_count
+    mv   t0, a0             # gen_binary: keep the left side of + in t0
+    li   a0, 1              # gen_value: the number 1
+    add  a0, t0, a0         # gen_binary: left + right
+    la   t0, mixer.halves_filled_count# gen_assign: the address of halves_filled_count
+    sw   a0, 0(t0)          # gen_assign: store it in halves_filled_count
+    lw   a0, 4(sp)          # gen_value: load used
+    mv   t0, a0             # gen_binary: keep the left side of > in t0
+    la   a0, mixer.peak_voices# gen_value: the address of peak_voices
+    lw   a0, 0(a0)          # gen_value: load peak_voices
+    bge a0, t0, next_853    # gen_branch_false: jump when > is false
+    lw   a0, 4(sp)          # gen_value: load used
+    la   t0, mixer.peak_voices# gen_assign: the address of peak_voices
+    sw   a0, 0(t0)          # gen_assign: store it in peak_voices
+    j    endif_852          # gen_if: done so skip the other branches
+next_853:
+endif_852:
+    lw   a0, 4(sp)          # gen_value: load used
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: the number 0
+    bne t0, a0, next_855    # gen_branch_false: jump when == is false
+    la   a0, mixer.quiet_halves# gen_value: the address of quiet_halves
+    lw   a0, 0(a0)          # gen_value: load quiet_halves
+    mv   t0, a0             # gen_binary: keep the left side of + in t0
+    li   a0, 1              # gen_value: the number 1
+    add  a0, t0, a0         # gen_binary: left + right
+    la   t0, mixer.quiet_halves# gen_assign: the address of quiet_halves
+    sw   a0, 0(t0)          # gen_assign: store it in quiet_halves
+    j    endif_854          # gen_if: done so skip the other branches
+next_855:
+    li   a0, 0              # gen_value: the number 0
+    la   t0, mixer.quiet_halves# gen_assign: the address of quiet_halves
+    sw   a0, 0(t0)          # gen_assign: store it in quiet_halves
+endif_854:
+    lw   a0, 0(sp)          # gen_value: load half
+    sw   a0, 8(sp)          # gen_call: keep input 1
+    lw   a0, 8(sp)          # gen_call: input 1 into a0
+    call mixer.write_half   # gen_call: the answer comes back in a0
+    call mixer.finish_fades # gen_call: the answer comes back in a0
+mixer.fill_half_end:
+    lw   ra, 92(sp)         # gen_function: load the return address back
+    addi sp, sp, 96         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.start_hardware
+mixer.start_hardware:
+    addi sp, sp, -112       # gen_function: take the stack chunk
+    sw   ra, 108(sp)        # gen_function: save the return address
+    li   a0, 0              # gen_value: the number 0
+    la   t0, mixer.quiet_halves# gen_assign: the address of quiet_halves
+    sw   a0, 0(t0)          # gen_assign: store it in quiet_halves
+    li   a0, 0              # gen_value: the number 0
+    la   t0, mixer.halves_filled_count# gen_assign: the address of halves_filled_count
+    sw   a0, 0(t0)          # gen_assign: store it in halves_filled_count
+    li   a0, 0              # gen_value: the number 0
+    la   t0, mixer.peak_voices# gen_assign: the address of peak_voices
+    sw   a0, 0(t0)          # gen_assign: store it in peak_voices
+    li   a0, 0              # gen_value: the number 0
+    la   t0, mixer.hardware_underruns# gen_assign: the address of hardware_underruns
+    sw   a0, 0(t0)          # gen_assign: store it in hardware_underruns
+    la   t0, sound_constants.UNDERRUNS_REG# gen_field: the address of sound_constants.UNDERRUNS_REG
+    lw   a0, 0(t0)          # gen_field: load sound_constants.UNDERRUNS_REG
+    sw   a0, 0(sp)          # gen_call: keep input 1
+    lw   a0, 0(sp)          # gen_call: input 1 into a0
+    call mixer.register     # gen_call: the answer comes back in a0
+    sw   a0, 4(sp)          # gen_declare: store it in underruns
+    lw   a0, 4(sp)          # gen_value: load underruns
+    sw   a0, 8(sp)          # gen_address: keep where item 0 is
+    li   a0, 0              # gen_value: the number 0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 8(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 12(sp)         # gen_call: keep input 1
+    lw   a0, 12(sp)         # gen_call: input 1 into a0
+    call mixer.fill_half    # gen_call: the answer comes back in a0
+    li   a0, 1              # gen_value: the number 1
+    sw   a0, 16(sp)         # gen_call: keep input 1
+    lw   a0, 16(sp)         # gen_call: input 1 into a0
+    call mixer.fill_half    # gen_call: the answer comes back in a0
+    la   t0, sound_constants.CONTROL_REG# gen_field: the address of sound_constants.CONTROL_REG
+    lw   a0, 0(t0)          # gen_field: load sound_constants.CONTROL_REG
+    sw   a0, 20(sp)         # gen_call: keep input 1
+    lw   a0, 20(sp)         # gen_call: input 1 into a0
+    call mixer.register     # gen_call: the answer comes back in a0
+    sw   a0, 24(sp)         # gen_declare: store it in control
+    lw   a0, 24(sp)         # gen_value: load control
+    sw   a0, 28(sp)         # gen_address: keep where item 0 is
+    li   a0, 0              # gen_value: the number 0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 28(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 32(sp)         # gen_assign_index: keep the address
+    la   t0, sound_constants.PLAY_BIT# gen_field: the address of sound_constants.PLAY_BIT
+    lw   a0, 0(t0)          # gen_field: load sound_constants.PLAY_BIT
+    sw   a0, 36(sp)         # gen_binary: keep the left side of OR
+    la   t0, sound_constants.AMP_BIT# gen_field: the address of sound_constants.AMP_BIT
+    lw   a0, 0(t0)          # gen_field: load sound_constants.AMP_BIT
+    lw   t0, 36(sp)         # gen_binary: get the left side of OR back
+    or   a0, t0, a0         # gen_binary: keep the bits that are 1 in either
+    lw   t0, 32(sp)         # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    li   a0, 1              # gen_value: true
+    la   t0, mixer.playing  # gen_assign: the address of playing
+    sb   a0, 0(t0)          # gen_assign: store it in playing
+mixer.start_hardware_end:
+    lw   ra, 108(sp)        # gen_function: load the return address back
+    addi sp, sp, 112        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.stop_hardware
+mixer.stop_hardware:
+    addi sp, sp, -64        # gen_function: take the stack chunk
+    sw   ra, 60(sp)         # gen_function: save the return address
+    la   t0, sound_constants.UNDERRUNS_REG# gen_field: the address of sound_constants.UNDERRUNS_REG
+    lw   a0, 0(t0)          # gen_field: load sound_constants.UNDERRUNS_REG
+    sw   a0, 0(sp)          # gen_call: keep input 1
+    lw   a0, 0(sp)          # gen_call: input 1 into a0
+    call mixer.register     # gen_call: the answer comes back in a0
+    sw   a0, 4(sp)          # gen_declare: store it in underruns
+    lw   a0, 4(sp)          # gen_value: load underruns
+    sw   a0, 8(sp)          # gen_address: keep where item 0 is
+    li   a0, 0              # gen_value: the number 0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 8(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    la   t0, mixer.hardware_underruns# gen_assign: the address of hardware_underruns
+    sw   a0, 0(t0)          # gen_assign: store it in hardware_underruns
+    la   t0, sound_constants.CONTROL_REG# gen_field: the address of sound_constants.CONTROL_REG
+    lw   a0, 0(t0)          # gen_field: load sound_constants.CONTROL_REG
+    sw   a0, 12(sp)         # gen_call: keep input 1
+    lw   a0, 12(sp)         # gen_call: input 1 into a0
+    call mixer.register     # gen_call: the answer comes back in a0
+    sw   a0, 16(sp)         # gen_declare: store it in control
+    lw   a0, 16(sp)         # gen_value: load control
+    sw   a0, 20(sp)         # gen_address: keep where item 0 is
+    li   a0, 0              # gen_value: the number 0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 20(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    li   a0, 0              # gen_value: false
+    la   t0, mixer.playing  # gen_assign: the address of playing
+    sb   a0, 0(t0)          # gen_assign: store it in playing
+mixer.stop_hardware_end:
+    lw   ra, 60(sp)         # gen_function: load the return address back
+    addi sp, sp, 64         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.begin
+mixer.begin:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   ra, 28(sp)         # gen_function: save the return address
+    la   a0, mixer.playing  # gen_value: the address of playing
+    lb   a0, 0(a0)          # gen_value: load playing
+    beqz a0, next_857       # gen_branch_false: false so jump
+    li   a0, 0              # gen_value: the number 0
+    la   t0, mixer.quiet_halves# gen_assign: the address of quiet_halves
+    sw   a0, 0(t0)          # gen_assign: store it in quiet_halves
+    j    mixer.begin_end    # gen_return: go to the end of the function
+    j    endif_856          # gen_if: done so skip the other branches
+next_857:
+endif_856:
+    call mixer.start_hardware# gen_call: the answer comes back in a0
+mixer.begin_end:
+    lw   ra, 28(sp)         # gen_function: load the return address back
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.stop_all
+mixer.stop_all:
+    addi sp, sp, -80        # gen_function: take the stack chunk
+    sw   ra, 76(sp)         # gen_function: save the return address
+    sw   s1, 0(sp)          # gen_function: save the callers s1
+    li   a0, 0              # gen_value: the number 0
+    mv   s1, a0             # gen_declare: v lives in this register
+for_858:
+    la   t0, sound_constants.VOICES# gen_field: the address of sound_constants.VOICES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.VOICES
+    bge s1, a0, endfor_859  # gen_branch_false: jump when < is false
+    la   t0, mixer.voice_left# gen_quick_item: where item 0 is
+    slli a0, s1, 2          # gen_quick_item: how far in the item is
+    add  a0, t0, a0         # gen_quick_item: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   t0, mixer.voice_loop# gen_quick_item: where item 0 is
+    add  a0, t0, s1         # gen_quick_item: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: false
+    sb   a0, 0(t0)          # gen_assign_index: store it in the item
+    la   t0, mixer.voice_stream# gen_quick_item: where item 0 is
+    add  a0, t0, s1         # gen_quick_item: the address of the item
+    lb   a0, 0(a0)          # gen_index: load the item
+    beqz a0, next_862       # gen_branch_false: false so jump
+    la   t0, mixer.voice_stream# gen_quick_item: where item 0 is
+    add  a0, t0, s1         # gen_quick_item: the address of the item
+    mv   t0, a0             # gen_assign_index: keep the address in t0
+    li   a0, 0              # gen_value: false
+    sb   a0, 0(t0)          # gen_assign_index: store it in the item
+    li   a0, 1              # gen_value: true
+    la   t0, mixer.stream_stopped# gen_assign: the address of stream_stopped
+    sb   a0, 0(t0)          # gen_assign: store it in stream_stopped
+    j    endif_861          # gen_if: done so skip the other branches
+next_862:
+endif_861:
+step_860:
+    addi s1, s1, 1          # gen_register_addi: add straight from the register
+    j    for_858            # gen_for: go check again
+endfor_859:
+    la   a0, mixer.playing  # gen_value: the address of playing
+    lb   a0, 0(a0)          # gen_value: load playing
+    beqz a0, next_864       # gen_branch_false: false so jump
+    call mixer.stop_hardware# gen_call: the answer comes back in a0
+    j    endif_863          # gen_if: done so skip the other branches
+next_864:
+endif_863:
+mixer.stop_all_end:
+    lw   s1, 0(sp)          # gen_function: give the caller s1 back
+    lw   ra, 76(sp)         # gen_function: load the return address back
+    addi sp, sp, 80         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.refill
+mixer.refill:
+    addi sp, sp, -128       # gen_function: take the stack chunk
+    sw   ra, 124(sp)        # gen_function: save the return address
+    la   a0, mixer.playing  # gen_value: the address of playing
+    lb   a0, 0(a0)          # gen_value: load playing
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: false
+    bne t0, a0, next_866    # gen_branch_false: jump when == is false
+    li   a0, 0              # gen_value: false
+    j    mixer.refill_end   # gen_return: go to the end of the function
+    j    endif_865          # gen_if: done so skip the other branches
+next_866:
+endif_865:
+    la   t0, sound_constants.STATUS_REG# gen_field: the address of sound_constants.STATUS_REG
+    lw   a0, 0(t0)          # gen_field: load sound_constants.STATUS_REG
+    sw   a0, 0(sp)          # gen_call: keep input 1
+    lw   a0, 0(sp)          # gen_call: input 1 into a0
+    call mixer.register     # gen_call: the answer comes back in a0
+    sw   a0, 4(sp)          # gen_declare: store it in status
+    lw   a0, 4(sp)          # gen_value: load status
+    sw   a0, 8(sp)          # gen_address: keep where item 0 is
+    li   a0, 0              # gen_value: the number 0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 8(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 12(sp)         # gen_declare: store it in now
+    li   a0, 1              # gen_value: the number 1
+    sw   a0, 16(sp)         # gen_binary: keep the left side of -
+    lw   a0, 12(sp)         # gen_value: load now
+    sw   a0, 20(sp)         # gen_binary: keep the left side of AND
+    la   t0, sound_constants.PLAYING_HALF_BIT# gen_field: the address of sound_constants.PLAYING_HALF_BIT
+    lw   a0, 0(t0)          # gen_field: load sound_constants.PLAYING_HALF_BIT
+    lw   t0, 20(sp)         # gen_binary: get the left side of AND back
+    and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
+    lw   t0, 16(sp)         # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    sw   a0, 24(sp)         # gen_declare: store it in idle
+    lw   a0, 12(sp)         # gen_value: load now
+    sw   a0, 28(sp)         # gen_binary: keep the left side of SHR
+    li   a0, 1              # gen_value: the number 1
+    mv   t0, a0             # gen_binary: keep the left side of + in t0
+    lw   a0, 24(sp)         # gen_value: load idle
+    add  a0, t0, a0         # gen_binary: left + right
+    lw   t0, 28(sp)         # gen_binary: get the left side of SHR back
+    sra  a0, t0, a0         # gen_binary: move the bits of left down and keep the sign
+    mv   t0, a0             # gen_binary: keep the left side of AND in t0
+    li   a0, 1              # gen_value: the number 1
+    and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: the number 0
+    bne t0, a0, next_868    # gen_branch_false: jump when == is false
+    lw   a0, 24(sp)         # gen_value: load idle
+    sw   a0, 32(sp)         # gen_call: keep input 1
+    lw   a0, 32(sp)         # gen_call: input 1 into a0
+    call mixer.fill_half    # gen_call: the answer comes back in a0
+    la   a0, mixer.quiet_halves# gen_value: the address of quiet_halves
+    lw   a0, 0(a0)          # gen_value: load quiet_halves
+    sw   a0, 36(sp)         # gen_binary: keep the left side of >=
+    la   t0, sound_constants.QUIET_HALVES_TO_STOP# gen_field: the address of sound_constants.QUIET_HALVES_TO_STOP
+    lw   a0, 0(t0)          # gen_field: load sound_constants.QUIET_HALVES_TO_STOP
+    lw   t0, 36(sp)         # gen_binary: get the left side of >= back
+    blt t0, a0, next_870    # gen_branch_false: jump when >= is false
+    call mixer.stop_hardware# gen_call: the answer comes back in a0
+    li   a0, 0              # gen_value: false
+    j    mixer.refill_end   # gen_return: go to the end of the function
+    j    endif_869          # gen_if: done so skip the other branches
+next_870:
+endif_869:
+    j    endif_867          # gen_if: done so skip the other branches
+next_868:
+endif_867:
+    li   a0, 1              # gen_value: true
+    j    mixer.refill_end   # gen_return: go to the end of the function
+mixer.refill_end:
+    lw   ra, 124(sp)        # gen_function: load the return address back
+    addi sp, sp, 128        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.mixed_at
+mixer.mixed_at:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input i
+    la   a0, mixer.mixed_left# gen_address: the address of mixed_left
+    sw   a0, 4(sp)          # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load i
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 4(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    j    mixer.mixed_at_end # gen_return: go to the end of the function
+mixer.mixed_at_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.mixed_right_at
+mixer.mixed_right_at:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input i
+    la   a0, mixer.mixed_right# gen_address: the address of mixed_right
+    sw   a0, 4(sp)          # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load i
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 4(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    j    mixer.mixed_right_at_end# gen_return: go to the end of the function
+mixer.mixed_right_at_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.pan_of
+mixer.pan_of:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input v
+    la   a0, mixer.voice_pan# gen_address: the address of voice_pan
+    sw   a0, 4(sp)          # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 4(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    j    mixer.pan_of_end   # gen_return: go to the end of the function
+mixer.pan_of_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.left_of
+mixer.left_of:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input v
+    la   a0, mixer.voice_left# gen_address: the address of voice_left
+    sw   a0, 4(sp)          # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 4(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    j    mixer.left_of_end  # gen_return: go to the end of the function
+mixer.left_of_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.volume_of
+mixer.volume_of:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input v
+    la   a0, mixer.voice_volume# gen_address: the address of voice_volume
+    sw   a0, 4(sp)          # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 4(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of SHR in t0
+    li   a0, 16             # gen_value: the number 16
+    sra  a0, t0, a0         # gen_binary: move the bits of left down and keep the sign
+    j    mixer.volume_of_end# gen_return: go to the end of the function
+mixer.volume_of_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.master_of
+mixer.master_of:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    la   a0, mixer.master_volume# gen_value: the address of master_volume
+    lw   a0, 0(a0)          # gen_value: load master_volume
+    mv   t0, a0             # gen_binary: keep the left side of SHR in t0
+    li   a0, 16             # gen_value: the number 16
+    sra  a0, t0, a0         # gen_binary: move the bits of left down and keep the sign
+    j    mixer.master_of_end# gen_return: go to the end of the function
+mixer.master_of_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.halves_of
+mixer.halves_of:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input v
+    la   a0, mixer.voice_halves# gen_address: the address of voice_halves
+    sw   a0, 4(sp)          # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 4(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    j    mixer.halves_of_end# gen_return: go to the end of the function
+mixer.halves_of_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.underruns_of_stream
+mixer.underruns_of_stream:
     addi sp, sp, -16        # gen_function: take the stack chunk
-    sw   ra, 12(sp)         # gen_function: save the return address
-    la   t0, plic_constants.CLAIM_REG# gen_field: the address of plic_constants.CLAIM_REG
-    lw   a0, 0(t0)          # gen_field: load plic_constants.CLAIM_REG
-    lw   a0, 0(a0)          # gen_load: load from the address
-    j    plic.claim_end     # gen_return: go to the end of the function
-plic.claim_end:
-    lw   ra, 12(sp)         # gen_function: load the return address back
+    la   a0, mixer.stream_underruns# gen_value: the address of stream_underruns
+    lw   a0, 0(a0)          # gen_value: load stream_underruns
+    j    mixer.underruns_of_stream_end# gen_return: go to the end of the function
+mixer.underruns_of_stream_end:
     addi sp, sp, 16         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
-.globl plic.complete
-plic.complete:
+.globl mixer.is_stream
+mixer.is_stream:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
-    sw   a0, 0(sp)          # gen_function: store the input source
-    la   t0, plic_constants.CLAIM_REG# gen_field: the address of plic_constants.CLAIM_REG
-    lw   a0, 0(t0)          # gen_field: load plic_constants.CLAIM_REG
-    sw   a0, 4(sp)          # gen_store: keep the address
-    lw   a0, 0(sp)          # gen_value: load source
-    lw   t0, 4(sp)          # gen_store: the address back into t0
-    sw   a0, 0(t0)          # gen_store: store it at the address
-plic.complete_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
+    sw   a0, 0(sp)          # gen_function: store the input v
+    la   a0, mixer.voice_stream# gen_address: the address of voice_stream
+    sw   a0, 4(sp)          # gen_address: keep where item 0 is
+    lw   a0, 0(sp)          # gen_value: load v
+    lw   t0, 4(sp)          # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lb   a0, 0(a0)          # gen_index: load the item
+    j    mixer.is_stream_end# gen_return: go to the end of the function
+mixer.is_stream_end:
     addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.halves_filled
+mixer.halves_filled:
+    addi sp, sp, -16        # gen_function: take the stack chunk
+    la   a0, mixer.halves_filled_count# gen_value: the address of halves_filled_count
+    lw   a0, 0(a0)          # gen_value: load halves_filled_count
+    j    mixer.halves_filled_end# gen_return: go to the end of the function
+mixer.halves_filled_end:
+    addi sp, sp, 16         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.peak_voices_seen
+mixer.peak_voices_seen:
+    addi sp, sp, -16        # gen_function: take the stack chunk
+    la   a0, mixer.peak_voices# gen_value: the address of peak_voices
+    lw   a0, 0(a0)          # gen_value: load peak_voices
+    j    mixer.peak_voices_seen_end# gen_return: go to the end of the function
+mixer.peak_voices_seen_end:
+    addi sp, sp, 16         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.underruns_when_stopped
+mixer.underruns_when_stopped:
+    addi sp, sp, -16        # gen_function: take the stack chunk
+    la   a0, mixer.hardware_underruns# gen_value: the address of hardware_underruns
+    lw   a0, 0(a0)          # gen_value: load hardware_underruns
+    j    mixer.underruns_when_stopped_end# gen_return: go to the end of the function
+mixer.underruns_when_stopped_end:
+    addi sp, sp, 16         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl mixer.stream_quiet_halves
+mixer.stream_quiet_halves:
+    addi sp, sp, -16        # gen_function: take the stack chunk
+    la   a0, mixer.stream_underruns# gen_value: the address of stream_underruns
+    lw   a0, 0(a0)          # gen_value: load stream_underruns
+    j    mixer.stream_quiet_halves_end# gen_return: go to the end of the function
+mixer.stream_quiet_halves_end:
+    addi sp, sp, 16         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .section .data
+.balign 4
+sound_constants.SOUND_BASE:
+    .word 3892903936        # gen_globals: SOUND_BASE is 4 bytes
+.balign 4
+sound_constants.CONTROL_REG:
+    .word 0                 # gen_globals: CONTROL_REG is 4 bytes
+.balign 4
+sound_constants.STATUS_REG:
+    .word 4                 # gen_globals: STATUS_REG is 4 bytes
+.balign 4
+sound_constants.UNDERRUNS_REG:
+    .word 8                 # gen_globals: UNDERRUNS_REG is 4 bytes
+.balign 4
+sound_constants.BUFFER_REG:
+    .word 8192              # gen_globals: BUFFER_REG is 4 bytes
+.balign 4
+sound_constants.PLAY_BIT:
+    .word 1                 # gen_globals: PLAY_BIT is 4 bytes
+.balign 4
+sound_constants.AMP_BIT:
+    .word 2                 # gen_globals: AMP_BIT is 4 bytes
+.balign 4
+sound_constants.PLAYING_HALF_BIT:
+    .word 1                 # gen_globals: PLAYING_HALF_BIT is 4 bytes
+.balign 4
+sound_constants.HALF_SAMPLES:
+    .word 1024              # gen_globals: HALF_SAMPLES is 4 bytes
+.balign 4
+sound_constants.VOICES:
+    .word 8                 # gen_globals: VOICES is 4 bytes
+.balign 4
+sound_constants.SOUND_MS:
+    .word 8                 # gen_globals: SOUND_MS is 4 bytes
+.balign 4
+sound_constants.QUIET_HALVES_TO_STOP:
+    .word 2                 # gen_globals: QUIET_HALVES_TO_STOP is 4 bytes
+.balign 4
+sound_constants.FULL_VOLUME:
+    .word 256               # gen_globals: FULL_VOLUME is 4 bytes
+.balign 4
+sound_constants.SND_TAG:
+    .word 1145983826        # gen_globals: SND_TAG is 4 bytes
+.balign 4
+sound_constants.SND_VERSION:
+    .word 1                 # gen_globals: SND_VERSION is 4 bytes
+.balign 4
+sound_constants.SND_HEADER_BYTES:
+    .word 32                # gen_globals: SND_HEADER_BYTES is 4 bytes
+.balign 4
+sound_constants.SND_RATE:
+    .word 48000             # gen_globals: SND_RATE is 4 bytes
+.balign 4
+sound_constants.BAD_SOUND_ADDRESS:
+    .word 40                # gen_globals: BAD_SOUND_ADDRESS is 4 bytes
+.balign 4
+sound_constants.NOT_A_SOUND:
+    .word 41                # gen_globals: NOT_A_SOUND is 4 bytes
+.balign 4
+sound_constants.SOUND_FORMAT:
+    .word 42                # gen_globals: SOUND_FORMAT is 4 bytes
+.balign 4
+sound_constants.STREAM_RING_AT:
+    .word 41943040          # gen_globals: STREAM_RING_AT is 4 bytes
+.balign 4
+sound_constants.STREAM_RING_BYTES:
+    .word 262144            # gen_globals: STREAM_RING_BYTES is 4 bytes
+.balign 4
+sound_constants.STREAM_PREROLL_BYTES:
+    .word 32768             # gen_globals: STREAM_PREROLL_BYTES is 4 bytes
+.balign 4
+sound_constants.STREAM_WAIT_MS:
+    .word 1000              # gen_globals: STREAM_WAIT_MS is 4 bytes
+.balign 4
+sound_constants.STREAM_TIMED_OUT:
+    .word 43                # gen_globals: STREAM_TIMED_OUT is 4 bytes
 
 .section .text
-
-.globl attn.handler
-attn.handler:
-    addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
-    call c6_link.clear_attn # gen_call: the answer comes back in a0
-    call exchange.on_attn   # gen_call: the answer comes back in a0
-    call controllers.take_packets# gen_call: the answer comes back in a0
-attn.handler_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
-    addi sp, sp, 32         # gen_function: give the stack chunk back
-    ret                     # gen_function: go back to the caller
 
 .section .data
 .balign 4
@@ -12774,134 +15444,260 @@ background_load.blocks_left:
 .balign 1
 background_load.copying:
     .byte 0                 # gen_globals: copying is 1 byte
+.balign 1
+background_load.ring_mode:
+    .byte 0                 # gen_globals: ring_mode is 1 byte
+.balign 4
+background_load.ring_size:
+    .word 0                 # gen_globals: ring_size is 4 bytes
+.balign 4
+background_load.ring_used:
+    .word 0                 # gen_globals: ring_used is 4 bytes
+.balign 1
+background_load.waiting:
+    .byte 0                 # gen_globals: waiting is 1 byte
 
 .section .text
 
 .globl background_load.start
 background_load.start:
-    addi sp, sp, -272       # gen_function: take the stack chunk
-    sw   ra, 268(sp)        # gen_function: save the return address
+    addi sp, sp, -80        # gen_function: take the stack chunk
+    sw   ra, 76(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input which
     sw   a2, 8(sp)          # gen_function: store the low half of the input path
     sw   a3, 12(sp)         # gen_function: store the high half of the input path
     sw   a4, 16(sp)         # gen_function: store the input dest
     sw   a5, 20(sp)         # gen_function: store the input room
-    la   a0, background_load.state# gen_value: the address of state
-    lw   a0, 0(a0)          # gen_value: load state
-    sw   a0, 24(sp)         # gen_binary: keep the left side of ==
-    la   t0, load_constants.BUSY# gen_field: the address of load_constants.BUSY
-    lw   a0, 0(t0)          # gen_field: load load_constants.BUSY
-    lw   t0, 24(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_711    # gen_branch_false: jump when == is false
-    li   a0, 0              # gen_value: the number 0
-    sw   a0, 28(sp)         # gen_binary: keep the left side of -
-    la   t0, kernel_constants.LOAD_RUNNING# gen_field: the address of kernel_constants.LOAD_RUNNING
-    lw   a0, 0(t0)          # gen_field: load kernel_constants.LOAD_RUNNING
-    lw   t0, 28(sp)         # gen_binary: get the left side of - back
-    sub  a0, t0, a0         # gen_binary: left - right
-    j    background_load.start_end# gen_return: go to the end of the function
-    j    endif_710          # gen_if: done so skip the other branches
-next_711:
-endif_710:
+    lw   a0, 0(sp)          # gen_value: load which
+    sw   a0, 24(sp)         # gen_call: keep input 1
+    lw   a0, 8(sp)          # gen_wide_value: load the low half of path
+    lw   a1, 12(sp)         # gen_wide_value: load the high half of path
+    sw   a0, 28(sp)         # gen_call: keep the low half of input 2
+    sw   a1, 32(sp)         # gen_call: keep the high half of input 2
     lw   a0, 16(sp)         # gen_value: load dest
-    mv   t0, a0             # gen_binary: keep the left side of AND in t0
-    li   a0, 3              # gen_value: the number 3
-    and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
+    sw   a0, 36(sp)         # gen_call: keep input 3
+    lw   a0, 20(sp)         # gen_value: load room
+    sw   a0, 40(sp)         # gen_call: keep input 4
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 44(sp)         # gen_call: keep input 5
+    lw   a0, 24(sp)         # gen_call: input 1 into a0
+    lw   a2, 28(sp)         # gen_call: the low half of input 2 into a2
+    lw   a3, 32(sp)         # gen_call: the high half of input 2 into a3
+    lw   a4, 36(sp)         # gen_call: input 3 into a4
+    lw   a5, 40(sp)         # gen_call: input 4 into a5
+    lw   a6, 44(sp)         # gen_call: input 5 into a6
+    call background_load.begin# gen_call: the answer comes back in a0
+    j    background_load.start_end# gen_return: go to the end of the function
+background_load.start_end:
+    lw   ra, 76(sp)         # gen_function: load the return address back
+    addi sp, sp, 80         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl background_load.start_ring
+background_load.start_ring:
+    addi sp, sp, -128       # gen_function: take the stack chunk
+    sw   ra, 124(sp)        # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input which
+    sw   a2, 8(sp)          # gen_function: store the low half of the input path
+    sw   a3, 12(sp)         # gen_function: store the high half of the input path
+    sw   a4, 16(sp)         # gen_function: store the input dest
+    sw   a5, 20(sp)         # gen_function: store the input ring_bytes
+    lw   a0, 20(sp)         # gen_value: load ring_bytes
+    sw   a0, 24(sp)         # gen_binary: keep the left side of <
+    la   t0, card_constants.BLOCK# gen_field: the address of card_constants.BLOCK
+    lw   a0, 0(t0)          # gen_field: load card_constants.BLOCK
+    mv   t0, a0             # gen_binary: keep the left side of * in t0
+    li   a0, 4              # gen_value: the number 4
+    mul  a0, t0, a0         # gen_binary: left * right
+    lw   t0, 24(sp)         # gen_binary: get the left side of < back
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    bnez a0, skip_873       # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 20(sp)         # gen_value: load ring_bytes
+    sw   a0, 28(sp)         # gen_binary: keep the left side of %
+    la   t0, card_constants.BLOCK# gen_field: the address of card_constants.BLOCK
+    lw   a0, 0(t0)          # gen_field: load card_constants.BLOCK
+    lw   t0, 28(sp)         # gen_binary: get the left side of % back
+    rem  a0, t0, a0         # gen_binary: what is left over after left / right
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, next_713    # gen_branch_false: jump when != is false
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+skip_873:
+    beqz a0, next_872       # gen_branch_false: false so jump
     li   a0, 0              # gen_value: the number 0
     sw   a0, 32(sp)         # gen_binary: keep the left side of -
     la   t0, kernel_constants.NOT_LINED_UP# gen_field: the address of kernel_constants.NOT_LINED_UP
     lw   a0, 0(t0)          # gen_field: load kernel_constants.NOT_LINED_UP
     lw   t0, 32(sp)         # gen_binary: get the left side of - back
     sub  a0, t0, a0         # gen_binary: left - right
-    j    background_load.start_end# gen_return: go to the end of the function
-    j    endif_712          # gen_if: done so skip the other branches
-next_713:
-endif_712:
+    j    background_load.start_ring_end# gen_return: go to the end of the function
+    j    endif_871          # gen_if: done so skip the other branches
+next_872:
+endif_871:
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 36(sp)         # gen_call: keep input 1
     lw   a0, 8(sp)          # gen_wide_value: load the low half of path
     lw   a1, 12(sp)         # gen_wide_value: load the high half of path
     sw   a0, 40(sp)         # gen_call: keep the low half of input 2
     sw   a1, 44(sp)         # gen_call: keep the high half of input 2
-    la   a0, background_load.reader# gen_unary: the address of reader
+    lw   a0, 16(sp)         # gen_value: load dest
     sw   a0, 48(sp)         # gen_call: keep input 3
+    lw   a0, 20(sp)         # gen_value: load ring_bytes
+    sw   a0, 52(sp)         # gen_call: keep input 4
+    lw   a0, 20(sp)         # gen_value: load ring_bytes
+    sw   a0, 56(sp)         # gen_call: keep input 5
     lw   a0, 36(sp)         # gen_call: input 1 into a0
     lw   a2, 40(sp)         # gen_call: the low half of input 2 into a2
     lw   a3, 44(sp)         # gen_call: the high half of input 2 into a3
     lw   a4, 48(sp)         # gen_call: input 3 into a4
+    lw   a5, 52(sp)         # gen_call: input 4 into a5
+    lw   a6, 56(sp)         # gen_call: input 5 into a6
+    call background_load.begin# gen_call: the answer comes back in a0
+    j    background_load.start_ring_end# gen_return: go to the end of the function
+background_load.start_ring_end:
+    lw   ra, 124(sp)        # gen_function: load the return address back
+    addi sp, sp, 128        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl background_load.begin
+background_load.begin:
+    addi sp, sp, -320       # gen_function: take the stack chunk
+    sw   ra, 316(sp)        # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input which
+    sw   a2, 8(sp)          # gen_function: store the low half of the input path
+    sw   a3, 12(sp)         # gen_function: store the high half of the input path
+    sw   a4, 16(sp)         # gen_function: store the input dest
+    sw   a5, 20(sp)         # gen_function: store the input room
+    sw   a6, 24(sp)         # gen_function: store the input ring_bytes
+    la   a0, background_load.state# gen_value: the address of state
+    lw   a0, 0(a0)          # gen_value: load state
+    sw   a0, 28(sp)         # gen_binary: keep the left side of ==
+    la   t0, load_constants.BUSY# gen_field: the address of load_constants.BUSY
+    lw   a0, 0(t0)          # gen_field: load load_constants.BUSY
+    lw   t0, 28(sp)         # gen_binary: get the left side of == back
+    bne t0, a0, next_875    # gen_branch_false: jump when == is false
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 32(sp)         # gen_binary: keep the left side of -
+    la   t0, kernel_constants.LOAD_RUNNING# gen_field: the address of kernel_constants.LOAD_RUNNING
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.LOAD_RUNNING
+    lw   t0, 32(sp)         # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    background_load.begin_end# gen_return: go to the end of the function
+    j    endif_874          # gen_if: done so skip the other branches
+next_875:
+endif_874:
+    lw   a0, 16(sp)         # gen_value: load dest
+    mv   t0, a0             # gen_binary: keep the left side of AND in t0
+    li   a0, 3              # gen_value: the number 3
+    and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
+    mv   t0, a0             # gen_binary: keep the left side of != in t0
+    li   a0, 0              # gen_value: the number 0
+    beq t0, a0, next_877    # gen_branch_false: jump when != is false
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 36(sp)         # gen_binary: keep the left side of -
+    la   t0, kernel_constants.NOT_LINED_UP# gen_field: the address of kernel_constants.NOT_LINED_UP
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.NOT_LINED_UP
+    lw   t0, 36(sp)         # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    background_load.begin_end# gen_return: go to the end of the function
+    j    endif_876          # gen_if: done so skip the other branches
+next_877:
+endif_876:
+    lw   a0, 0(sp)          # gen_value: load which
+    sw   a0, 40(sp)         # gen_call: keep input 1
+    lw   a0, 8(sp)          # gen_wide_value: load the low half of path
+    lw   a1, 12(sp)         # gen_wide_value: load the high half of path
+    sw   a0, 44(sp)         # gen_call: keep the low half of input 2
+    sw   a1, 48(sp)         # gen_call: keep the high half of input 2
+    la   a0, background_load.reader# gen_unary: the address of reader
+    sw   a0, 52(sp)         # gen_call: keep input 3
+    lw   a0, 40(sp)         # gen_call: input 1 into a0
+    lw   a2, 44(sp)         # gen_call: the low half of input 2 into a2
+    lw   a3, 48(sp)         # gen_call: the high half of input 2 into a3
+    lw   a4, 52(sp)         # gen_call: input 3 into a4
     call fat32.open         # gen_call: the answer comes back in a0
-    sw   a0, 52(sp)         # gen_declare: store it in result
-    lw   a0, 52(sp)         # gen_value: load result
-    sw   a0, 56(sp)         # gen_binary: keep the left side of !=
+    sw   a0, 56(sp)         # gen_declare: store it in result
+    lw   a0, 56(sp)         # gen_value: load result
+    sw   a0, 60(sp)         # gen_binary: keep the left side of !=
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
-    lw   t0, 56(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_715    # gen_branch_false: jump when != is false
+    lw   t0, 60(sp)         # gen_binary: get the left side of != back
+    beq t0, a0, next_879    # gen_branch_false: jump when != is false
     li   a0, 0              # gen_value: the number 0
     mv   t0, a0             # gen_binary: keep the left side of - in t0
-    lw   a0, 52(sp)         # gen_value: load result
+    lw   a0, 56(sp)         # gen_value: load result
     sub  a0, t0, a0         # gen_binary: left - right
-    j    background_load.start_end# gen_return: go to the end of the function
-    j    endif_714          # gen_if: done so skip the other branches
-next_715:
-endif_714:
+    j    background_load.begin_end# gen_return: go to the end of the function
+    j    endif_878          # gen_if: done so skip the other branches
+next_879:
+endif_878:
     la   a0, background_load.reader# gen_address: the address of reader
     addi a0, a0, 12         # gen_address: the field size is 12 bytes in
     lw   a0, 0(a0)          # gen_field: load the field size
     mv   t0, a0             # gen_binary: keep the left side of > in t0
     lw   a0, 20(sp)         # gen_value: load room
-    bge a0, t0, next_717    # gen_branch_false: jump when > is false
+    slt  a0, a0, t0         # gen_binary: 1 if left > right
+    beqz a0, skip_882       # gen_binary: left is false so the right side of and is skipped
+    lw   a0, 24(sp)         # gen_value: load ring_bytes
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    sw   a0, 60(sp)         # gen_binary: keep the left side of -
+    sub  a0, t0, a0         # gen_binary: left - right
+    seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
+skip_882:
+    beqz a0, next_881       # gen_branch_false: false so jump
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 64(sp)         # gen_binary: keep the left side of -
     la   t0, fat32_constants.TOO_BIG# gen_field: the address of fat32_constants.TOO_BIG
     lw   a0, 0(t0)          # gen_field: load fat32_constants.TOO_BIG
-    lw   t0, 60(sp)         # gen_binary: get the left side of - back
+    lw   t0, 64(sp)         # gen_binary: get the left side of - back
     sub  a0, t0, a0         # gen_binary: left - right
-    j    background_load.start_end# gen_return: go to the end of the function
-    j    endif_716          # gen_if: done so skip the other branches
-next_717:
-endif_716:
+    j    background_load.begin_end# gen_return: go to the end of the function
+    j    endif_880          # gen_if: done so skip the other branches
+next_881:
+endif_880:
     la   a0, background_load.reader# gen_address: the address of reader
     addi a0, a0, 12         # gen_address: the field size is 12 bytes in
     lw   a0, 0(a0)          # gen_field: load the field size
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_719    # gen_branch_false: jump when == is false
+    bne t0, a0, next_884    # gen_branch_false: jump when == is false
     la   t0, load_constants.FINISHED# gen_field: the address of load_constants.FINISHED
     lw   a0, 0(t0)          # gen_field: load load_constants.FINISHED
     la   t0, background_load.state# gen_assign: the address of state
     sw   a0, 0(t0)          # gen_assign: store it in state
     li   a0, 0              # gen_value: the number 0
-    j    background_load.start_end# gen_return: go to the end of the function
-    j    endif_718          # gen_if: done so skip the other branches
-next_719:
-endif_718:
+    j    background_load.begin_end# gen_return: go to the end of the function
+    j    endif_883          # gen_if: done so skip the other branches
+next_884:
+endif_883:
     lw   a0, 16(sp)         # gen_value: load dest
     la   t0, background_load.where# gen_assign: the address of where
     sw   a0, 0(t0)          # gen_assign: store it in where
     lw   a0, 0(sp)          # gen_value: load which
-    sw   a0, 64(sp)         # gen_call: keep input 1
-    lw   a0, 64(sp)         # gen_call: input 1 into a0
+    sw   a0, 68(sp)         # gen_call: keep input 1
+    lw   a0, 68(sp)         # gen_call: input 1 into a0
     call fat32.base_of      # gen_call: the answer comes back in a0
     la   t0, background_load.base# gen_assign: the address of base
     sw   a0, 0(t0)          # gen_assign: store it in base
     li   a0, 0              # gen_value: false
     la   t0, background_load.copying# gen_assign: the address of copying
     sb   a0, 0(t0)          # gen_assign: store it in copying
+    lw   a0, 24(sp)         # gen_value: load ring_bytes
+    mv   t0, a0             # gen_binary: keep the left side of > in t0
+    li   a0, 0              # gen_value: the number 0
+    slt  a0, a0, t0         # gen_binary: 1 if left > right
+    la   t0, background_load.ring_mode# gen_assign: the address of ring_mode
+    sb   a0, 0(t0)          # gen_assign: store it in ring_mode
+    lw   a0, 24(sp)         # gen_value: load ring_bytes
+    la   t0, background_load.ring_size# gen_assign: the address of ring_size
+    sw   a0, 0(t0)          # gen_assign: store it in ring_size
+    li   a0, 0              # gen_value: the number 0
+    la   t0, background_load.ring_used# gen_assign: the address of ring_used
+    sw   a0, 0(t0)          # gen_assign: store it in ring_used
+    li   a0, 0              # gen_value: false
+    la   t0, background_load.waiting# gen_assign: the address of waiting
+    sb   a0, 0(t0)          # gen_assign: store it in waiting
     call cpu.cache_empty    # gen_call: the answer comes back in a0
-    la   a0, background_load.base# gen_value: the address of base
-    lw   a0, 0(a0)          # gen_value: load base
-    sw   a0, 68(sp)         # gen_binary: keep the left side of +
-    la   t0, card_constants.BUS_REG# gen_field: the address of card_constants.BUS_REG
-    lw   a0, 0(t0)          # gen_field: load card_constants.BUS_REG
-    lw   t0, 68(sp)         # gen_binary: get the left side of + back
-    add  a0, t0, a0         # gen_binary: left + right
-    lw   a0, 0(a0)          # gen_load: load from the address
-    la   t0, background_load.old_bus# gen_assign: the address of old_bus
-    sw   a0, 0(t0)          # gen_assign: store it in old_bus
     la   a0, background_load.base# gen_value: the address of base
     lw   a0, 0(a0)          # gen_value: load base
     sw   a0, 72(sp)         # gen_binary: keep the left side of +
@@ -12909,47 +15705,57 @@ endif_718:
     lw   a0, 0(t0)          # gen_field: load card_constants.BUS_REG
     lw   t0, 72(sp)         # gen_binary: get the left side of + back
     add  a0, t0, a0         # gen_binary: left + right
-    sw   a0, 76(sp)         # gen_store: keep the address
+    lw   a0, 0(a0)          # gen_load: load from the address
+    la   t0, background_load.old_bus# gen_assign: the address of old_bus
+    sw   a0, 0(t0)          # gen_assign: store it in old_bus
+    la   a0, background_load.base# gen_value: the address of base
+    lw   a0, 0(a0)          # gen_value: load base
+    sw   a0, 76(sp)         # gen_binary: keep the left side of +
+    la   t0, card_constants.BUS_REG# gen_field: the address of card_constants.BUS_REG
+    lw   a0, 0(t0)          # gen_field: load card_constants.BUS_REG
+    lw   t0, 76(sp)         # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    sw   a0, 80(sp)         # gen_store: keep the address
     la   a0, background_load.old_bus# gen_value: the address of old_bus
     lw   a0, 0(a0)          # gen_value: load old_bus
-    sw   a0, 80(sp)         # gen_binary: keep the left side of OR
+    sw   a0, 84(sp)         # gen_binary: keep the left side of OR
     la   t0, card_constants.DOUBLE_BUFFER# gen_field: the address of card_constants.DOUBLE_BUFFER
     lw   a0, 0(t0)          # gen_field: load card_constants.DOUBLE_BUFFER
-    lw   t0, 80(sp)         # gen_binary: get the left side of OR back
+    lw   t0, 84(sp)         # gen_binary: get the left side of OR back
     or   a0, t0, a0         # gen_binary: keep the bits that are 1 in either
-    lw   t0, 76(sp)         # gen_store: the address back into t0
+    lw   t0, 80(sp)         # gen_store: the address back into t0
     sw   a0, 0(t0)          # gen_store: store it at the address
     la   a0, background_load.base# gen_value: the address of base
     lw   a0, 0(a0)          # gen_value: load base
-    sw   a0, 84(sp)         # gen_binary: keep the left side of +
+    sw   a0, 88(sp)         # gen_binary: keep the left side of +
     la   t0, card_constants.IRQ_STATUS_REG# gen_field: the address of card_constants.IRQ_STATUS_REG
     lw   a0, 0(t0)          # gen_field: load card_constants.IRQ_STATUS_REG
-    lw   t0, 84(sp)         # gen_binary: get the left side of + back
+    lw   t0, 88(sp)         # gen_binary: get the left side of + back
     add  a0, t0, a0         # gen_binary: left + right
-    sw   a0, 88(sp)         # gen_store: keep the address
+    sw   a0, 92(sp)         # gen_store: keep the address
     la   t0, card_constants.IRQ_BLOCK_READY# gen_field: the address of card_constants.IRQ_BLOCK_READY
     lw   a0, 0(t0)          # gen_field: load card_constants.IRQ_BLOCK_READY
-    lw   t0, 88(sp)         # gen_store: the address back into t0
+    lw   t0, 92(sp)         # gen_store: the address back into t0
     sw   a0, 0(t0)          # gen_store: store it at the address
     la   a0, background_load.base# gen_value: the address of base
     lw   a0, 0(a0)          # gen_value: load base
-    sw   a0, 92(sp)         # gen_binary: keep the left side of +
+    sw   a0, 96(sp)         # gen_binary: keep the left side of +
     la   t0, card_constants.IRQ_ENABLE_REG# gen_field: the address of card_constants.IRQ_ENABLE_REG
     lw   a0, 0(t0)          # gen_field: load card_constants.IRQ_ENABLE_REG
-    lw   t0, 92(sp)         # gen_binary: get the left side of + back
+    lw   t0, 96(sp)         # gen_binary: get the left side of + back
     add  a0, t0, a0         # gen_binary: left + right
-    sw   a0, 96(sp)         # gen_store: keep the address
+    sw   a0, 100(sp)        # gen_store: keep the address
     la   t0, card_constants.IRQ_BLOCK_READY# gen_field: the address of card_constants.IRQ_BLOCK_READY
     lw   a0, 0(t0)          # gen_field: load card_constants.IRQ_BLOCK_READY
-    lw   t0, 96(sp)         # gen_store: the address back into t0
+    lw   t0, 100(sp)        # gen_store: the address back into t0
     sw   a0, 0(t0)          # gen_store: store it at the address
     la   t0, plic_constants.GAME_CARD_SOURCE# gen_field: the address of plic_constants.GAME_CARD_SOURCE
     lw   a0, 0(t0)          # gen_field: load plic_constants.GAME_CARD_SOURCE
-    sw   a0, 100(sp)        # gen_call: keep input 1
+    sw   a0, 104(sp)        # gen_call: keep input 1
     li   a0, 1              # gen_value: the number 1
-    sw   a0, 104(sp)        # gen_call: keep input 2
-    lw   a0, 100(sp)        # gen_call: input 1 into a0
-    lw   a1, 104(sp)        # gen_call: input 2 into a1
+    sw   a0, 108(sp)        # gen_call: keep input 2
+    lw   a0, 104(sp)        # gen_call: input 1 into a0
+    lw   a1, 108(sp)        # gen_call: input 2 into a1
     call plic.enable        # gen_call: the answer comes back in a0
     la   t0, load_constants.BUSY# gen_field: the address of load_constants.BUSY
     lw   a0, 0(t0)          # gen_field: load load_constants.BUSY
@@ -12959,24 +15765,23 @@ endif_718:
     la   a0, background_load.reader# gen_address: the address of reader
     addi a0, a0, 12         # gen_address: the field size is 12 bytes in
     lw   a0, 0(a0)          # gen_field: load the field size
-    j    background_load.start_end# gen_return: go to the end of the function
-background_load.start_end:
-    lw   ra, 268(sp)        # gen_function: load the return address back
-    addi sp, sp, 272        # gen_function: give the stack chunk back
+    j    background_load.begin_end# gen_return: go to the end of the function
+background_load.begin_end:
+    lw   ra, 316(sp)        # gen_function: load the return address back
+    addi sp, sp, 320        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl background_load.wait_free
 background_load.wait_free:
     addi sp, sp, -80        # gen_function: take the stack chunk
-    sw   ra, 76(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     li   a0, 0              # gen_value: the number 0
     mv   s1, a0             # gen_declare: i lives in this register
-for_720:
+for_885:
     la   t0, card_constants.WAIT_TRIES# gen_field: the address of card_constants.WAIT_TRIES
     lw   a0, 0(t0)          # gen_field: load card_constants.WAIT_TRIES
-    bge s1, a0, endfor_721  # gen_branch_false: jump when < is false
+    bge s1, a0, endfor_886  # gen_branch_false: jump when < is false
     la   a0, background_load.base# gen_value: the address of base
     lw   a0, 0(a0)          # gen_value: load base
     sw   a0, 12(sp)         # gen_binary: keep the left side of +
@@ -12991,31 +15796,29 @@ for_720:
     and  a0, s2, a0         # gen_binary: keep the bits that are 1 in both
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_724    # gen_branch_false: jump when == is false
+    bne t0, a0, next_889    # gen_branch_false: jump when == is false
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     j    background_load.wait_free_end# gen_return: go to the end of the function
-    j    endif_723          # gen_if: done so skip the other branches
-next_724:
-endif_723:
-step_722:
+    j    endif_888          # gen_if: done so skip the other branches
+next_889:
+endif_888:
+step_887:
     addi s1, s1, 1          # gen_register_addi: add straight from the register
-    j    for_720            # gen_for: go check again
-endfor_721:
+    j    for_885            # gen_for: go check again
+endfor_886:
     la   t0, card_constants.TIMED_OUT# gen_field: the address of card_constants.TIMED_OUT
     lw   a0, 0(t0)          # gen_field: load card_constants.TIMED_OUT
     j    background_load.wait_free_end# gen_return: go to the end of the function
 background_load.wait_free_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
-    lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl background_load.wait_copied
 background_load.wait_copied:
     addi sp, sp, -96        # gen_function: take the stack chunk
-    sw   ra, 92(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -13024,10 +15827,10 @@ background_load.wait_copied:
     mv   s1, a0             # gen_declare: dma_base lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: i lives in this register
-for_725:
+for_890:
     la   t0, card_constants.WAIT_TRIES# gen_field: the address of card_constants.WAIT_TRIES
     lw   a0, 0(t0)          # gen_field: load card_constants.WAIT_TRIES
-    bge s2, a0, endfor_726  # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_891  # gen_branch_false: jump when < is false
     la   t0, dma_constants.FLAGS_REG# gen_field: the address of dma_constants.FLAGS_REG
     lw   a0, 0(t0)          # gen_field: load dma_constants.FLAGS_REG
     add  a0, s1, a0         # gen_binary: left + right
@@ -13038,7 +15841,7 @@ for_725:
     and  a0, s3, a0         # gen_binary: keep the bits that are 1 in both
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, next_729    # gen_branch_false: jump when != is false
+    beq t0, a0, next_894    # gen_branch_false: jump when != is false
     la   t0, dma_constants.FLAGS_REG# gen_field: the address of dma_constants.FLAGS_REG
     lw   a0, 0(t0)          # gen_field: load dma_constants.FLAGS_REG
     add  a0, s1, a0         # gen_binary: left + right
@@ -13050,13 +15853,13 @@ for_725:
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     j    background_load.wait_copied_end# gen_return: go to the end of the function
-    j    endif_728          # gen_if: done so skip the other branches
-next_729:
-endif_728:
-step_727:
+    j    endif_893          # gen_if: done so skip the other branches
+next_894:
+endif_893:
+step_892:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_725            # gen_for: go check again
-endfor_726:
+    j    for_890            # gen_for: go check again
+endfor_891:
     la   t0, card_constants.TIMED_OUT# gen_field: the address of card_constants.TIMED_OUT
     lw   a0, 0(t0)          # gen_field: load card_constants.TIMED_OUT
     j    background_load.wait_copied_end# gen_return: go to the end of the function
@@ -13064,7 +15867,6 @@ background_load.wait_copied_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 92(sp)         # gen_function: load the return address back
     addi sp, sp, 96         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -13139,13 +15941,13 @@ background_load.start_run:
     lw   a0, 0(a0)          # gen_value: load blocks_left
     mv   t0, a0             # gen_binary: keep the left side of > in t0
     lw   a0, 48(sp)         # gen_value: load file_blocks
-    bge a0, t0, next_731    # gen_branch_false: jump when > is false
+    bge a0, t0, next_896    # gen_branch_false: jump when > is false
     lw   a0, 48(sp)         # gen_value: load file_blocks
     la   t0, background_load.blocks_left# gen_assign: the address of blocks_left
     sw   a0, 0(t0)          # gen_assign: store it in blocks_left
-    j    endif_730          # gen_if: done so skip the other branches
-next_731:
-endif_730:
+    j    endif_895          # gen_if: done so skip the other branches
+next_896:
+endif_895:
     call background_load.wait_free# gen_call: the answer comes back in a0
     la   a0, background_load.base# gen_value: the address of base
     lw   a0, 0(a0)          # gen_value: load base
@@ -13199,19 +16001,19 @@ background_load.on_interrupt:
     la   t0, load_constants.BUSY# gen_field: the address of load_constants.BUSY
     lw   a0, 0(t0)          # gen_field: load load_constants.BUSY
     lw   t0, 16(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_733    # gen_branch_false: jump when != is false
+    beq t0, a0, next_898    # gen_branch_false: jump when != is false
     j    background_load.on_interrupt_end# gen_return: go to the end of the function
-    j    endif_732          # gen_if: done so skip the other branches
-next_733:
-endif_732:
+    j    endif_897          # gen_if: done so skip the other branches
+next_898:
+endif_897:
     call background_load.free_buffer# gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
-    bne t0, a0, next_735    # gen_branch_false: jump when == is false
+    bne t0, a0, next_900    # gen_branch_false: jump when == is false
     j    background_load.on_interrupt_end# gen_return: go to the end of the function
-    j    endif_734          # gen_if: done so skip the other branches
-next_735:
-endif_734:
+    j    endif_899          # gen_if: done so skip the other branches
+next_900:
+endif_899:
     la   a0, background_load.base# gen_value: the address of base
     lw   a0, 0(a0)          # gen_value: load base
     sw   a0, 20(sp)         # gen_binary: keep the left side of +
@@ -13229,9 +16031,9 @@ endif_734:
     sub  a0, t0, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
     sb   a0, 28(sp)         # gen_declare: store it in more
-while_736:
+while_901:
     lb   a0, 28(sp)         # gen_value: load more
-    beqz a0, skip_738       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_903       # gen_binary: left is false so the right side of and is skipped
     la   a0, background_load.state# gen_value: the address of state
     lw   a0, 0(a0)          # gen_value: load state
     sw   a0, 32(sp)         # gen_binary: keep the left side of ==
@@ -13240,8 +16042,8 @@ while_736:
     lw   t0, 32(sp)         # gen_binary: get the left side of == back
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_738:
-    beqz a0, endwhile_737   # gen_branch_false: false so jump
+skip_903:
+    beqz a0, endwhile_902   # gen_branch_false: false so jump
     mv   a0, s1             # gen_value: status from its register
     sw   a0, 36(sp)         # gen_call: keep input 1
     lw   a0, 36(sp)         # gen_call: input 1 into a0
@@ -13249,15 +16051,15 @@ skip_738:
     mv   s2, a0             # gen_declare: result lives in this register
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
-    beq s2, a0, next_740    # gen_branch_false: jump when != is false
+    beq s2, a0, next_905    # gen_branch_false: jump when != is false
     mv   a0, s2             # gen_value: result from its register
     sw   a0, 44(sp)         # gen_call: keep input 1
     lw   a0, 44(sp)         # gen_call: input 1 into a0
     call background_load.fail# gen_call: the answer comes back in a0
     j    background_load.on_interrupt_end# gen_return: go to the end of the function
-    j    endif_739          # gen_if: done so skip the other branches
-next_740:
-endif_739:
+    j    endif_904          # gen_if: done so skip the other branches
+next_905:
+endif_904:
     la   t0, card_constants.BOTH_READY_BIT# gen_field: the address of card_constants.BOTH_READY_BIT
     lw   a0, 0(t0)          # gen_field: load card_constants.BOTH_READY_BIT
     and  a0, s1, a0         # gen_binary: keep the bits that are 1 in both
@@ -13266,6 +16068,15 @@ endif_739:
     sub  a0, t0, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
     sb   a0, 48(sp)         # gen_declare: store it in both_full
+    call background_load.ring_full# gen_call: the answer comes back in a0
+    beqz a0, next_907       # gen_branch_false: false so jump
+    li   a0, 1              # gen_value: true
+    la   t0, background_load.waiting# gen_assign: the address of waiting
+    sb   a0, 0(t0)          # gen_assign: store it in waiting
+    j    background_load.on_interrupt_end# gen_return: go to the end of the function
+    j    endif_906          # gen_if: done so skip the other branches
+next_907:
+endif_906:
     mv   a0, s1             # gen_value: status from its register
     sw   a0, 52(sp)         # gen_call: keep input 1
     lw   a0, 52(sp)         # gen_call: input 1 into a0
@@ -13273,7 +16084,7 @@ endif_739:
     li   a0, 0              # gen_value: false
     sb   a0, 28(sp)         # gen_assign: store it in more
     lb   a0, 48(sp)         # gen_value: load both_full
-    beqz a0, skip_743       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_910       # gen_binary: left is false so the right side of and is skipped
     la   a0, background_load.state# gen_value: the address of state
     lw   a0, 0(a0)          # gen_value: load state
     sw   a0, 56(sp)         # gen_binary: keep the left side of ==
@@ -13282,16 +16093,16 @@ endif_739:
     lw   t0, 56(sp)         # gen_binary: get the left side of == back
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_743:
-    beqz a0, next_742       # gen_branch_false: false so jump
+skip_910:
+    beqz a0, next_909       # gen_branch_false: false so jump
     call background_load.free_buffer# gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
-    bne t0, a0, next_745    # gen_branch_false: jump when == is false
+    bne t0, a0, next_912    # gen_branch_false: jump when == is false
     j    background_load.on_interrupt_end# gen_return: go to the end of the function
-    j    endif_744          # gen_if: done so skip the other branches
-next_745:
-endif_744:
+    j    endif_911          # gen_if: done so skip the other branches
+next_912:
+endif_911:
     la   a0, background_load.base# gen_value: the address of base
     lw   a0, 0(a0)          # gen_value: load base
     sw   a0, 60(sp)         # gen_binary: keep the left side of +
@@ -13309,16 +16120,119 @@ endif_744:
     sub  a0, t0, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
     sb   a0, 28(sp)         # gen_assign: store it in more
-    j    endif_741          # gen_if: done so skip the other branches
-next_742:
-endif_741:
-    j    while_736          # gen_while: go check again
-endwhile_737:
+    j    endif_908          # gen_if: done so skip the other branches
+next_909:
+endif_908:
+    j    while_901          # gen_while: go check again
+endwhile_902:
 background_load.on_interrupt_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   ra, 236(sp)        # gen_function: load the return address back
     addi sp, sp, 240        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl background_load.place
+background_load.place:
+    addi sp, sp, -48        # gen_function: take the stack chunk
+    sw   ra, 44(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input done
+    la   a0, background_load.ring_mode# gen_value: the address of ring_mode
+    lb   a0, 0(a0)          # gen_value: load ring_mode
+    beqz a0, next_914       # gen_branch_false: false so jump
+    lw   a0, 0(sp)          # gen_value: load done
+    sw   a0, 4(sp)          # gen_call: keep input 1
+    la   a0, background_load.ring_size# gen_value: the address of ring_size
+    lw   a0, 0(a0)          # gen_value: load ring_size
+    sw   a0, 8(sp)          # gen_call: keep input 2
+    lw   a0, 4(sp)          # gen_call: input 1 into a0
+    lw   a1, 8(sp)          # gen_call: input 2 into a1
+    call background_load.ring_place# gen_call: the answer comes back in a0
+    j    background_load.place_end# gen_return: go to the end of the function
+    j    endif_913          # gen_if: done so skip the other branches
+next_914:
+endif_913:
+    lw   a0, 0(sp)          # gen_value: load done
+    j    background_load.place_end# gen_return: go to the end of the function
+background_load.place_end:
+    lw   ra, 44(sp)         # gen_function: load the return address back
+    addi sp, sp, 48         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl background_load.ring_place
+background_load.ring_place:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input done
+    sw   a1, 4(sp)          # gen_function: store the input ring_bytes
+    lw   a0, 0(sp)          # gen_value: load done
+    mv   t0, a0             # gen_binary: keep the left side of % in t0
+    lw   a0, 4(sp)          # gen_value: load ring_bytes
+    rem  a0, t0, a0         # gen_binary: what is left over after left / right
+    j    background_load.ring_place_end# gen_return: go to the end of the function
+background_load.ring_place_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl background_load.ring_full
+background_load.ring_full:
+    addi sp, sp, -48        # gen_function: take the stack chunk
+    sw   ra, 44(sp)         # gen_function: save the return address
+    la   a0, background_load.ring_mode# gen_value: the address of ring_mode
+    lb   a0, 0(a0)          # gen_value: load ring_mode
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: false
+    bne t0, a0, next_916    # gen_branch_false: jump when == is false
+    li   a0, 0              # gen_value: false
+    j    background_load.ring_full_end# gen_return: go to the end of the function
+    j    endif_915          # gen_if: done so skip the other branches
+next_916:
+endif_915:
+    la   a0, background_load.reader# gen_address: the address of reader
+    addi a0, a0, 8          # gen_address: the field done is 8 bytes in
+    lw   a0, 0(a0)          # gen_field: load the field done
+    sw   a0, 0(sp)          # gen_call: keep input 1
+    la   a0, background_load.ring_used# gen_value: the address of ring_used
+    lw   a0, 0(a0)          # gen_value: load ring_used
+    sw   a0, 4(sp)          # gen_call: keep input 2
+    la   a0, background_load.ring_size# gen_value: the address of ring_size
+    lw   a0, 0(a0)          # gen_value: load ring_size
+    sw   a0, 8(sp)          # gen_call: keep input 3
+    lw   a0, 0(sp)          # gen_call: input 1 into a0
+    lw   a1, 4(sp)          # gen_call: input 2 into a1
+    lw   a2, 8(sp)          # gen_call: input 3 into a2
+    call background_load.ring_lacks_room# gen_call: the answer comes back in a0
+    j    background_load.ring_full_end# gen_return: go to the end of the function
+background_load.ring_full_end:
+    lw   ra, 44(sp)         # gen_function: load the return address back
+    addi sp, sp, 48         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl background_load.ring_lacks_room
+background_load.ring_lacks_room:
+    addi sp, sp, -64        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input done
+    sw   a1, 4(sp)          # gen_function: store the input used
+    sw   a2, 8(sp)          # gen_function: store the input ring_bytes
+    lw   a0, 0(sp)          # gen_value: load done
+    mv   t0, a0             # gen_binary: keep the left side of - in t0
+    lw   a0, 4(sp)          # gen_value: load used
+    sub  a0, t0, a0         # gen_binary: left - right
+    sw   a0, 12(sp)         # gen_binary: keep the left side of >
+    lw   a0, 8(sp)          # gen_value: load ring_bytes
+    sw   a0, 16(sp)         # gen_binary: keep the left side of -
+    li   a0, 2              # gen_value: the number 2
+    sw   a0, 20(sp)         # gen_binary: keep the left side of *
+    la   t0, card_constants.BLOCK# gen_field: the address of card_constants.BLOCK
+    lw   a0, 0(t0)          # gen_field: load card_constants.BLOCK
+    lw   t0, 20(sp)         # gen_binary: get the left side of * back
+    mul  a0, t0, a0         # gen_binary: left * right
+    lw   t0, 16(sp)         # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    lw   t0, 12(sp)         # gen_binary: get the left side of > back
+    slt  a0, a0, t0         # gen_binary: 1 if left > right
+    j    background_load.ring_lacks_room_end# gen_return: go to the end of the function
+background_load.ring_lacks_room_end:
+    addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl background_load.free_buffer
@@ -13327,7 +16241,7 @@ background_load.free_buffer:
     sw   ra, 60(sp)         # gen_function: save the return address
     la   a0, background_load.copying# gen_value: the address of copying
     lb   a0, 0(a0)          # gen_value: load copying
-    beqz a0, next_747       # gen_branch_false: false so jump
+    beqz a0, next_918       # gen_branch_false: false so jump
     li   a0, 0              # gen_value: false
     la   t0, background_load.copying# gen_assign: the address of copying
     sb   a0, 0(t0)          # gen_assign: store it in copying
@@ -13336,7 +16250,7 @@ background_load.free_buffer:
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     lw   t0, 0(sp)          # gen_binary: get the left side of != back
-    beq t0, a0, next_749    # gen_branch_false: jump when != is false
+    beq t0, a0, next_920    # gen_branch_false: jump when != is false
     la   t0, card_constants.TIMED_OUT# gen_field: the address of card_constants.TIMED_OUT
     lw   a0, 0(t0)          # gen_field: load card_constants.TIMED_OUT
     sw   a0, 4(sp)          # gen_call: keep input 1
@@ -13344,9 +16258,9 @@ background_load.free_buffer:
     call background_load.fail# gen_call: the answer comes back in a0
     li   a0, 0              # gen_value: false
     j    background_load.free_buffer_end# gen_return: go to the end of the function
-    j    endif_748          # gen_if: done so skip the other branches
-next_749:
-endif_748:
+    j    endif_919          # gen_if: done so skip the other branches
+next_920:
+endif_919:
     la   a0, background_load.base# gen_value: the address of base
     lw   a0, 0(a0)          # gen_value: load base
     sw   a0, 8(sp)          # gen_binary: keep the left side of +
@@ -13359,9 +16273,9 @@ endif_748:
     lw   a0, 0(t0)          # gen_field: load card_constants.NEXT_BLOCK
     lw   t0, 12(sp)         # gen_store: the address back into t0
     sw   a0, 0(t0)          # gen_store: store it at the address
-    j    endif_746          # gen_if: done so skip the other branches
-next_747:
-endif_746:
+    j    endif_917          # gen_if: done so skip the other branches
+next_918:
+endif_917:
     li   a0, 1              # gen_value: true
     j    background_load.free_buffer_end# gen_return: go to the end of the function
 background_load.free_buffer_end:
@@ -13371,8 +16285,8 @@ background_load.free_buffer_end:
 
 .globl background_load.take_block
 background_load.take_block:
-    addi sp, sp, -384       # gen_function: take the stack chunk
-    sw   ra, 380(sp)        # gen_function: save the return address
+    addi sp, sp, -416       # gen_function: take the stack chunk
+    sw   ra, 412(sp)        # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -13395,7 +16309,7 @@ background_load.take_block:
     and  a0, s1, a0         # gen_binary: keep the bits that are 1 in both
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, next_751    # gen_branch_false: jump when != is false
+    beq t0, a0, next_922    # gen_branch_false: jump when != is false
     la   a0, background_load.base# gen_value: the address of base
     lw   a0, 0(a0)          # gen_value: load base
     sw   a0, 48(sp)         # gen_binary: keep the left side of +
@@ -13403,9 +16317,9 @@ background_load.take_block:
     lw   a0, 0(t0)          # gen_field: load card_constants.BUFFER_1_REG
     lw   t0, 48(sp)         # gen_binary: get the left side of + back
     add  s2, t0, a0         # gen_binary: left + right
-    j    endif_750          # gen_if: done so skip the other branches
-next_751:
-endif_750:
+    j    endif_921          # gen_if: done so skip the other branches
+next_922:
+endif_921:
     la   a0, background_load.reader# gen_address: the address of reader
     addi a0, a0, 12         # gen_address: the field size is 12 bytes in
     lw   a0, 0(a0)          # gen_field: load the field size
@@ -13417,13 +16331,13 @@ endif_750:
     sub  s3, t0, a0         # gen_binary: left - right
     la   t0, card_constants.BLOCK# gen_field: the address of card_constants.BLOCK
     lw   a0, 0(t0)          # gen_field: load card_constants.BLOCK
-    bge a0, s3, next_753    # gen_branch_false: jump when > is false
+    bge a0, s3, next_924    # gen_branch_false: jump when > is false
     la   t0, card_constants.BLOCK# gen_field: the address of card_constants.BLOCK
     lw   a0, 0(t0)          # gen_field: load card_constants.BLOCK
     mv   s3, a0             # gen_assign: keep it in bytes
-    j    endif_752          # gen_if: done so skip the other branches
-next_753:
-endif_752:
+    j    endif_923          # gen_if: done so skip the other branches
+next_924:
+endif_923:
     li   a0, 4              # gen_value: the number 4
     div  s4, s3, a0         # gen_binary: left / right
     la   a0, background_load.where# gen_value: the address of where
@@ -13432,26 +16346,29 @@ endif_752:
     la   a0, background_load.reader# gen_address: the address of reader
     addi a0, a0, 8          # gen_address: the field done is 8 bytes in
     lw   a0, 0(a0)          # gen_field: load the field done
+    sw   a0, 68(sp)         # gen_call: keep input 1
+    lw   a0, 68(sp)         # gen_call: input 1 into a0
+    call background_load.place# gen_call: the answer comes back in a0
     lw   t0, 64(sp)         # gen_binary: get the left side of + back
     add  s5, t0, a0         # gen_binary: left + right
     li   a0, 0              # gen_value: the number 0
-    bge a0, s4, next_755    # gen_branch_false: jump when > is false
+    bge a0, s4, next_926    # gen_branch_false: jump when > is false
     mv   a0, s2             # gen_value: buffer from its register
-    sw   a0, 72(sp)         # gen_call: keep input 1
+    sw   a0, 76(sp)         # gen_call: keep input 1
     mv   a0, s5             # gen_value: spot from its register
-    sw   a0, 76(sp)         # gen_call: keep input 2
+    sw   a0, 80(sp)         # gen_call: keep input 2
     mv   a0, s4             # gen_value: words from its register
-    sw   a0, 80(sp)         # gen_call: keep input 3
-    lw   a0, 72(sp)         # gen_call: input 1 into a0
-    lw   a1, 76(sp)         # gen_call: input 2 into a1
-    lw   a2, 80(sp)         # gen_call: input 3 into a2
+    sw   a0, 84(sp)         # gen_call: keep input 3
+    lw   a0, 76(sp)         # gen_call: input 1 into a0
+    lw   a1, 80(sp)         # gen_call: input 2 into a1
+    lw   a2, 84(sp)         # gen_call: input 3 into a2
     call dma.copy_words     # gen_call: the answer comes back in a0
     li   a0, 1              # gen_value: true
     la   t0, background_load.copying# gen_assign: the address of copying
     sb   a0, 0(t0)          # gen_assign: store it in copying
-    j    endif_754          # gen_if: done so skip the other branches
-next_755:
-endif_754:
+    j    endif_925          # gen_if: done so skip the other branches
+next_926:
+endif_925:
     la   a0, background_load.blocks_left# gen_value: the address of blocks_left
     lw   a0, 0(a0)          # gen_value: load blocks_left
     mv   t0, a0             # gen_binary: keep the left side of - in t0
@@ -13463,49 +16380,49 @@ endif_754:
     lw   a0, 0(a0)          # gen_value: load blocks_left
     mv   t0, a0             # gen_binary: keep the left side of > in t0
     li   a0, 0              # gen_value: the number 0
-    bge a0, t0, next_757    # gen_branch_false: jump when > is false
+    bge a0, t0, next_928    # gen_branch_false: jump when > is false
     la   a0, background_load.reader# gen_address: the address of reader
     addi a0, a0, 8          # gen_address: the field done is 8 bytes in
-    sw   a0, 84(sp)         # gen_assign_field: keep the address
+    sw   a0, 88(sp)         # gen_assign_field: keep the address
     la   a0, background_load.reader# gen_address: the address of reader
     addi a0, a0, 8          # gen_address: the field done is 8 bytes in
     lw   a0, 0(a0)          # gen_field: load the field done
     add  a0, a0, s3         # gen_binary: left + right
-    lw   t0, 84(sp)         # gen_assign_field: the address back into t0
+    lw   t0, 88(sp)         # gen_assign_field: the address back into t0
     sw   a0, 0(t0)          # gen_assign_field: store it in the field done
     j    background_load.take_block_end# gen_return: go to the end of the function
-    j    endif_756          # gen_if: done so skip the other branches
-next_757:
-endif_756:
+    j    endif_927          # gen_if: done so skip the other branches
+next_928:
+endif_927:
     la   a0, background_load.copying# gen_value: the address of copying
     lb   a0, 0(a0)          # gen_value: load copying
-    beqz a0, next_759       # gen_branch_false: false so jump
+    beqz a0, next_930       # gen_branch_false: false so jump
     li   a0, 0              # gen_value: false
     la   t0, background_load.copying# gen_assign: the address of copying
     sb   a0, 0(t0)          # gen_assign: store it in copying
     call background_load.wait_copied# gen_call: the answer comes back in a0
-    sw   a0, 88(sp)         # gen_binary: keep the left side of !=
+    sw   a0, 92(sp)         # gen_binary: keep the left side of !=
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
-    lw   t0, 88(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_761    # gen_branch_false: jump when != is false
+    lw   t0, 92(sp)         # gen_binary: get the left side of != back
+    beq t0, a0, next_932    # gen_branch_false: jump when != is false
     la   t0, card_constants.TIMED_OUT# gen_field: the address of card_constants.TIMED_OUT
     lw   a0, 0(t0)          # gen_field: load card_constants.TIMED_OUT
-    sw   a0, 92(sp)         # gen_call: keep input 1
-    lw   a0, 92(sp)         # gen_call: input 1 into a0
+    sw   a0, 96(sp)         # gen_call: keep input 1
+    lw   a0, 96(sp)         # gen_call: input 1 into a0
     call background_load.fail# gen_call: the answer comes back in a0
     j    background_load.take_block_end# gen_return: go to the end of the function
-    j    endif_760          # gen_if: done so skip the other branches
-next_761:
-endif_760:
-    j    endif_758          # gen_if: done so skip the other branches
-next_759:
-endif_758:
+    j    endif_931          # gen_if: done so skip the other branches
+next_932:
+endif_931:
+    j    endif_929          # gen_if: done so skip the other branches
+next_930:
+endif_929:
     li   a0, 4              # gen_value: the number 4
     mul  a0, s4, a0         # gen_binary: left * right
     sub  s6, s3, a0         # gen_binary: left - right
     li   a0, 0              # gen_value: the number 0
-    bge a0, s6, next_763    # gen_branch_false: jump when > is false
+    bge a0, s6, next_934    # gen_branch_false: jump when > is false
     li   a0, 4              # gen_value: the number 4
     mul  a0, s4, a0         # gen_binary: left * right
     add  a0, s2, a0         # gen_binary: left + right
@@ -13513,23 +16430,26 @@ endif_758:
     mv   s7, a0             # gen_declare: word lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s8, a0             # gen_declare: i lives in this register
-for_764:
-    bge s8, s6, endfor_765  # gen_branch_false: jump when < is false
+for_935:
+    bge s8, s6, endfor_936  # gen_branch_false: jump when < is false
     la   a0, background_load.where# gen_value: the address of where
     lw   a0, 0(a0)          # gen_value: load where
-    sw   a0, 108(sp)        # gen_address: keep where item 0 is
+    sw   a0, 112(sp)        # gen_address: keep where item 0 is
     la   a0, background_load.reader# gen_address: the address of reader
     addi a0, a0, 8          # gen_address: the field done is 8 bytes in
     lw   a0, 0(a0)          # gen_field: load the field done
-    sw   a0, 112(sp)        # gen_binary: keep the left side of +
+    sw   a0, 116(sp)        # gen_call: keep input 1
+    lw   a0, 116(sp)        # gen_call: input 1 into a0
+    call background_load.place# gen_call: the answer comes back in a0
+    sw   a0, 120(sp)        # gen_binary: keep the left side of +
     li   a0, 4              # gen_value: the number 4
     mul  a0, s4, a0         # gen_binary: left * right
-    lw   t0, 112(sp)        # gen_binary: get the left side of + back
+    lw   t0, 120(sp)        # gen_binary: get the left side of + back
     add  a0, t0, a0         # gen_binary: left + right
     add  a0, a0, s8         # gen_binary: left + right
-    lw   t0, 108(sp)        # gen_address: where item 0 is back into t0
+    lw   t0, 112(sp)        # gen_address: where item 0 is back into t0
     add  a0, a0, t0         # gen_address: the address of the item
-    sw   a0, 116(sp)        # gen_assign_index: keep the address
+    sw   a0, 124(sp)        # gen_assign_index: keep the address
     li   a0, 8              # gen_value: the number 8
     mul  a0, a0, s8         # gen_binary: left * right
     sra  a0, s7, a0         # gen_binary: move the bits of left down and keep the sign
@@ -13537,23 +16457,23 @@ for_764:
     li   a0, 255            # gen_value: the number 0xFF
     and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
     andi a0, a0, 255        # gen_cast: keep the bottom 8 bits and zero the rest
-    lw   t0, 116(sp)        # gen_assign_index: the address back into t0
+    lw   t0, 124(sp)        # gen_assign_index: the address back into t0
     sb   a0, 0(t0)          # gen_assign_index: store it in the item
-step_766:
+step_937:
     addi s8, s8, 1          # gen_register_addi: add straight from the register
-    j    for_764            # gen_for: go check again
-endfor_765:
-    j    endif_762          # gen_if: done so skip the other branches
-next_763:
-endif_762:
+    j    for_935            # gen_for: go check again
+endfor_936:
+    j    endif_933          # gen_if: done so skip the other branches
+next_934:
+endif_933:
     la   a0, background_load.reader# gen_address: the address of reader
     addi a0, a0, 8          # gen_address: the field done is 8 bytes in
-    sw   a0, 120(sp)        # gen_assign_field: keep the address
+    sw   a0, 128(sp)        # gen_assign_field: keep the address
     la   a0, background_load.reader# gen_address: the address of reader
     addi a0, a0, 8          # gen_address: the field done is 8 bytes in
     lw   a0, 0(a0)          # gen_field: load the field done
     add  a0, a0, s3         # gen_binary: left + right
-    lw   t0, 120(sp)        # gen_assign_field: the address back into t0
+    lw   t0, 128(sp)        # gen_assign_field: the address back into t0
     sw   a0, 0(t0)          # gen_assign_field: store it in the field done
     call background_load.end_run# gen_call: the answer comes back in a0
 background_load.take_block_end:
@@ -13566,8 +16486,8 @@ background_load.take_block_end:
     lw   s7, 24(sp)         # gen_function: give the caller s7 back
     lw   s8, 28(sp)         # gen_function: give the caller s8 back
     lw   s9, 32(sp)         # gen_function: give the caller s9 back
-    lw   ra, 380(sp)        # gen_function: load the return address back
-    addi sp, sp, 384        # gen_function: give the stack chunk back
+    lw   ra, 412(sp)        # gen_function: load the return address back
+    addi sp, sp, 416        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl background_load.end_run
@@ -13581,29 +16501,29 @@ background_load.end_run:
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     lw   t0, 4(sp)          # gen_binary: get the left side of != back
-    beq t0, a0, next_768    # gen_branch_false: jump when != is false
+    beq t0, a0, next_939    # gen_branch_false: jump when != is false
     lw   a0, 0(sp)          # gen_value: load result
     sw   a0, 8(sp)          # gen_call: keep input 1
     lw   a0, 8(sp)          # gen_call: input 1 into a0
     call background_load.fail# gen_call: the answer comes back in a0
     j    background_load.end_run_end# gen_return: go to the end of the function
-    j    endif_767          # gen_if: done so skip the other branches
-next_768:
-endif_767:
+    j    endif_938          # gen_if: done so skip the other branches
+next_939:
+endif_938:
     la   a0, background_load.reader# gen_unary: the address of reader
     sw   a0, 12(sp)         # gen_call: keep input 1
     lw   a0, 12(sp)         # gen_call: input 1 into a0
     call fat32.finished     # gen_call: the answer comes back in a0
-    beqz a0, next_770       # gen_branch_false: false so jump
+    beqz a0, next_941       # gen_branch_false: false so jump
     call background_load.stop_interrupts# gen_call: the answer comes back in a0
     la   t0, load_constants.FINISHED# gen_field: the address of load_constants.FINISHED
     lw   a0, 0(t0)          # gen_field: load load_constants.FINISHED
     la   t0, background_load.state# gen_assign: the address of state
     sw   a0, 0(t0)          # gen_assign: store it in state
     j    background_load.end_run_end# gen_return: go to the end of the function
-    j    endif_769          # gen_if: done so skip the other branches
-next_770:
-endif_769:
+    j    endif_940          # gen_if: done so skip the other branches
+next_941:
+endif_940:
     la   a0, background_load.reader# gen_address: the address of reader
     addi a0, a0, 148        # gen_address: the field run_at is 148 bytes in
     sw   a0, 16(sp)         # gen_assign_field: keep the address
@@ -13623,7 +16543,7 @@ endif_769:
     addi a0, a0, 144        # gen_address: the field run_count is 144 bytes in
     lw   a0, 0(a0)          # gen_field: load the field run_count
     lw   t0, 20(sp)         # gen_binary: get the left side of >= back
-    blt t0, a0, next_772    # gen_branch_false: jump when >= is false
+    blt t0, a0, next_943    # gen_branch_false: jump when >= is false
     la   a0, background_load.reader# gen_unary: the address of reader
     sw   a0, 24(sp)         # gen_call: keep input 1
     lw   a0, 24(sp)         # gen_call: input 1 into a0
@@ -13634,18 +16554,18 @@ endif_769:
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     lw   t0, 28(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_774    # gen_branch_false: jump when != is false
+    beq t0, a0, next_945    # gen_branch_false: jump when != is false
     lw   a0, 0(sp)          # gen_value: load result
     sw   a0, 32(sp)         # gen_call: keep input 1
     lw   a0, 32(sp)         # gen_call: input 1 into a0
     call background_load.fail# gen_call: the answer comes back in a0
     j    background_load.end_run_end# gen_return: go to the end of the function
-    j    endif_773          # gen_if: done so skip the other branches
-next_774:
-endif_773:
-    j    endif_771          # gen_if: done so skip the other branches
-next_772:
-endif_771:
+    j    endif_944          # gen_if: done so skip the other branches
+next_945:
+endif_944:
+    j    endif_942          # gen_if: done so skip the other branches
+next_943:
+endif_942:
     call background_load.start_run# gen_call: the answer comes back in a0
 background_load.end_run_end:
     lw   ra, 124(sp)        # gen_function: load the return address back
@@ -13675,13 +16595,13 @@ background_load.stop_card:
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     lw   t0, 16(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_776    # gen_branch_false: jump when != is false
+    beq t0, a0, next_947    # gen_branch_false: jump when != is false
     la   t0, card_constants.TIMED_OUT# gen_field: the address of card_constants.TIMED_OUT
     lw   a0, 0(t0)          # gen_field: load card_constants.TIMED_OUT
     j    background_load.stop_card_end# gen_return: go to the end of the function
-    j    endif_775          # gen_if: done so skip the other branches
-next_776:
-endif_775:
+    j    endif_946          # gen_if: done so skip the other branches
+next_947:
+endif_946:
     la   a0, background_load.base# gen_value: the address of base
     lw   a0, 0(a0)          # gen_value: load base
     sw   a0, 20(sp)         # gen_binary: keep the left side of +
@@ -13710,19 +16630,19 @@ endif_775:
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     lw   t0, 36(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_778    # gen_branch_false: jump when != is false
+    beq t0, a0, next_949    # gen_branch_false: jump when != is false
     la   t0, card_constants.TIMED_OUT# gen_field: the address of card_constants.TIMED_OUT
     lw   a0, 0(t0)          # gen_field: load card_constants.TIMED_OUT
     j    background_load.stop_card_end# gen_return: go to the end of the function
-    j    endif_777          # gen_if: done so skip the other branches
-next_778:
-endif_777:
+    j    endif_948          # gen_if: done so skip the other branches
+next_949:
+endif_948:
     li   a0, 0              # gen_value: the number 0
     mv   s1, a0             # gen_declare: i lives in this register
-for_779:
+for_950:
     la   t0, card_constants.WAIT_TRIES# gen_field: the address of card_constants.WAIT_TRIES
     lw   a0, 0(t0)          # gen_field: load card_constants.WAIT_TRIES
-    bge s1, a0, endfor_780  # gen_branch_false: jump when < is false
+    bge s1, a0, endfor_951  # gen_branch_false: jump when < is false
     la   a0, background_load.base# gen_value: the address of base
     lw   a0, 0(a0)          # gen_value: load base
     sw   a0, 44(sp)         # gen_binary: keep the left side of +
@@ -13737,17 +16657,17 @@ for_779:
     and  a0, s2, a0         # gen_binary: keep the bits that are 1 in both
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, next_783    # gen_branch_false: jump when != is false
+    beq t0, a0, next_954    # gen_branch_false: jump when != is false
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     j    background_load.stop_card_end# gen_return: go to the end of the function
-    j    endif_782          # gen_if: done so skip the other branches
-next_783:
-endif_782:
-step_781:
+    j    endif_953          # gen_if: done so skip the other branches
+next_954:
+endif_953:
+step_952:
     addi s1, s1, 1          # gen_register_addi: add straight from the register
-    j    for_779            # gen_for: go check again
-endfor_780:
+    j    for_950            # gen_for: go check again
+endfor_951:
     la   t0, card_constants.TIMED_OUT# gen_field: the address of card_constants.TIMED_OUT
     lw   a0, 0(t0)          # gen_field: load card_constants.TIMED_OUT
     j    background_load.stop_card_end# gen_return: go to the end of the function
@@ -13761,7 +16681,6 @@ background_load.stop_card_end:
 .globl background_load.stop_interrupts
 background_load.stop_interrupts:
     addi sp, sp, -48        # gen_function: take the stack chunk
-    sw   ra, 44(sp)         # gen_function: save the return address
     la   a0, background_load.base# gen_value: the address of base
     lw   a0, 0(a0)          # gen_value: load base
     sw   a0, 0(sp)          # gen_binary: keep the left side of +
@@ -13798,7 +16717,6 @@ background_load.stop_interrupts:
     lw   t0, 20(sp)         # gen_store: the address back into t0
     sw   a0, 0(t0)          # gen_store: store it at the address
 background_load.stop_interrupts_end:
-    lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -13809,14 +16727,14 @@ background_load.fail:
     sw   a0, 0(sp)          # gen_function: store the input error
     la   a0, background_load.copying# gen_value: the address of copying
     lb   a0, 0(a0)          # gen_value: load copying
-    beqz a0, next_785       # gen_branch_false: false so jump
+    beqz a0, next_956       # gen_branch_false: false so jump
     li   a0, 0              # gen_value: false
     la   t0, background_load.copying# gen_assign: the address of copying
     sb   a0, 0(t0)          # gen_assign: store it in copying
     call background_load.wait_copied# gen_call: the answer comes back in a0
-    j    endif_784          # gen_if: done so skip the other branches
-next_785:
-endif_784:
+    j    endif_955          # gen_if: done so skip the other branches
+next_956:
+endif_955:
     call background_load.stop_card# gen_call: the answer comes back in a0
     call background_load.stop_interrupts# gen_call: the answer comes back in a0
     li   a0, 0              # gen_value: the number 0
@@ -13833,19 +16751,121 @@ background_load.fail_end:
 .globl background_load.now
 background_load.now:
     addi sp, sp, -16        # gen_function: take the stack chunk
-    sw   ra, 12(sp)         # gen_function: save the return address
     la   a0, background_load.state# gen_value: the address of state
     lw   a0, 0(a0)          # gen_value: load state
     j    background_load.now_end# gen_return: go to the end of the function
 background_load.now_end:
-    lw   ra, 12(sp)         # gen_function: load the return address back
+    addi sp, sp, 16         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl background_load.landed
+background_load.landed:
+    addi sp, sp, -48        # gen_function: take the stack chunk
+    la   a0, background_load.state# gen_value: the address of state
+    lw   a0, 0(a0)          # gen_value: load state
+    sw   a0, 0(sp)          # gen_binary: keep the left side of ==
+    la   t0, load_constants.IDLE# gen_field: the address of load_constants.IDLE
+    lw   a0, 0(t0)          # gen_field: load load_constants.IDLE
+    lw   t0, 0(sp)          # gen_binary: get the left side of == back
+    bne t0, a0, next_958    # gen_branch_false: jump when == is false
+    li   a0, 0              # gen_value: the number 0
+    j    background_load.landed_end# gen_return: go to the end of the function
+    j    endif_957          # gen_if: done so skip the other branches
+next_958:
+endif_957:
+    la   a0, background_load.reader# gen_address: the address of reader
+    addi a0, a0, 8          # gen_address: the field done is 8 bytes in
+    lw   a0, 0(a0)          # gen_field: load the field done
+    sw   a0, 4(sp)          # gen_declare: store it in bytes
+    la   a0, background_load.copying# gen_value: the address of copying
+    lb   a0, 0(a0)          # gen_value: load copying
+    beqz a0, next_960       # gen_branch_false: false so jump
+    lw   a0, 4(sp)          # gen_value: load bytes
+    sw   a0, 8(sp)          # gen_binary: keep the left side of -
+    la   t0, card_constants.BLOCK# gen_field: the address of card_constants.BLOCK
+    lw   a0, 0(t0)          # gen_field: load card_constants.BLOCK
+    lw   t0, 8(sp)          # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    sw   a0, 4(sp)          # gen_assign: store it in bytes
+    j    endif_959          # gen_if: done so skip the other branches
+next_960:
+endif_959:
+    lw   a0, 4(sp)          # gen_value: load bytes
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 0              # gen_value: the number 0
+    bge t0, a0, next_962    # gen_branch_false: jump when < is false
+    li   a0, 0              # gen_value: the number 0
+    j    background_load.landed_end# gen_return: go to the end of the function
+    j    endif_961          # gen_if: done so skip the other branches
+next_962:
+endif_961:
+    lw   a0, 4(sp)          # gen_value: load bytes
+    j    background_load.landed_end# gen_return: go to the end of the function
+background_load.landed_end:
+    addi sp, sp, 48         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl background_load.set_used
+background_load.set_used:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input used
+    lw   a0, 0(sp)          # gen_value: load used
+    la   t0, background_load.ring_used# gen_assign: the address of ring_used
+    sw   a0, 0(t0)          # gen_assign: store it in ring_used
+background_load.set_used_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl background_load.resume
+background_load.resume:
+    addi sp, sp, -64        # gen_function: take the stack chunk
+    sw   ra, 60(sp)         # gen_function: save the return address
+    la   a0, background_load.waiting# gen_value: the address of waiting
+    lb   a0, 0(a0)          # gen_value: load waiting
+    beqz a0, skip_966       # gen_binary: left is false so the right side of and is skipped
+    la   a0, background_load.state# gen_value: the address of state
+    lw   a0, 0(a0)          # gen_value: load state
+    sw   a0, 0(sp)          # gen_binary: keep the left side of ==
+    la   t0, load_constants.BUSY# gen_field: the address of load_constants.BUSY
+    lw   a0, 0(t0)          # gen_field: load load_constants.BUSY
+    lw   t0, 0(sp)          # gen_binary: get the left side of == back
+    sub  a0, t0, a0         # gen_binary: left - right
+    seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
+skip_966:
+    beqz a0, skip_965       # gen_binary: left is false so the right side of and is skipped
+    call background_load.ring_full# gen_call: the answer comes back in a0
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: false
+    sub  a0, t0, a0         # gen_binary: left - right
+    seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
+skip_965:
+    beqz a0, next_964       # gen_branch_false: false so jump
+    li   a0, 0              # gen_value: false
+    la   t0, background_load.waiting# gen_assign: the address of waiting
+    sb   a0, 0(t0)          # gen_assign: store it in waiting
+    call background_load.on_interrupt# gen_call: the answer comes back in a0
+    j    endif_963          # gen_if: done so skip the other branches
+next_964:
+endif_963:
+background_load.resume_end:
+    lw   ra, 60(sp)         # gen_function: load the return address back
+    addi sp, sp, 64         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl background_load.file_size
+background_load.file_size:
+    addi sp, sp, -16        # gen_function: take the stack chunk
+    la   a0, background_load.reader# gen_address: the address of reader
+    addi a0, a0, 12         # gen_address: the field size is 12 bytes in
+    lw   a0, 0(a0)          # gen_field: load the field size
+    j    background_load.file_size_end# gen_return: go to the end of the function
+background_load.file_size_end:
     addi sp, sp, 16         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl background_load.busy
 background_load.busy:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     la   a0, background_load.state# gen_value: the address of state
     lw   a0, 0(a0)          # gen_value: load state
     sw   a0, 0(sp)          # gen_binary: keep the left side of ==
@@ -13856,7 +16876,6 @@ background_load.busy:
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
     j    background_load.busy_end# gen_return: go to the end of the function
 background_load.busy_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -13870,21 +16889,132 @@ background_load.cancel:
     la   t0, load_constants.BUSY# gen_field: the address of load_constants.BUSY
     lw   a0, 0(t0)          # gen_field: load load_constants.BUSY
     lw   t0, 0(sp)          # gen_binary: get the left side of == back
-    bne t0, a0, next_787    # gen_branch_false: jump when == is false
+    bne t0, a0, next_968    # gen_branch_false: jump when == is false
     li   a0, 0              # gen_value: the number 0
     sw   a0, 4(sp)          # gen_call: keep input 1
     lw   a0, 4(sp)          # gen_call: input 1 into a0
     call background_load.fail# gen_call: the answer comes back in a0
-    j    endif_786          # gen_if: done so skip the other branches
-next_787:
-endif_786:
+    j    endif_967          # gen_if: done so skip the other branches
+next_968:
+endif_967:
     la   t0, load_constants.IDLE# gen_field: the address of load_constants.IDLE
     lw   a0, 0(t0)          # gen_field: load load_constants.IDLE
     la   t0, background_load.state# gen_assign: the address of state
     sw   a0, 0(t0)          # gen_assign: store it in state
+    li   a0, 0              # gen_value: false
+    la   t0, background_load.ring_mode# gen_assign: the address of ring_mode
+    sb   a0, 0(t0)          # gen_assign: store it in ring_mode
+    li   a0, 0              # gen_value: false
+    la   t0, background_load.waiting# gen_assign: the address of waiting
+    sb   a0, 0(t0)          # gen_assign: store it in waiting
 background_load.cancel_end:
     lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.section .data
+.balign 4
+plic_constants.PRIORITY_BASE:
+    .word 3825205248        # gen_globals: PRIORITY_BASE is 4 bytes
+.balign 4
+plic_constants.ENABLE_REG:
+    .word 3825213440        # gen_globals: ENABLE_REG is 4 bytes
+.balign 4
+plic_constants.THRESHOLD_REG:
+    .word 3827302400        # gen_globals: THRESHOLD_REG is 4 bytes
+.balign 4
+plic_constants.CLAIM_REG:
+    .word 3827302404        # gen_globals: CLAIM_REG is 4 bytes
+.balign 4
+plic_constants.ATTN_SOURCE:
+    .word 4                 # gen_globals: ATTN_SOURCE is 4 bytes
+.balign 4
+plic_constants.PC_LINK_SOURCE:
+    .word 9                 # gen_globals: PC_LINK_SOURCE is 4 bytes
+.balign 4
+plic_constants.DMA_SOURCE:
+    .word 10                # gen_globals: DMA_SOURCE is 4 bytes
+.balign 4
+plic_constants.GAME_CARD_SOURCE:
+    .word 11                # gen_globals: GAME_CARD_SOURCE is 4 bytes
+.balign 4
+plic_constants.OS_CARD_SOURCE:
+    .word 12                # gen_globals: OS_CARD_SOURCE is 4 bytes
+
+.section .text
+
+.section .data
+
+.section .text
+
+.globl plic.enable
+plic.enable:
+    addi sp, sp, -80        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input source
+    sw   a1, 4(sp)          # gen_function: store the input priority
+    la   t0, plic_constants.PRIORITY_BASE# gen_field: the address of plic_constants.PRIORITY_BASE
+    lw   a0, 0(t0)          # gen_field: load plic_constants.PRIORITY_BASE
+    sw   a0, 8(sp)          # gen_binary: keep the left side of +
+    li   a0, 4              # gen_value: the number 4
+    mv   t0, a0             # gen_binary: keep the left side of * in t0
+    lw   a0, 0(sp)          # gen_value: load source
+    mul  a0, t0, a0         # gen_binary: left * right
+    lw   t0, 8(sp)          # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    sw   a0, 12(sp)         # gen_store: keep the address
+    lw   a0, 4(sp)          # gen_value: load priority
+    lw   t0, 12(sp)         # gen_store: the address back into t0
+    sw   a0, 0(t0)          # gen_store: store it at the address
+    la   t0, plic_constants.ENABLE_REG# gen_field: the address of plic_constants.ENABLE_REG
+    lw   a0, 0(t0)          # gen_field: load plic_constants.ENABLE_REG
+    lw   a0, 0(a0)          # gen_load: load from the address
+    sw   a0, 16(sp)         # gen_declare: store it in enabled
+    la   t0, plic_constants.ENABLE_REG# gen_field: the address of plic_constants.ENABLE_REG
+    lw   a0, 0(t0)          # gen_field: load plic_constants.ENABLE_REG
+    sw   a0, 20(sp)         # gen_store: keep the address
+    lw   a0, 16(sp)         # gen_value: load enabled
+    sw   a0, 24(sp)         # gen_binary: keep the left side of OR
+    li   a0, 1              # gen_value: the number 1
+    mv   t0, a0             # gen_binary: keep the left side of SHL in t0
+    lw   a0, 0(sp)          # gen_value: load source
+    sll  a0, t0, a0         # gen_binary: move the bits of left up by right places
+    lw   t0, 24(sp)         # gen_binary: get the left side of OR back
+    or   a0, t0, a0         # gen_binary: keep the bits that are 1 in either
+    lw   t0, 20(sp)         # gen_store: the address back into t0
+    sw   a0, 0(t0)          # gen_store: store it at the address
+    la   t0, plic_constants.THRESHOLD_REG# gen_field: the address of plic_constants.THRESHOLD_REG
+    lw   a0, 0(t0)          # gen_field: load plic_constants.THRESHOLD_REG
+    sw   a0, 28(sp)         # gen_store: keep the address
+    li   a0, 0              # gen_value: the number 0
+    lw   t0, 28(sp)         # gen_store: the address back into t0
+    sw   a0, 0(t0)          # gen_store: store it at the address
+plic.enable_end:
+    addi sp, sp, 80         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl plic.claim
+plic.claim:
+    addi sp, sp, -16        # gen_function: take the stack chunk
+    la   t0, plic_constants.CLAIM_REG# gen_field: the address of plic_constants.CLAIM_REG
+    lw   a0, 0(t0)          # gen_field: load plic_constants.CLAIM_REG
+    lw   a0, 0(a0)          # gen_load: load from the address
+    j    plic.claim_end     # gen_return: go to the end of the function
+plic.claim_end:
+    addi sp, sp, 16         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl plic.complete
+plic.complete:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   a0, 0(sp)          # gen_function: store the input source
+    la   t0, plic_constants.CLAIM_REG# gen_field: the address of plic_constants.CLAIM_REG
+    lw   a0, 0(t0)          # gen_field: load plic_constants.CLAIM_REG
+    sw   a0, 4(sp)          # gen_store: keep the address
+    lw   a0, 0(sp)          # gen_value: load source
+    lw   t0, 4(sp)          # gen_store: the address back into t0
+    sw   a0, 0(t0)          # gen_store: store it at the address
+plic.complete_end:
+    addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .section .data
@@ -13899,6 +17029,87 @@ load_constants.FINISHED:
     .word 2                 # gen_globals: FINISHED is 4 bytes
 
 .section .text
+
+.section .data
+
+.section .text
+
+.globl external.handler
+external.handler:
+    addi sp, sp, -128       # gen_function: take the stack chunk
+    sw   ra, 124(sp)        # gen_function: save the return address
+    sw   s1, 0(sp)          # gen_function: save the callers s1
+    call plic.claim         # gen_call: the answer comes back in a0
+    mv   s1, a0             # gen_declare: source lives in this register
+while_969:
+    li   a0, 0              # gen_value: the number 0
+    beq s1, a0, endwhile_970# gen_branch_false: jump when != is false
+    la   t0, plic_constants.ATTN_SOURCE# gen_field: the address of plic_constants.ATTN_SOURCE
+    lw   a0, 0(t0)          # gen_field: load plic_constants.ATTN_SOURCE
+    bne s1, a0, next_972    # gen_branch_false: jump when == is false
+    call attn.handler       # gen_call: the answer comes back in a0
+    j    endif_971          # gen_if: done so skip the other branches
+next_972:
+    la   t0, plic_constants.GAME_CARD_SOURCE# gen_field: the address of plic_constants.GAME_CARD_SOURCE
+    lw   a0, 0(t0)          # gen_field: load plic_constants.GAME_CARD_SOURCE
+    bne s1, a0, next_973    # gen_branch_false: jump when == is false
+    call background_load.on_interrupt# gen_call: the answer comes back in a0
+    j    endif_971          # gen_if: done so skip the other branches
+next_973:
+    la   t0, plic_constants.PC_LINK_SOURCE# gen_field: the address of plic_constants.PC_LINK_SOURCE
+    lw   a0, 0(t0)          # gen_field: load plic_constants.PC_LINK_SOURCE
+    bne s1, a0, next_974    # gen_branch_false: jump when == is false
+    call pc_link.on_byte_interrupt# gen_call: the answer comes back in a0
+    j    endif_971          # gen_if: done so skip the other branches
+next_974:
+    la   t0, plic_constants.DMA_SOURCE# gen_field: the address of plic_constants.DMA_SOURCE
+    lw   a0, 0(t0)          # gen_field: load plic_constants.DMA_SOURCE
+    bne s1, a0, next_975    # gen_branch_false: jump when == is false
+    call pc_link.on_dma_interrupt# gen_call: the answer comes back in a0
+    j    endif_971          # gen_if: done so skip the other branches
+next_975:
+    la   a0, str_976        # gen_wide_value: the address of the string
+    li   a1, 33             # gen_wide_value: how many letters it has
+    sw   a0, 8(sp)          # gen_call: keep the low half of input 1
+    sw   a1, 12(sp)         # gen_call: keep the high half of input 1
+    lw   a0, 8(sp)          # gen_call: the low half of input 1 into a0
+    lw   a1, 12(sp)         # gen_call: the high half of input 1 into a1
+    call print.print        # gen_call: the answer comes back in a0
+    mv   a0, s1             # gen_value: source from its register
+    sw   a0, 16(sp)         # gen_call: keep input 1
+    lw   a0, 16(sp)         # gen_call: input 1 into a0
+    call print.num          # gen_call: the answer comes back in a0
+    call print.nl           # gen_call: the answer comes back in a0
+endif_971:
+    mv   a0, s1             # gen_value: source from its register
+    sw   a0, 20(sp)         # gen_call: keep input 1
+    lw   a0, 20(sp)         # gen_call: input 1 into a0
+    call plic.complete      # gen_call: the answer comes back in a0
+    call plic.claim         # gen_call: the answer comes back in a0
+    mv   s1, a0             # gen_assign: keep it in source
+    j    while_969          # gen_while: go check again
+endwhile_970:
+external.handler_end:
+    lw   s1, 0(sp)          # gen_function: give the caller s1 back
+    lw   ra, 124(sp)        # gen_function: load the return address back
+    addi sp, sp, 128        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.section .data
+
+.section .text
+
+.globl attn.handler
+attn.handler:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   ra, 28(sp)         # gen_function: save the return address
+    call c6_link.clear_attn # gen_call: the answer comes back in a0
+    call exchange.on_attn   # gen_call: the answer comes back in a0
+    call controllers.take_packets# gen_call: the answer comes back in a0
+attn.handler_end:
+    lw   ra, 28(sp)         # gen_function: load the return address back
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
 
 .section .data
 .balign 4
@@ -13997,25 +17208,24 @@ pc_link.now_ms_end:
 .globl pc_link.knock_letter
 pc_link.knock_letter:
     addi sp, sp, -144       # gen_function: take the stack chunk
-    sw   ra, 140(sp)        # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input which
     sw   a1, 4(sp)          # gen_function: store the input i
     lw   a0, 4(sp)          # gen_value: load i
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_789    # gen_branch_false: jump when == is false
+    bne t0, a0, next_978    # gen_branch_false: jump when == is false
     li   a0, 82             # gen_value: the number 0x52
     j    pc_link.knock_letter_end# gen_return: go to the end of the function
-    j    endif_788          # gen_if: done so skip the other branches
-next_789:
+    j    endif_977          # gen_if: done so skip the other branches
+next_978:
     lw   a0, 4(sp)          # gen_value: load i
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 1              # gen_value: the number 1
-    bne t0, a0, next_790    # gen_branch_false: jump when == is false
+    bne t0, a0, next_979    # gen_branch_false: jump when == is false
     li   a0, 86             # gen_value: the number 0x56
     j    pc_link.knock_letter_end# gen_return: go to the end of the function
-    j    endif_788          # gen_if: done so skip the other branches
-next_790:
+    j    endif_977          # gen_if: done so skip the other branches
+next_979:
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 8(sp)          # gen_binary: keep the left side of ==
     la   t0, pc_link_constants.TEST# gen_field: the address of pc_link_constants.TEST
@@ -14023,28 +17233,28 @@ next_790:
     lw   t0, 8(sp)          # gen_binary: get the left side of == back
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    beqz a0, skip_792       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_981       # gen_binary: left is false so the right side of and is skipped
     lw   a0, 4(sp)          # gen_value: load i
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 2              # gen_value: the number 2
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_792:
-    beqz a0, next_791       # gen_branch_false: false so jump
+skip_981:
+    beqz a0, next_980       # gen_branch_false: false so jump
     li   a0, 71             # gen_value: the number 0x47
     j    pc_link.knock_letter_end# gen_return: go to the end of the function
-    j    endif_788          # gen_if: done so skip the other branches
-next_791:
+    j    endif_977          # gen_if: done so skip the other branches
+next_980:
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 12(sp)         # gen_binary: keep the left side of ==
     la   t0, pc_link_constants.TEST# gen_field: the address of pc_link_constants.TEST
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.TEST
     lw   t0, 12(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_793    # gen_branch_false: jump when == is false
+    bne t0, a0, next_982    # gen_branch_false: jump when == is false
     li   a0, 77             # gen_value: the number 0x4D
     j    pc_link.knock_letter_end# gen_return: go to the end of the function
-    j    endif_788          # gen_if: done so skip the other branches
-next_793:
+    j    endif_977          # gen_if: done so skip the other branches
+next_982:
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 16(sp)         # gen_binary: keep the left side of ==
     la   t0, pc_link_constants.FILE# gen_field: the address of pc_link_constants.FILE
@@ -14052,28 +17262,28 @@ next_793:
     lw   t0, 16(sp)         # gen_binary: get the left side of == back
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    beqz a0, skip_795       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_984       # gen_binary: left is false so the right side of and is skipped
     lw   a0, 4(sp)          # gen_value: load i
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 2              # gen_value: the number 2
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_795:
-    beqz a0, next_794       # gen_branch_false: false so jump
+skip_984:
+    beqz a0, next_983       # gen_branch_false: false so jump
     li   a0, 70             # gen_value: the number 0x46
     j    pc_link.knock_letter_end# gen_return: go to the end of the function
-    j    endif_788          # gen_if: done so skip the other branches
-next_794:
+    j    endif_977          # gen_if: done so skip the other branches
+next_983:
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 20(sp)         # gen_binary: keep the left side of ==
     la   t0, pc_link_constants.FILE# gen_field: the address of pc_link_constants.FILE
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.FILE
     lw   t0, 20(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_796    # gen_branch_false: jump when == is false
+    bne t0, a0, next_985    # gen_branch_false: jump when == is false
     li   a0, 76             # gen_value: the number 0x4C
     j    pc_link.knock_letter_end# gen_return: go to the end of the function
-    j    endif_788          # gen_if: done so skip the other branches
-next_796:
+    j    endif_977          # gen_if: done so skip the other branches
+next_985:
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 24(sp)         # gen_binary: keep the left side of ==
     la   t0, pc_link_constants.RUN# gen_field: the address of pc_link_constants.RUN
@@ -14081,48 +17291,46 @@ next_796:
     lw   t0, 24(sp)         # gen_binary: get the left side of == back
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    beqz a0, skip_798       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_987       # gen_binary: left is false so the right side of and is skipped
     lw   a0, 4(sp)          # gen_value: load i
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 2              # gen_value: the number 2
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_798:
-    beqz a0, next_797       # gen_branch_false: false so jump
+skip_987:
+    beqz a0, next_986       # gen_branch_false: false so jump
     li   a0, 82             # gen_value: the number 0x52
     j    pc_link.knock_letter_end# gen_return: go to the end of the function
-    j    endif_788          # gen_if: done so skip the other branches
-next_797:
+    j    endif_977          # gen_if: done so skip the other branches
+next_986:
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 28(sp)         # gen_binary: keep the left side of ==
     la   t0, pc_link_constants.RUN# gen_field: the address of pc_link_constants.RUN
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.RUN
     lw   t0, 28(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_799    # gen_branch_false: jump when == is false
+    bne t0, a0, next_988    # gen_branch_false: jump when == is false
     li   a0, 78             # gen_value: the number 0x4E
     j    pc_link.knock_letter_end# gen_return: go to the end of the function
-    j    endif_788          # gen_if: done so skip the other branches
-next_799:
+    j    endif_977          # gen_if: done so skip the other branches
+next_988:
     lw   a0, 4(sp)          # gen_value: load i
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 2              # gen_value: the number 2
-    bne t0, a0, next_800    # gen_branch_false: jump when == is false
+    bne t0, a0, next_989    # gen_branch_false: jump when == is false
     li   a0, 68             # gen_value: the number 0x44
     j    pc_link.knock_letter_end# gen_return: go to the end of the function
-    j    endif_788          # gen_if: done so skip the other branches
-next_800:
-endif_788:
+    j    endif_977          # gen_if: done so skip the other branches
+next_989:
+endif_977:
     li   a0, 76             # gen_value: the number 0x4C
     j    pc_link.knock_letter_end# gen_return: go to the end of the function
 pc_link.knock_letter_end:
-    lw   ra, 140(sp)        # gen_function: load the return address back
     addi sp, sp, 144        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl pc_link.set_speed
 pc_link.set_speed:
     addi sp, sp, -96        # gen_function: take the stack chunk
-    sw   ra, 92(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input osc
     sw   a1, 4(sp)          # gen_function: store the input divisor
     la   t0, pc_link_constants.UART2_BASE# gen_field: the address of pc_link_constants.UART2_BASE
@@ -14181,7 +17389,6 @@ pc_link.set_speed:
     lw   t0, 48(sp)         # gen_store: the address back into t0
     sw   a0, 0(t0)          # gen_store: store it at the address
 pc_link.set_speed_end:
-    lw   ra, 92(sp)         # gen_function: load the return address back
     addi sp, sp, 96         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -14206,7 +17413,6 @@ pc_link.go_slow_end:
 .globl pc_link.wait_sent
 pc_link.wait_sent:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     la   t0, pc_link_constants.UART2_BASE# gen_field: the address of pc_link_constants.UART2_BASE
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.UART2_BASE
@@ -14217,13 +17423,13 @@ pc_link.wait_sent:
     add  a0, t0, a0         # gen_binary: left + right
     lw   a0, 0(a0)          # gen_load: load from the address
     mv   s1, a0             # gen_declare: status lives in this register
-while_801:
+while_990:
     la   t0, pc_link_constants.ALL_SENT_BIT# gen_field: the address of pc_link_constants.ALL_SENT_BIT
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.ALL_SENT_BIT
     and  a0, s1, a0         # gen_binary: keep the bits that are 1 in both
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, endwhile_802# gen_branch_false: jump when == is false
+    bne t0, a0, endwhile_991# gen_branch_false: jump when == is false
     la   t0, pc_link_constants.UART2_BASE# gen_field: the address of pc_link_constants.UART2_BASE
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.UART2_BASE
     sw   a0, 12(sp)         # gen_binary: keep the left side of +
@@ -14233,11 +17439,10 @@ while_801:
     add  a0, t0, a0         # gen_binary: left + right
     lw   a0, 0(a0)          # gen_load: load from the address
     mv   s1, a0             # gen_assign: keep it in status
-    j    while_801          # gen_while: go check again
-endwhile_802:
+    j    while_990          # gen_while: go check again
+endwhile_991:
 pc_link.wait_sent_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -14259,7 +17464,7 @@ pc_link.settle:
     add  a1, a1, t2         # gen_wide_binary: add the carry
     sw   a0, 8(sp)          # gen_declare: store the low half of until
     sw   a1, 12(sp)         # gen_declare: store the high half of until
-while_803:
+while_992:
     call pc_link.now_ms     # gen_call: the answer comes back in a0
     sw   a0, 16(sp)         # gen_wide_compare: keep the low half of the left side of <
     sw   a1, 20(sp)         # gen_wide_compare: keep the high half of the left side of <
@@ -14273,9 +17478,9 @@ while_803:
     sltu t4, t0, a0         # gen_wide_compare: 1 if left low < right low
     and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low < right low
     or   a0, t2, t3         # gen_wide_compare: 1 if left < right
-    beqz a0, endwhile_804   # gen_branch_false: false so jump
-    j    while_803          # gen_while: go check again
-endwhile_804:
+    beqz a0, endwhile_993   # gen_branch_false: false so jump
+    j    while_992          # gen_while: go check again
+endwhile_993:
 pc_link.settle_end:
     lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
@@ -14284,7 +17489,6 @@ pc_link.settle_end:
 .globl pc_link.reset
 pc_link.reset:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     la   a0, pc_link.KNOCK  # gen_value: the address of KNOCK
     lw   a0, 0(a0)          # gen_value: load KNOCK
     la   t0, pc_link.step   # gen_assign: the address of step
@@ -14296,7 +17500,6 @@ pc_link.reset:
     la   t0, pc_link.kind   # gen_assign: the address of kind
     sw   a0, 0(t0)          # gen_assign: store it in kind
 pc_link.reset_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -14403,7 +17606,7 @@ pc_link.match_knock:
     lw   a0, 0(a0)          # gen_value: load matched
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 2              # gen_value: the number 2
-    bge t0, a0, next_806    # gen_branch_false: jump when < is false
+    bge t0, a0, next_995    # gen_branch_false: jump when < is false
     la   t0, pc_link_constants.TEST# gen_field: the address of pc_link_constants.TEST
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.TEST
     sw   a0, 16(sp)         # gen_call: keep input 1
@@ -14413,7 +17616,7 @@ pc_link.match_knock:
     lw   a0, 16(sp)         # gen_call: input 1 into a0
     lw   a1, 20(sp)         # gen_call: input 2 into a1
     call pc_link.knock_letter# gen_call: the answer comes back in a0
-    bne s1, a0, next_808    # gen_branch_false: jump when == is false
+    bne s1, a0, next_997    # gen_branch_false: jump when == is false
     la   a0, pc_link.matched# gen_value: the address of matched
     lw   a0, 0(a0)          # gen_value: load matched
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -14421,8 +17624,8 @@ pc_link.match_knock:
     add  a0, t0, a0         # gen_binary: left + right
     la   t0, pc_link.matched# gen_assign: the address of matched
     sw   a0, 0(t0)          # gen_assign: store it in matched
-    j    endif_807          # gen_if: done so skip the other branches
-next_808:
+    j    endif_996          # gen_if: done so skip the other branches
+next_997:
     li   a0, 0              # gen_value: the number 0
     la   t0, pc_link.matched# gen_assign: the address of matched
     sw   a0, 0(t0)          # gen_assign: store it in matched
@@ -14434,33 +17637,33 @@ next_808:
     lw   a0, 24(sp)         # gen_call: input 1 into a0
     lw   a1, 28(sp)         # gen_call: input 2 into a1
     call pc_link.knock_letter# gen_call: the answer comes back in a0
-    bne s1, a0, next_810    # gen_branch_false: jump when == is false
+    bne s1, a0, next_999    # gen_branch_false: jump when == is false
     li   a0, 1              # gen_value: the number 1
     la   t0, pc_link.matched# gen_assign: the address of matched
     sw   a0, 0(t0)          # gen_assign: store it in matched
-    j    endif_809          # gen_if: done so skip the other branches
-next_810:
-endif_809:
-endif_807:
+    j    endif_998          # gen_if: done so skip the other branches
+next_999:
+endif_998:
+endif_996:
     j    pc_link.match_knock_end# gen_return: go to the end of the function
-    j    endif_805          # gen_if: done so skip the other branches
-next_806:
-endif_805:
+    j    endif_994          # gen_if: done so skip the other branches
+next_995:
+endif_994:
     la   a0, pc_link.matched# gen_value: the address of matched
     lw   a0, 0(a0)          # gen_value: load matched
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 2              # gen_value: the number 2
-    bne t0, a0, next_812    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1001   # gen_branch_false: jump when == is false
     li   a0, 0              # gen_value: the number 0
     la   t0, pc_link.kind   # gen_assign: the address of kind
     sw   a0, 0(t0)          # gen_assign: store it in kind
     la   t0, pc_link_constants.TEST# gen_field: the address of pc_link_constants.TEST
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.TEST
     mv   s2, a0             # gen_declare: which lives in this register
-for_813:
+for_1002:
     la   t0, pc_link_constants.DELETE# gen_field: the address of pc_link_constants.DELETE
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.DELETE
-    blt a0, s2, endfor_814  # gen_branch_false: jump when <= is false
+    blt a0, s2, endfor_1003 # gen_branch_false: jump when <= is false
     mv   a0, s2             # gen_value: which from its register
     sw   a0, 36(sp)         # gen_call: keep input 1
     li   a0, 2              # gen_value: the number 2
@@ -14468,17 +17671,17 @@ for_813:
     lw   a0, 36(sp)         # gen_call: input 1 into a0
     lw   a1, 40(sp)         # gen_call: input 2 into a1
     call pc_link.knock_letter# gen_call: the answer comes back in a0
-    bne s1, a0, next_817    # gen_branch_false: jump when == is false
+    bne s1, a0, next_1006   # gen_branch_false: jump when == is false
     mv   a0, s2             # gen_value: which from its register
     la   t0, pc_link.kind   # gen_assign: the address of kind
     sw   a0, 0(t0)          # gen_assign: store it in kind
-    j    endif_816          # gen_if: done so skip the other branches
-next_817:
-endif_816:
-step_815:
+    j    endif_1005         # gen_if: done so skip the other branches
+next_1006:
+endif_1005:
+step_1004:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_813            # gen_for: go check again
-endfor_814:
+    j    for_1002           # gen_for: go check again
+endfor_1003:
     li   a0, 3              # gen_value: the number 3
     la   t0, pc_link.matched# gen_assign: the address of matched
     sw   a0, 0(t0)          # gen_assign: store it in matched
@@ -14486,17 +17689,17 @@ endfor_814:
     lw   a0, 0(a0)          # gen_value: load kind
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_819    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1008   # gen_branch_false: jump when == is false
     li   a0, 0              # gen_value: the number 0
     la   t0, pc_link.matched# gen_assign: the address of matched
     sw   a0, 0(t0)          # gen_assign: store it in matched
-    j    endif_818          # gen_if: done so skip the other branches
-next_819:
-endif_818:
+    j    endif_1007         # gen_if: done so skip the other branches
+next_1008:
+endif_1007:
     j    pc_link.match_knock_end# gen_return: go to the end of the function
-    j    endif_811          # gen_if: done so skip the other branches
-next_812:
-endif_811:
+    j    endif_1000         # gen_if: done so skip the other branches
+next_1001:
+endif_1000:
     li   a0, 0              # gen_value: the number 0
     la   t0, pc_link.matched# gen_assign: the address of matched
     sw   a0, 0(t0)          # gen_assign: store it in matched
@@ -14508,12 +17711,12 @@ endif_811:
     lw   a0, 44(sp)         # gen_call: input 1 into a0
     lw   a1, 48(sp)         # gen_call: input 2 into a1
     call pc_link.knock_letter# gen_call: the answer comes back in a0
-    beq s1, a0, next_821    # gen_branch_false: jump when != is false
+    beq s1, a0, next_1010   # gen_branch_false: jump when != is false
     j    pc_link.match_knock_end# gen_return: go to the end of the function
-    j    endif_820          # gen_if: done so skip the other branches
-next_821:
-endif_820:
-    la   a0, str_822        # gen_wide_value: the address of the string
+    j    endif_1009         # gen_if: done so skip the other branches
+next_1010:
+endif_1009:
+    la   a0, str_1011       # gen_wide_value: the address of the string
     li   a1, 13             # gen_wide_value: how many letters it has
     sw   a0, 52(sp)         # gen_call: keep the low half of input 1
     sw   a1, 56(sp)         # gen_call: keep the high half of input 1
@@ -14539,7 +17742,6 @@ pc_link.match_knock_end:
 .globl pc_link.good_name_length
 pc_link.good_name_length:
     addi sp, sp, -48        # gen_function: take the stack chunk
-    sw   ra, 44(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input b
     sw   a1, 4(sp)          # gen_function: store the input most
     lw   a0, 0(sp)          # gen_value: load b
@@ -14547,16 +17749,15 @@ pc_link.good_name_length:
     li   a0, 1              # gen_value: the number 1
     slt  a0, t0, a0         # gen_binary: 1 if left < right
     xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
-    beqz a0, skip_823       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1012      # gen_binary: left is false so the right side of and is skipped
     lw   a0, 0(sp)          # gen_value: load b
     mv   t0, a0             # gen_binary: keep the left side of <= in t0
     lw   a0, 4(sp)          # gen_value: load most
     slt  a0, a0, t0         # gen_binary: 1 if left > right
     xori a0, a0, 1          # gen_binary: flip it so 1 if left <= right
-skip_823:
+skip_1012:
     j    pc_link.good_name_length_end# gen_return: go to the end of the function
 pc_link.good_name_length_end:
-    lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -14577,7 +17778,7 @@ pc_link.go_fast:
     la   t0, pc_link_constants.TEST# gen_field: the address of pc_link_constants.TEST
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.TEST
     lw   t0, 4(sp)          # gen_binary: get the left side of == back
-    bne t0, a0, next_825    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1014   # gen_branch_false: jump when == is false
     la   t0, kernel_constants.GAME_ADDRESS# gen_field: the address of kernel_constants.GAME_ADDRESS
     lw   a0, 0(t0)          # gen_field: load kernel_constants.GAME_ADDRESS
     la   t0, pc_link.dest   # gen_assign: the address of dest
@@ -14585,16 +17786,16 @@ pc_link.go_fast:
     la   t0, kernel_constants.GAME_ROOM# gen_field: the address of kernel_constants.GAME_ROOM
     lw   a0, 0(t0)          # gen_field: load kernel_constants.GAME_ROOM
     sw   a0, 0(sp)          # gen_assign: store it in room
-    j    endif_824          # gen_if: done so skip the other branches
-next_825:
-endif_824:
+    j    endif_1013         # gen_if: done so skip the other branches
+next_1014:
+endif_1013:
     la   a0, pc_link.length # gen_value: the address of length
     lw   a0, 0(a0)          # gen_value: load length
     mv   t0, a0             # gen_binary: keep the left side of <= in t0
     li   a0, 0              # gen_value: the number 0
     slt  a0, a0, t0         # gen_binary: 1 if left > right
     xori a0, a0, 1          # gen_binary: flip it so 1 if left <= right
-    bnez a0, skip_828       # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1017      # gen_binary: left is true so the right side of or is skipped
     la   a0, pc_link.length # gen_value: the address of length
     lw   a0, 0(a0)          # gen_value: load length
     sw   a0, 8(sp)          # gen_binary: keep the left side of >
@@ -14604,18 +17805,18 @@ endif_824:
     sub  a0, t0, a0         # gen_binary: left - right
     lw   t0, 8(sp)          # gen_binary: get the left side of > back
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-skip_828:
-    beqz a0, next_827       # gen_branch_false: false so jump
+skip_1017:
+    beqz a0, next_1016      # gen_branch_false: false so jump
     la   t0, pc_link_constants.BAD_LENGTH# gen_field: the address of pc_link_constants.BAD_LENGTH
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.BAD_LENGTH
     sw   a0, 12(sp)         # gen_call: keep input 1
     lw   a0, 12(sp)         # gen_call: input 1 into a0
     call pc_link.fail       # gen_call: the answer comes back in a0
     j    pc_link.go_fast_end# gen_return: go to the end of the function
-    j    endif_826          # gen_if: done so skip the other branches
-next_827:
-endif_826:
-    la   a0, str_829        # gen_wide_value: the address of the string
+    j    endif_1015         # gen_if: done so skip the other branches
+next_1016:
+endif_1015:
+    la   a0, str_1018       # gen_wide_value: the address of the string
     li   a1, 8              # gen_wide_value: how many letters it has
     sw   a0, 16(sp)         # gen_call: keep the low half of input 1
     sw   a1, 20(sp)         # gen_call: keep the high half of input 1
@@ -14846,19 +18047,19 @@ pc_link.take:
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     la   a0, pc_link.KNOCK  # gen_value: the address of KNOCK
     lw   a0, 0(a0)          # gen_value: load KNOCK
-    bne t0, a0, next_831    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1020   # gen_branch_false: jump when == is false
     lw   a0, 0(sp)          # gen_value: load b
     sw   a0, 4(sp)          # gen_call: keep input 1
     lw   a0, 4(sp)          # gen_call: input 1 into a0
     call pc_link.match_knock# gen_call: the answer comes back in a0
-    j    endif_830          # gen_if: done so skip the other branches
-next_831:
+    j    endif_1019         # gen_if: done so skip the other branches
+next_1020:
     la   a0, pc_link.step   # gen_value: the address of step
     lw   a0, 0(a0)          # gen_value: load step
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     la   a0, pc_link.FOLDER_LENGTH# gen_value: the address of FOLDER_LENGTH
     lw   a0, 0(a0)          # gen_value: load FOLDER_LENGTH
-    bne t0, a0, next_832    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1021   # gen_branch_false: jump when == is false
     lw   a0, 0(sp)          # gen_value: load b
     sw   a0, 8(sp)          # gen_call: keep input 1
     la   t0, kernel_constants.SAVE_NAME_LETTERS# gen_field: the address of kernel_constants.SAVE_NAME_LETTERS
@@ -14869,16 +18070,16 @@ next_831:
     call pc_link.good_name_length# gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
-    bne t0, a0, next_834    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1023   # gen_branch_false: jump when == is false
     la   t0, pc_link_constants.BAD_NAME# gen_field: the address of pc_link_constants.BAD_NAME
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.BAD_NAME
     sw   a0, 16(sp)         # gen_call: keep input 1
     lw   a0, 16(sp)         # gen_call: input 1 into a0
     call pc_link.fail       # gen_call: the answer comes back in a0
     j    pc_link.take_end   # gen_return: go to the end of the function
-    j    endif_833          # gen_if: done so skip the other branches
-next_834:
-endif_833:
+    j    endif_1022         # gen_if: done so skip the other branches
+next_1023:
+endif_1022:
     lw   a0, 0(sp)          # gen_value: load b
     la   t0, pc_link.folder_length# gen_assign: the address of folder_length
     sw   a0, 0(t0)          # gen_assign: store it in folder_length
@@ -14889,14 +18090,14 @@ endif_833:
     lw   a0, 0(a0)          # gen_value: load FOLDER
     la   t0, pc_link.step   # gen_assign: the address of step
     sw   a0, 0(t0)          # gen_assign: store it in step
-    j    endif_830          # gen_if: done so skip the other branches
-next_832:
+    j    endif_1019         # gen_if: done so skip the other branches
+next_1021:
     la   a0, pc_link.step   # gen_value: the address of step
     lw   a0, 0(a0)          # gen_value: load step
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     la   a0, pc_link.FOLDER # gen_value: the address of FOLDER
     lw   a0, 0(a0)          # gen_value: load FOLDER
-    bne t0, a0, next_835    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1024   # gen_branch_false: jump when == is false
     la   a0, pc_link.folder_letters# gen_address: the address of folder_letters
     sw   a0, 20(sp)         # gen_address: keep where item 0 is
     la   a0, pc_link.folder_length# gen_value: the address of folder_length
@@ -14926,7 +18127,7 @@ next_832:
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    beqz a0, skip_838       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1027      # gen_binary: left is false so the right side of and is skipped
     la   a0, pc_link.kind   # gen_value: the address of kind
     lw   a0, 0(a0)          # gen_value: load kind
     sw   a0, 28(sp)         # gen_binary: keep the left side of ==
@@ -14935,21 +18136,21 @@ next_832:
     lw   t0, 28(sp)         # gen_binary: get the left side of == back
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_838:
-    beqz a0, next_837       # gen_branch_false: false so jump
+skip_1027:
+    beqz a0, next_1026      # gen_branch_false: false so jump
     la   a0, pc_link.FINISHED# gen_value: the address of FINISHED
     lw   a0, 0(a0)          # gen_value: load FINISHED
     la   t0, pc_link.step   # gen_assign: the address of step
     sw   a0, 0(t0)          # gen_assign: store it in step
-    j    endif_836          # gen_if: done so skip the other branches
-next_837:
+    j    endif_1025         # gen_if: done so skip the other branches
+next_1026:
     la   a0, pc_link.left   # gen_value: the address of left
     lw   a0, 0(a0)          # gen_value: load left
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    beqz a0, skip_840       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1029      # gen_binary: left is false so the right side of and is skipped
     la   a0, pc_link.kind   # gen_value: the address of kind
     lw   a0, 0(a0)          # gen_value: load kind
     sw   a0, 32(sp)         # gen_binary: keep the left side of ==
@@ -14958,8 +18159,8 @@ next_837:
     lw   t0, 32(sp)         # gen_binary: get the left side of == back
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_840:
-    beqz a0, next_839       # gen_branch_false: false so jump
+skip_1029:
+    beqz a0, next_1028      # gen_branch_false: false so jump
     la   a0, pc_link.LENGTH # gen_value: the address of LENGTH
     lw   a0, 0(a0)          # gen_value: load LENGTH
     la   t0, pc_link.step   # gen_assign: the address of step
@@ -14970,28 +18171,28 @@ skip_840:
     li   a0, 0              # gen_value: the number 0
     la   t0, pc_link.length # gen_assign: the address of length
     sw   a0, 0(t0)          # gen_assign: store it in length
-    j    endif_836          # gen_if: done so skip the other branches
-next_839:
+    j    endif_1025         # gen_if: done so skip the other branches
+next_1028:
     la   a0, pc_link.left   # gen_value: the address of left
     lw   a0, 0(a0)          # gen_value: load left
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_841    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1030   # gen_branch_false: jump when == is false
     la   a0, pc_link.NAME_LENGTH# gen_value: the address of NAME_LENGTH
     lw   a0, 0(a0)          # gen_value: load NAME_LENGTH
     la   t0, pc_link.step   # gen_assign: the address of step
     sw   a0, 0(t0)          # gen_assign: store it in step
-    j    endif_836          # gen_if: done so skip the other branches
-next_841:
-endif_836:
-    j    endif_830          # gen_if: done so skip the other branches
-next_835:
+    j    endif_1025         # gen_if: done so skip the other branches
+next_1030:
+endif_1025:
+    j    endif_1019         # gen_if: done so skip the other branches
+next_1024:
     la   a0, pc_link.step   # gen_value: the address of step
     lw   a0, 0(a0)          # gen_value: load step
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     la   a0, pc_link.NAME_LENGTH# gen_value: the address of NAME_LENGTH
     lw   a0, 0(a0)          # gen_value: load NAME_LENGTH
-    bne t0, a0, next_842    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1031   # gen_branch_false: jump when == is false
     lw   a0, 0(sp)          # gen_value: load b
     la   t0, pc_link.name_length# gen_assign: the address of name_length
     sw   a0, 0(t0)          # gen_assign: store it in name_length
@@ -15006,22 +18207,22 @@ next_835:
     lw   t0, 36(sp)         # gen_binary: get the left side of == back
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    beqz a0, skip_845       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1034      # gen_binary: left is false so the right side of and is skipped
     lw   a0, 0(sp)          # gen_value: load b
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_845:
-    beqz a0, next_844       # gen_branch_false: false so jump
+skip_1034:
+    beqz a0, next_1033      # gen_branch_false: false so jump
     la   a0, pc_link.FINISHED# gen_value: the address of FINISHED
     lw   a0, 0(a0)          # gen_value: load FINISHED
     la   t0, pc_link.step   # gen_assign: the address of step
     sw   a0, 0(t0)          # gen_assign: store it in step
     j    pc_link.take_end   # gen_return: go to the end of the function
-    j    endif_843          # gen_if: done so skip the other branches
-next_844:
-endif_843:
+    j    endif_1032         # gen_if: done so skip the other branches
+next_1033:
+endif_1032:
     lw   a0, 0(sp)          # gen_value: load b
     sw   a0, 40(sp)         # gen_call: keep input 1
     la   t0, kernel_constants.FILE_NAME_LETTERS# gen_field: the address of kernel_constants.FILE_NAME_LETTERS
@@ -15032,28 +18233,28 @@ endif_843:
     call pc_link.good_name_length# gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
-    bne t0, a0, next_847    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1036   # gen_branch_false: jump when == is false
     la   t0, pc_link_constants.BAD_NAME# gen_field: the address of pc_link_constants.BAD_NAME
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.BAD_NAME
     sw   a0, 48(sp)         # gen_call: keep input 1
     lw   a0, 48(sp)         # gen_call: input 1 into a0
     call pc_link.fail       # gen_call: the answer comes back in a0
     j    pc_link.take_end   # gen_return: go to the end of the function
-    j    endif_846          # gen_if: done so skip the other branches
-next_847:
-endif_846:
+    j    endif_1035         # gen_if: done so skip the other branches
+next_1036:
+endif_1035:
     la   a0, pc_link.NAME   # gen_value: the address of NAME
     lw   a0, 0(a0)          # gen_value: load NAME
     la   t0, pc_link.step   # gen_assign: the address of step
     sw   a0, 0(t0)          # gen_assign: store it in step
-    j    endif_830          # gen_if: done so skip the other branches
-next_842:
+    j    endif_1019         # gen_if: done so skip the other branches
+next_1031:
     la   a0, pc_link.step   # gen_value: the address of step
     lw   a0, 0(a0)          # gen_value: load step
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     la   a0, pc_link.NAME   # gen_value: the address of NAME
     lw   a0, 0(a0)          # gen_value: load NAME
-    bne t0, a0, next_848    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1037   # gen_branch_false: jump when == is false
     la   a0, pc_link.name_letters# gen_address: the address of name_letters
     sw   a0, 52(sp)         # gen_address: keep where item 0 is
     la   a0, pc_link.name_length# gen_value: the address of name_length
@@ -15083,7 +18284,7 @@ next_842:
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    beqz a0, skip_851       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1040      # gen_binary: left is false so the right side of and is skipped
     la   a0, pc_link.kind   # gen_value: the address of kind
     lw   a0, 0(a0)          # gen_value: load kind
     sw   a0, 60(sp)         # gen_binary: keep the left side of ==
@@ -15092,19 +18293,19 @@ next_842:
     lw   t0, 60(sp)         # gen_binary: get the left side of == back
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_851:
-    beqz a0, next_850       # gen_branch_false: false so jump
+skip_1040:
+    beqz a0, next_1039      # gen_branch_false: false so jump
     la   a0, pc_link.FINISHED# gen_value: the address of FINISHED
     lw   a0, 0(a0)          # gen_value: load FINISHED
     la   t0, pc_link.step   # gen_assign: the address of step
     sw   a0, 0(t0)          # gen_assign: store it in step
-    j    endif_849          # gen_if: done so skip the other branches
-next_850:
+    j    endif_1038         # gen_if: done so skip the other branches
+next_1039:
     la   a0, pc_link.left   # gen_value: the address of left
     lw   a0, 0(a0)          # gen_value: load left
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_852    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1041   # gen_branch_false: jump when == is false
     la   a0, pc_link.LENGTH # gen_value: the address of LENGTH
     lw   a0, 0(a0)          # gen_value: load LENGTH
     la   t0, pc_link.step   # gen_assign: the address of step
@@ -15115,17 +18316,17 @@ next_850:
     li   a0, 0              # gen_value: the number 0
     la   t0, pc_link.length # gen_assign: the address of length
     sw   a0, 0(t0)          # gen_assign: store it in length
-    j    endif_849          # gen_if: done so skip the other branches
-next_852:
-endif_849:
-    j    endif_830          # gen_if: done so skip the other branches
-next_848:
+    j    endif_1038         # gen_if: done so skip the other branches
+next_1041:
+endif_1038:
+    j    endif_1019         # gen_if: done so skip the other branches
+next_1037:
     la   a0, pc_link.step   # gen_value: the address of step
     lw   a0, 0(a0)          # gen_value: load step
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     la   a0, pc_link.LENGTH # gen_value: the address of LENGTH
     lw   a0, 0(a0)          # gen_value: load LENGTH
-    bne t0, a0, next_853    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1042   # gen_branch_false: jump when == is false
     la   a0, pc_link.length # gen_value: the address of length
     lw   a0, 0(a0)          # gen_value: load length
     sw   a0, 64(sp)         # gen_binary: keep the left side of OR
@@ -15157,14 +18358,14 @@ next_848:
     lw   a0, 0(a0)          # gen_value: load left
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_855    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1044   # gen_branch_false: jump when == is false
     call pc_link.go_fast    # gen_call: the answer comes back in a0
-    j    endif_854          # gen_if: done so skip the other branches
-next_855:
-endif_854:
-    j    endif_830          # gen_if: done so skip the other branches
-next_853:
-endif_830:
+    j    endif_1043         # gen_if: done so skip the other branches
+next_1044:
+endif_1043:
+    j    endif_1019         # gen_if: done so skip the other branches
+next_1042:
+endif_1019:
 pc_link.take_end:
     lw   ra, 460(sp)        # gen_function: load the return address back
     addi sp, sp, 464        # gen_function: give the stack chunk back
@@ -15190,22 +18391,22 @@ pc_link.on_byte_interrupt:
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     la   a0, pc_link.WAIT_DATA# gen_value: the address of WAIT_DATA
     lw   a0, 0(a0)          # gen_value: load WAIT_DATA
-    bne t0, a0, next_857    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1046   # gen_branch_false: jump when == is false
     la   t0, pc_link_constants.BYTE_WAITING_BIT# gen_field: the address of pc_link_constants.BYTE_WAITING_BIT
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.BYTE_WAITING_BIT
     and  a0, s2, a0         # gen_binary: keep the bits that are 1 in both
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, next_859    # gen_branch_false: jump when != is false
+    beq t0, a0, next_1048   # gen_branch_false: jump when != is false
     call pc_link.start_dma  # gen_call: the answer comes back in a0
-    j    endif_858          # gen_if: done so skip the other branches
-next_859:
-endif_858:
+    j    endif_1047         # gen_if: done so skip the other branches
+next_1048:
+endif_1047:
     j    pc_link.on_byte_interrupt_end# gen_return: go to the end of the function
-    j    endif_856          # gen_if: done so skip the other branches
-next_857:
-endif_856:
-while_860:
+    j    endif_1045         # gen_if: done so skip the other branches
+next_1046:
+endif_1045:
+while_1049:
     la   t0, pc_link_constants.BYTE_WAITING_BIT# gen_field: the address of pc_link_constants.BYTE_WAITING_BIT
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.BYTE_WAITING_BIT
     and  a0, s2, a0         # gen_binary: keep the bits that are 1 in both
@@ -15213,15 +18414,15 @@ while_860:
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
-    beqz a0, skip_862       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1051      # gen_binary: left is false so the right side of and is skipped
     la   a0, pc_link.step   # gen_value: the address of step
     lw   a0, 0(a0)          # gen_value: load step
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     la   a0, pc_link.WAIT_DATA# gen_value: the address of WAIT_DATA
     lw   a0, 0(a0)          # gen_value: load WAIT_DATA
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-skip_862:
-    beqz a0, endwhile_861   # gen_branch_false: false so jump
+skip_1051:
+    beqz a0, endwhile_1050  # gen_branch_false: false so jump
     la   t0, pc_link_constants.RECEIVE_REG# gen_field: the address of pc_link_constants.RECEIVE_REG
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.RECEIVE_REG
     add  a0, s1, a0         # gen_binary: left + right
@@ -15237,8 +18438,8 @@ skip_862:
     add  a0, s1, a0         # gen_binary: left + right
     lw   a0, 0(a0)          # gen_load: load from the address
     mv   s2, a0             # gen_assign: keep it in status
-    j    while_860          # gen_while: go check again
-endwhile_861:
+    j    while_1049         # gen_while: go check again
+endwhile_1050:
 pc_link.on_byte_interrupt_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
@@ -15270,11 +18471,11 @@ pc_link.on_dma_interrupt:
     and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_864    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1053   # gen_branch_false: jump when == is false
     j    pc_link.on_dma_interrupt_end# gen_return: go to the end of the function
-    j    endif_863          # gen_if: done so skip the other branches
-next_864:
-endif_863:
+    j    endif_1052         # gen_if: done so skip the other branches
+next_1053:
+endif_1052:
     lw   a0, 0(sp)          # gen_value: load dma
     sw   a0, 16(sp)         # gen_binary: keep the left side of +
     la   t0, dma_constants.FLAGS_REG# gen_field: the address of dma_constants.FLAGS_REG
@@ -15291,11 +18492,11 @@ endif_863:
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     la   a0, pc_link.DATA   # gen_value: the address of DATA
     lw   a0, 0(a0)          # gen_value: load DATA
-    beq t0, a0, next_866    # gen_branch_false: jump when != is false
+    beq t0, a0, next_1055   # gen_branch_false: jump when != is false
     j    pc_link.on_dma_interrupt_end# gen_return: go to the end of the function
-    j    endif_865          # gen_if: done so skip the other branches
-next_866:
-endif_865:
+    j    endif_1054         # gen_if: done so skip the other branches
+next_1055:
+endif_1054:
     lw   a0, 8(sp)          # gen_value: load flags
     sw   a0, 24(sp)         # gen_binary: keep the left side of AND
     la   t0, dma_constants.LINK_DONE_BIT# gen_field: the address of dma_constants.LINK_DONE_BIT
@@ -15304,16 +18505,16 @@ endif_865:
     and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0
-    bne t0, a0, next_868    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1057   # gen_branch_false: jump when == is false
     la   t0, pc_link_constants.DMA_FAILED# gen_field: the address of pc_link_constants.DMA_FAILED
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.DMA_FAILED
     sw   a0, 28(sp)         # gen_call: keep input 1
     lw   a0, 28(sp)         # gen_call: input 1 into a0
     call pc_link.fail       # gen_call: the answer comes back in a0
     j    pc_link.on_dma_interrupt_end# gen_return: go to the end of the function
-    j    endif_867          # gen_if: done so skip the other branches
-next_868:
-endif_867:
+    j    endif_1056         # gen_if: done so skip the other branches
+next_1057:
+endif_1056:
     call pc_link.go_slow    # gen_call: the answer comes back in a0
     la   a0, pc_link.FINISHED# gen_value: the address of FINISHED
     lw   a0, 0(a0)          # gen_value: load FINISHED
@@ -15327,7 +18528,6 @@ pc_link.on_dma_interrupt_end:
 .globl pc_link.stop_dma
 pc_link.stop_dma:
     addi sp, sp, -48        # gen_function: take the stack chunk
-    sw   ra, 44(sp)         # gen_function: save the return address
     la   t0, dma_constants.DMA_BASE# gen_field: the address of dma_constants.DMA_BASE
     lw   a0, 0(t0)          # gen_field: load dma_constants.DMA_BASE
     sw   a0, 0(sp)          # gen_binary: keep the left side of +
@@ -15352,7 +18552,6 @@ pc_link.stop_dma:
     lw   t0, 12(sp)         # gen_store: the address back into t0
     sw   a0, 0(t0)          # gen_store: store it at the address
 pc_link.stop_dma_end:
-    lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -15366,15 +18565,15 @@ pc_link.check_time:
     la   a0, pc_link.KNOCK  # gen_value: the address of KNOCK
     lw   a0, 0(a0)          # gen_value: load KNOCK
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-    beqz a0, skip_872       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1061      # gen_binary: left is false so the right side of and is skipped
     la   a0, pc_link.step   # gen_value: the address of step
     lw   a0, 0(a0)          # gen_value: load step
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     la   a0, pc_link.DATA   # gen_value: the address of DATA
     lw   a0, 0(a0)          # gen_value: load DATA
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-skip_872:
-    beqz a0, skip_871       # gen_binary: left is false so the right side of and is skipped
+skip_1061:
+    beqz a0, skip_1060      # gen_binary: left is false so the right side of and is skipped
     call pc_link.now_ms     # gen_call: the answer comes back in a0
     sw   a0, 0(sp)          # gen_wide_binary: keep the low half of the left side of -
     sw   a1, 4(sp)          # gen_wide_binary: keep the high half of the left side of -
@@ -15400,10 +18599,10 @@ skip_872:
     sltu t4, a0, t0         # gen_wide_compare: 1 if left low > right low
     and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low > right low
     or   a0, t2, t3         # gen_wide_compare: 1 if left > right
-skip_871:
-    beqz a0, next_870       # gen_branch_false: false so jump
+skip_1060:
+    beqz a0, next_1059      # gen_branch_false: false so jump
     call pc_link.go_slow    # gen_call: the answer comes back in a0
-    la   a0, str_873        # gen_wide_value: the address of the string
+    la   a0, str_1062       # gen_wide_value: the address of the string
     li   a1, 34             # gen_wide_value: how many letters it has
     sw   a0, 16(sp)         # gen_call: keep the low half of input 1
     sw   a1, 20(sp)         # gen_call: keep the high half of input 1
@@ -15411,8 +18610,8 @@ skip_871:
     lw   a1, 20(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
     call pc_link.reset      # gen_call: the answer comes back in a0
-    j    endif_869          # gen_if: done so skip the other branches
-next_870:
+    j    endif_1058         # gen_if: done so skip the other branches
+next_1059:
     la   a0, pc_link.step   # gen_value: the address of step
     lw   a0, 0(a0)          # gen_value: load step
     mv   t0, a0             # gen_binary: keep the left side of == in t0
@@ -15420,7 +18619,7 @@ next_870:
     lw   a0, 0(a0)          # gen_value: load DATA
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    beqz a0, skip_875       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1064      # gen_binary: left is false so the right side of and is skipped
     call pc_link.now_ms     # gen_call: the answer comes back in a0
     sw   a0, 24(sp)         # gen_wide_compare: keep the low half of the left side of >
     sw   a1, 28(sp)         # gen_wide_compare: keep the high half of the left side of >
@@ -15435,17 +18634,17 @@ next_870:
     sltu t4, a0, t0         # gen_wide_compare: 1 if left low > right low
     and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low > right low
     or   a0, t2, t3         # gen_wide_compare: 1 if left > right
-skip_875:
-    beqz a0, next_874       # gen_branch_false: false so jump
+skip_1064:
+    beqz a0, next_1063      # gen_branch_false: false so jump
     call pc_link.stop_dma   # gen_call: the answer comes back in a0
     la   t0, pc_link_constants.TOO_SLOW# gen_field: the address of pc_link_constants.TOO_SLOW
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.TOO_SLOW
     sw   a0, 32(sp)         # gen_call: keep input 1
     lw   a0, 32(sp)         # gen_call: input 1 into a0
     call pc_link.fail       # gen_call: the answer comes back in a0
-    j    endif_869          # gen_if: done so skip the other branches
-next_874:
-endif_869:
+    j    endif_1058         # gen_if: done so skip the other branches
+next_1063:
+endif_1058:
 pc_link.check_time_end:
     lw   ra, 124(sp)        # gen_function: load the return address back
     addi sp, sp, 128        # gen_function: give the stack chunk back
@@ -15454,7 +18653,6 @@ pc_link.check_time_end:
 .globl pc_link.finished
 pc_link.finished:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     la   a0, pc_link.step   # gen_value: the address of step
     lw   a0, 0(a0)          # gen_value: load step
     mv   t0, a0             # gen_binary: keep the left side of == in t0
@@ -15464,14 +18662,12 @@ pc_link.finished:
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
     j    pc_link.finished_end# gen_return: go to the end of the function
 pc_link.finished_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl pc_link.sum_matches
 pc_link.sum_matches:
     addi sp, sp, -208       # gen_function: take the stack chunk
-    sw   ra, 204(sp)        # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -15486,10 +18682,10 @@ pc_link.sum_matches:
     mv   s1, a0             # gen_declare: sum lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: i lives in this register
-for_876:
+for_1065:
     la   a0, pc_link.length # gen_value: the address of length
     lw   a0, 0(a0)          # gen_value: load length
-    bge s2, a0, endfor_877  # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_1066 # gen_branch_false: jump when < is false
     lw   a0, 28(sp)         # gen_value: load bytes
     sw   a0, 40(sp)         # gen_address: keep where item 0 is
     mv   a0, s2             # gen_value: i from its register
@@ -15497,10 +18693,10 @@ for_876:
     add  a0, a0, t0         # gen_address: the address of the item
     lbu  a0, 0(a0)          # gen_index: load the item
     add  s1, s1, a0         # gen_binary: left + right
-step_878:
+step_1067:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_876            # gen_for: go check again
-endfor_877:
+    j    for_1065           # gen_for: go check again
+endfor_1066:
     lw   a0, 28(sp)         # gen_value: load bytes
     sw   a0, 44(sp)         # gen_address: keep where item 0 is
     la   a0, pc_link.length # gen_value: the address of length
@@ -15566,7 +18762,6 @@ pc_link.sum_matches_end:
     lw   s5, 16(sp)         # gen_function: give the caller s5 back
     lw   s6, 20(sp)         # gen_function: give the caller s6 back
     lw   s7, 24(sp)         # gen_function: give the caller s7 back
-    lw   ra, 204(sp)        # gen_function: load the return address back
     addi sp, sp, 208        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -15582,7 +18777,7 @@ pc_link.outcome:
     lw   t0, 0(sp)          # gen_binary: get the left side of == back
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    beqz a0, skip_882       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1071      # gen_binary: left is false so the right side of and is skipped
     la   a0, pc_link.kind   # gen_value: the address of kind
     lw   a0, 0(a0)          # gen_value: load kind
     sw   a0, 4(sp)          # gen_binary: keep the left side of ==
@@ -15591,7 +18786,7 @@ pc_link.outcome:
     lw   t0, 4(sp)          # gen_binary: get the left side of == back
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    bnez a0, skip_883       # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1072      # gen_binary: left is true so the right side of or is skipped
     la   a0, pc_link.kind   # gen_value: the address of kind
     lw   a0, 0(a0)          # gen_value: load kind
     sw   a0, 8(sp)          # gen_binary: keep the left side of ==
@@ -15600,23 +18795,23 @@ pc_link.outcome:
     lw   t0, 8(sp)          # gen_binary: get the left side of == back
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_883:
-skip_882:
-    beqz a0, skip_881       # gen_binary: left is false so the right side of and is skipped
+skip_1072:
+skip_1071:
+    beqz a0, skip_1070      # gen_binary: left is false so the right side of and is skipped
     call pc_link.sum_matches# gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_881:
-    beqz a0, next_880       # gen_branch_false: false so jump
+skip_1070:
+    beqz a0, next_1069      # gen_branch_false: false so jump
     la   t0, pc_link_constants.BAD_CHECKSUM# gen_field: the address of pc_link_constants.BAD_CHECKSUM
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.BAD_CHECKSUM
     la   t0, pc_link.result # gen_assign: the address of result
     sw   a0, 0(t0)          # gen_assign: store it in result
-    j    endif_879          # gen_if: done so skip the other branches
-next_880:
-endif_879:
+    j    endif_1068         # gen_if: done so skip the other branches
+next_1069:
+endif_1068:
     la   a0, pc_link.result # gen_value: the address of result
     lw   a0, 0(a0)          # gen_value: load result
     j    pc_link.outcome_end# gen_return: go to the end of the function
@@ -15628,12 +18823,10 @@ pc_link.outcome_end:
 .globl pc_link.what
 pc_link.what:
     addi sp, sp, -16        # gen_function: take the stack chunk
-    sw   ra, 12(sp)         # gen_function: save the return address
     la   a0, pc_link.kind   # gen_value: the address of kind
     lw   a0, 0(a0)          # gen_value: load kind
     j    pc_link.what_end   # gen_return: go to the end of the function
 pc_link.what_end:
-    lw   ra, 12(sp)         # gen_function: load the return address back
     addi sp, sp, 16         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -15680,24 +18873,20 @@ pc_link.name_end:
 .globl pc_link.size
 pc_link.size:
     addi sp, sp, -16        # gen_function: take the stack chunk
-    sw   ra, 12(sp)         # gen_function: save the return address
     la   a0, pc_link.length # gen_value: the address of length
     lw   a0, 0(a0)          # gen_value: load length
     j    pc_link.size_end   # gen_return: go to the end of the function
 pc_link.size_end:
-    lw   ra, 12(sp)         # gen_function: load the return address back
     addi sp, sp, 16         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl pc_link.data
 pc_link.data:
     addi sp, sp, -16        # gen_function: take the stack chunk
-    sw   ra, 12(sp)         # gen_function: save the return address
     la   a0, pc_link.dest   # gen_value: the address of dest
     lw   a0, 0(a0)          # gen_value: load dest
     j    pc_link.data_end   # gen_return: go to the end of the function
 pc_link.data_end:
-    lw   ra, 12(sp)         # gen_function: load the return address back
     addi sp, sp, 16         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -15723,17 +18912,17 @@ string.from_int:
     mv   s3, a0             # gen_declare: at lives in this register
     mv   a0, s2             # gen_value: number from its register
     mv   s4, a0             # gen_declare: left lives in this register
-while_884:
+while_1073:
     sub  a0, s3, s1         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    bnez a0, skip_886       # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1075      # gen_binary: left is true so the right side of or is skipped
     li   a0, 0              # gen_value: the number 0
     sub  a0, s4, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
-skip_886:
-    beqz a0, endwhile_885   # gen_branch_false: false so jump
+skip_1075:
+    beqz a0, endwhile_1074  # gen_branch_false: false so jump
     li   a0, 0              # gen_value: the number 0
-    bne s3, a0, next_888    # gen_branch_false: jump when == is false
+    bne s3, a0, next_1077   # gen_branch_false: jump when == is false
     lw   a0, 28(sp)         # gen_value: load room
     sw   a0, 48(sp)         # gen_call: keep input 1
     li   a0, 0              # gen_value: the number 0
@@ -15742,20 +18931,20 @@ skip_886:
     lw   a1, 52(sp)         # gen_call: input 2 into a1
     call string.make        # gen_call: the answer comes back in a0
     j    string.from_int_end# gen_return: go to the end of the function
-    j    endif_887          # gen_if: done so skip the other branches
-next_888:
-endif_887:
+    j    endif_1076         # gen_if: done so skip the other branches
+next_1077:
+endif_1076:
     addi s3, s3, -1         # gen_register_addi: add straight from the register
     li   a0, 10             # gen_value: the number 10
     rem  s5, s4, a0         # gen_binary: what is left over after left / right
     li   a0, 0              # gen_value: the number 0
-    bge s5, a0, next_890    # gen_branch_false: jump when < is false
+    bge s5, a0, next_1079   # gen_branch_false: jump when < is false
     mv   a0, s5             # gen_value: digit from its register
     neg  a0, a0             # gen_unary: flip the sign
     mv   s5, a0             # gen_assign: keep it in digit
-    j    endif_889          # gen_if: done so skip the other branches
-next_890:
-endif_889:
+    j    endif_1078         # gen_if: done so skip the other branches
+next_1079:
+endif_1078:
     lw   a0, 28(sp)         # gen_value: load room
     sw   a0, 60(sp)         # gen_address: keep where item 0 is
     mv   a0, s3             # gen_value: at from its register
@@ -15770,12 +18959,12 @@ endif_889:
     sb   a0, 0(t0)          # gen_assign_index: store it in the item
     li   a0, 10             # gen_value: the number 10
     div  s4, s4, a0         # gen_binary: left / right
-    j    while_884          # gen_while: go check again
-endwhile_885:
+    j    while_1073         # gen_while: go check again
+endwhile_1074:
     li   a0, 0              # gen_value: the number 0
-    bge s2, a0, next_892    # gen_branch_false: jump when < is false
+    bge s2, a0, next_1081   # gen_branch_false: jump when < is false
     li   a0, 0              # gen_value: the number 0
-    bne s3, a0, next_894    # gen_branch_false: jump when == is false
+    bne s3, a0, next_1083   # gen_branch_false: jump when == is false
     lw   a0, 28(sp)         # gen_value: load room
     sw   a0, 68(sp)         # gen_call: keep input 1
     li   a0, 0              # gen_value: the number 0
@@ -15784,9 +18973,9 @@ endwhile_885:
     lw   a1, 72(sp)         # gen_call: input 2 into a1
     call string.make        # gen_call: the answer comes back in a0
     j    string.from_int_end# gen_return: go to the end of the function
-    j    endif_893          # gen_if: done so skip the other branches
-next_894:
-endif_893:
+    j    endif_1082         # gen_if: done so skip the other branches
+next_1083:
+endif_1082:
     addi s3, s3, -1         # gen_register_addi: add straight from the register
     lw   a0, 28(sp)         # gen_value: load room
     sw   a0, 76(sp)         # gen_address: keep where item 0 is
@@ -15796,9 +18985,9 @@ endif_893:
     mv   t0, a0             # gen_assign_index: keep the address in t0
     li   a0, 45             # gen_value: the letter -
     sb   a0, 0(t0)          # gen_assign_index: store it in the item
-    j    endif_891          # gen_if: done so skip the other branches
-next_892:
-endif_891:
+    j    endif_1080         # gen_if: done so skip the other branches
+next_1081:
+endif_1080:
     lw   a0, 28(sp)         # gen_value: load room
     sw   a0, 80(sp)         # gen_address: keep where item 0 is
     mv   a0, s3             # gen_value: at from its register
@@ -15966,7 +19155,6 @@ fake_sd.buffer:
 .globl fake_sd.is_register
 fake_sd.is_register:
     addi sp, sp, -128       # gen_function: take the stack chunk
-    sw   ra, 124(sp)        # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input where
     lw   a0, 0(sp)          # gen_value: load where
     sw   a0, 4(sp)          # gen_declare: store it in spot
@@ -15977,7 +19165,7 @@ fake_sd.is_register:
     lw   t0, 8(sp)          # gen_binary: get the left side of >= back
     sltu a0, t0, a0         # gen_binary: 1 if left < right
     xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
-    beqz a0, skip_897       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1086      # gen_binary: left is false so the right side of and is skipped
     lw   a0, 4(sp)          # gen_value: load spot
     sw   a0, 12(sp)         # gen_binary: keep the left side of <
     la   t0, card_constants.SLOT_SD_BASE# gen_field: the address of card_constants.SLOT_SD_BASE
@@ -15987,13 +19175,13 @@ fake_sd.is_register:
     add  a0, t0, a0         # gen_binary: left + right
     lw   t0, 12(sp)         # gen_binary: get the left side of < back
     sltu a0, t0, a0         # gen_binary: 1 if left < right
-skip_897:
-    beqz a0, next_896       # gen_branch_false: false so jump
+skip_1086:
+    beqz a0, next_1085      # gen_branch_false: false so jump
     li   a0, 1              # gen_value: true
     j    fake_sd.is_register_end# gen_return: go to the end of the function
-    j    endif_895          # gen_if: done so skip the other branches
-next_896:
-endif_895:
+    j    endif_1084         # gen_if: done so skip the other branches
+next_1085:
+endif_1084:
     lw   a0, 4(sp)          # gen_value: load spot
     sw   a0, 16(sp)         # gen_binary: keep the left side of >=
     la   t0, card_constants.EXPANSION_PINS_BASE# gen_field: the address of card_constants.EXPANSION_PINS_BASE
@@ -16001,7 +19189,7 @@ endif_895:
     lw   t0, 16(sp)         # gen_binary: get the left side of >= back
     sltu a0, t0, a0         # gen_binary: 1 if left < right
     xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
-    beqz a0, skip_900       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1089      # gen_binary: left is false so the right side of and is skipped
     lw   a0, 4(sp)          # gen_value: load spot
     sw   a0, 20(sp)         # gen_binary: keep the left side of <
     la   t0, card_constants.EXPANSION_PINS_BASE# gen_field: the address of card_constants.EXPANSION_PINS_BASE
@@ -16011,13 +19199,13 @@ endif_895:
     add  a0, t0, a0         # gen_binary: left + right
     lw   t0, 20(sp)         # gen_binary: get the left side of < back
     sltu a0, t0, a0         # gen_binary: 1 if left < right
-skip_900:
-    beqz a0, next_899       # gen_branch_false: false so jump
+skip_1089:
+    beqz a0, next_1088      # gen_branch_false: false so jump
     li   a0, 1              # gen_value: true
     j    fake_sd.is_register_end# gen_return: go to the end of the function
-    j    endif_898          # gen_if: done so skip the other branches
-next_899:
-endif_898:
+    j    endif_1087         # gen_if: done so skip the other branches
+next_1088:
+endif_1087:
     lw   a0, 4(sp)          # gen_value: load spot
     sw   a0, 24(sp)         # gen_binary: keep the left side of >=
     la   t0, card_constants.BREAKOUT_SD_BASE# gen_field: the address of card_constants.BREAKOUT_SD_BASE
@@ -16025,7 +19213,7 @@ endif_898:
     lw   t0, 24(sp)         # gen_binary: get the left side of >= back
     sltu a0, t0, a0         # gen_binary: 1 if left < right
     xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
-    beqz a0, skip_901       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1090      # gen_binary: left is false so the right side of and is skipped
     lw   a0, 4(sp)          # gen_value: load spot
     sw   a0, 28(sp)         # gen_binary: keep the left side of <
     la   t0, card_constants.BREAKOUT_SD_BASE# gen_field: the address of card_constants.BREAKOUT_SD_BASE
@@ -16035,10 +19223,9 @@ endif_898:
     add  a0, t0, a0         # gen_binary: left + right
     lw   t0, 28(sp)         # gen_binary: get the left side of < back
     sltu a0, t0, a0         # gen_binary: 1 if left < right
-skip_901:
+skip_1090:
     j    fake_sd.is_register_end# gen_return: go to the end of the function
 fake_sd.is_register_end:
-    lw   ra, 124(sp)        # gen_function: load the return address back
     addi sp, sp, 128        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -16075,24 +19262,24 @@ fake_sd.handler:
     lw   a0, 0(t0)          # gen_field: load card_constants.EXPANSION_PINS_BASE
     sltu a0, s5, a0         # gen_binary: 1 if left < right
     xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
-    beqz a0, skip_904       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1093      # gen_binary: left is false so the right side of and is skipped
     la   t0, card_constants.EXPANSION_PINS_BASE# gen_field: the address of card_constants.EXPANSION_PINS_BASE
     lw   a0, 0(t0)          # gen_field: load card_constants.EXPANSION_PINS_BASE
     mv   t0, a0             # gen_binary: keep the left side of + in t0
     li   a0, 256            # gen_value: the number 0x100
     add  a0, t0, a0         # gen_binary: left + right
     sltu a0, s5, a0         # gen_binary: 1 if left < right
-skip_904:
-    beqz a0, next_903       # gen_branch_false: false so jump
+skip_1093:
+    beqz a0, next_1092      # gen_branch_false: false so jump
     li   a0, 3              # gen_value: the number 0x03
-    bne s3, a0, next_906    # gen_branch_false: jump when == is false
+    bne s3, a0, next_1095   # gen_branch_false: jump when == is false
     li   a0, 7              # gen_value: the number 7
     sra  a0, s2, a0         # gen_binary: move the bits of left down and keep the sign
     mv   t0, a0             # gen_binary: keep the left side of AND in t0
     li   a0, 31             # gen_value: the number 31
     and  s6, t0, a0         # gen_binary: keep the bits that are 1 in both
     li   a0, 0              # gen_value: the number 0
-    beq s6, a0, next_908    # gen_branch_false: jump when != is false
+    beq s6, a0, next_1097   # gen_branch_false: jump when != is false
     lw   a0, 48(sp)         # gen_value: load saved
     sw   a0, 72(sp)         # gen_address: keep where item 0 is
     mv   a0, s6             # gen_value: pin_rd from its register
@@ -16102,37 +19289,37 @@ skip_904:
     mv   t0, a0             # gen_assign_index: keep the address in t0
     li   a0, 0              # gen_value: the number 0
     sw   a0, 0(t0)          # gen_assign_index: store it in the item
-    j    endif_907          # gen_if: done so skip the other branches
-next_908:
-endif_907:
-    j    endif_905          # gen_if: done so skip the other branches
-next_906:
-endif_905:
+    j    endif_1096         # gen_if: done so skip the other branches
+next_1097:
+endif_1096:
+    j    endif_1094         # gen_if: done so skip the other branches
+next_1095:
+endif_1094:
     addi a0, s1, 4          # gen_register_addi: add straight from the register
     sw   a0, 76(sp)         # gen_call: keep input 1
     lw   a0, 76(sp)         # gen_call: input 1 into a0
     call cpu.set_trap_address# gen_call: the answer comes back in a0
     j    fake_sd.handler_end# gen_return: go to the end of the function
-    j    endif_902          # gen_if: done so skip the other branches
-next_903:
-endif_902:
+    j    endif_1091         # gen_if: done so skip the other branches
+next_1092:
+endif_1091:
     la   t0, card_constants.SLOT_SD_BASE# gen_field: the address of card_constants.SLOT_SD_BASE
     lw   a0, 0(t0)          # gen_field: load card_constants.SLOT_SD_BASE
     mv   s6, a0             # gen_declare: base lives in this register
     la   t0, card_constants.BREAKOUT_SD_BASE# gen_field: the address of card_constants.BREAKOUT_SD_BASE
     lw   a0, 0(t0)          # gen_field: load card_constants.BREAKOUT_SD_BASE
-    bltu s5, a0, next_910   # gen_branch_false: jump when >= is false
+    bltu s5, a0, next_1099  # gen_branch_false: jump when >= is false
     la   t0, card_constants.BREAKOUT_SD_BASE# gen_field: the address of card_constants.BREAKOUT_SD_BASE
     lw   a0, 0(t0)          # gen_field: load card_constants.BREAKOUT_SD_BASE
     mv   s6, a0             # gen_assign: keep it in base
-    j    endif_909          # gen_if: done so skip the other branches
-next_910:
-endif_909:
+    j    endif_1098         # gen_if: done so skip the other branches
+next_1099:
+endif_1098:
     sub  a0, s5, s6         # gen_binary: left - right
     mv   s7, a0             # gen_declare: offset lives in this register
     li   a0, 2              # gen_value: the number 2
-    beq s4, a0, next_912    # gen_branch_false: jump when != is false
-    la   a0, str_913        # gen_wide_value: the address of the string
+    beq s4, a0, next_1101   # gen_branch_false: jump when != is false
+    la   a0, str_1102       # gen_wide_value: the address of the string
     li   a1, 29             # gen_wide_value: how many letters it has
     sw   a0, 88(sp)         # gen_call: keep the low half of input 1
     sw   a1, 92(sp)         # gen_call: keep the high half of input 1
@@ -16144,25 +19331,25 @@ endif_909:
     lw   a0, 96(sp)         # gen_call: input 1 into a0
     call print.hex          # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
-while_914:
+while_1103:
     li   a0, 1              # gen_value: the number 1
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 1              # gen_value: the number 1
-    bne t0, a0, endwhile_915# gen_branch_false: jump when == is false
-    j    while_914          # gen_while: go check again
-endwhile_915:
-    j    endif_911          # gen_if: done so skip the other branches
-next_912:
-endif_911:
+    bne t0, a0, endwhile_1104# gen_branch_false: jump when == is false
+    j    while_1103         # gen_while: go check again
+endwhile_1104:
+    j    endif_1100         # gen_if: done so skip the other branches
+next_1101:
+endif_1100:
     li   a0, 3              # gen_value: the number 0x03
-    bne s3, a0, next_917    # gen_branch_false: jump when == is false
+    bne s3, a0, next_1106   # gen_branch_false: jump when == is false
     li   a0, 7              # gen_value: the number 7
     sra  a0, s2, a0         # gen_binary: move the bits of left down and keep the sign
     mv   t0, a0             # gen_binary: keep the left side of AND in t0
     li   a0, 31             # gen_value: the number 31
     and  s8, t0, a0         # gen_binary: keep the bits that are 1 in both
     li   a0, 0              # gen_value: the number 0
-    beq s8, a0, next_919    # gen_branch_false: jump when != is false
+    beq s8, a0, next_1108   # gen_branch_false: jump when != is false
     lw   a0, 48(sp)         # gen_value: load saved
     sw   a0, 104(sp)        # gen_address: keep where item 0 is
     mv   a0, s8             # gen_value: rd from its register
@@ -16176,11 +19363,11 @@ endif_911:
     call fake_sd.read_register# gen_call: the answer comes back in a0
     lw   t0, 108(sp)        # gen_assign_index: the address back into t0
     sw   a0, 0(t0)          # gen_assign_index: store it in the item
-    j    endif_918          # gen_if: done so skip the other branches
-next_919:
-endif_918:
-    j    endif_916          # gen_if: done so skip the other branches
-next_917:
+    j    endif_1107         # gen_if: done so skip the other branches
+next_1108:
+endif_1107:
+    j    endif_1105         # gen_if: done so skip the other branches
+next_1106:
     li   a0, 20             # gen_value: the number 20
     sra  a0, s2, a0         # gen_binary: move the bits of left down and keep the sign
     mv   t0, a0             # gen_binary: keep the left side of AND in t0
@@ -16189,7 +19376,7 @@ next_917:
     li   a0, 0              # gen_value: the number 0
     mv   s9, a0             # gen_declare: value lives in this register
     li   a0, 0              # gen_value: the number 0
-    beq s8, a0, next_921    # gen_branch_false: jump when != is false
+    beq s8, a0, next_1110   # gen_branch_false: jump when != is false
     lw   a0, 48(sp)         # gen_value: load saved
     sw   a0, 124(sp)        # gen_address: keep where item 0 is
     mv   a0, s8             # gen_value: rs2 from its register
@@ -16198,9 +19385,9 @@ next_917:
     add  a0, a0, t0         # gen_address: the address of the item
     lw   a0, 0(a0)          # gen_index: load the item
     mv   s9, a0             # gen_assign: keep it in value
-    j    endif_920          # gen_if: done so skip the other branches
-next_921:
-endif_920:
+    j    endif_1109         # gen_if: done so skip the other branches
+next_1110:
+endif_1109:
     mv   a0, s7             # gen_value: offset from its register
     sw   a0, 128(sp)        # gen_call: keep input 1
     mv   a0, s9             # gen_value: value from its register
@@ -16208,7 +19395,7 @@ endif_920:
     lw   a0, 128(sp)        # gen_call: input 1 into a0
     lw   a1, 132(sp)        # gen_call: input 2 into a1
     call fake_sd.write_register# gen_call: the answer comes back in a0
-endif_916:
+endif_1105:
     addi a0, s1, 4          # gen_register_addi: add straight from the register
     sw   a0, 136(sp)        # gen_call: keep input 1
     lw   a0, 136(sp)        # gen_call: input 1 into a0
@@ -16232,59 +19419,58 @@ fake_sd.handler_end:
 .globl fake_sd.read_register
 fake_sd.read_register:
     addi sp, sp, -112       # gen_function: take the stack chunk
-    sw   ra, 108(sp)        # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input offset
     lw   a0, 0(sp)          # gen_value: load offset
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 8              # gen_value: the number 0x08
-    bne t0, a0, next_923    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1112   # gen_branch_false: jump when == is false
     la   a0, fake_sd.status # gen_value: the address of status
     lw   a0, 0(a0)          # gen_value: load status
     mv   t0, a0             # gen_binary: keep the left side of OR in t0
     li   a0, 64             # gen_value: the number 0x40
     or   a0, t0, a0         # gen_binary: keep the bits that are 1 in either
     j    fake_sd.read_register_end# gen_return: go to the end of the function
-    j    endif_922          # gen_if: done so skip the other branches
-next_923:
+    j    endif_1111         # gen_if: done so skip the other branches
+next_1112:
     lw   a0, 0(sp)          # gen_value: load offset
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 12             # gen_value: the number 0x0C
-    bne t0, a0, next_924    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1113   # gen_branch_false: jump when == is false
     la   a0, fake_sd.clock  # gen_value: the address of clock
     lw   a0, 0(a0)          # gen_value: load clock
     j    fake_sd.read_register_end# gen_return: go to the end of the function
-    j    endif_922          # gen_if: done so skip the other branches
-next_924:
+    j    endif_1111         # gen_if: done so skip the other branches
+next_1113:
     lw   a0, 0(sp)          # gen_value: load offset
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 16             # gen_value: the number 0x10
-    bne t0, a0, next_925    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1114   # gen_branch_false: jump when == is false
     la   a0, fake_sd.response# gen_value: the address of response
     lw   a0, 0(a0)          # gen_value: load response
     j    fake_sd.read_register_end# gen_return: go to the end of the function
-    j    endif_922          # gen_if: done so skip the other branches
-next_925:
+    j    endif_1111         # gen_if: done so skip the other branches
+next_1114:
     lw   a0, 0(sp)          # gen_value: load offset
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 32             # gen_value: the number 0x20
-    bne t0, a0, next_926    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1115   # gen_branch_false: jump when == is false
     la   a0, fake_sd.bus    # gen_value: the address of bus
     lw   a0, 0(a0)          # gen_value: load bus
     j    fake_sd.read_register_end# gen_return: go to the end of the function
-    j    endif_922          # gen_if: done so skip the other branches
-next_926:
+    j    endif_1111         # gen_if: done so skip the other branches
+next_1115:
     lw   a0, 0(sp)          # gen_value: load offset
     mv   t0, a0             # gen_binary: keep the left side of >= in t0
     li   a0, 4096           # gen_value: the number 0x1000
     slt  a0, t0, a0         # gen_binary: 1 if left < right
     xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
-    beqz a0, skip_928       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1117      # gen_binary: left is false so the right side of and is skipped
     lw   a0, 0(sp)          # gen_value: load offset
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 4608           # gen_value: the number 0x1200
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-skip_928:
-    beqz a0, next_927       # gen_branch_false: false so jump
+skip_1117:
+    beqz a0, next_1116      # gen_branch_false: false so jump
     la   a0, fake_sd.buffer # gen_address: the address of buffer
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
     lw   a0, 0(sp)          # gen_value: load offset
@@ -16299,13 +19485,12 @@ skip_928:
     add  a0, a0, t0         # gen_address: the address of the item
     lw   a0, 0(a0)          # gen_index: load the item
     j    fake_sd.read_register_end# gen_return: go to the end of the function
-    j    endif_922          # gen_if: done so skip the other branches
-next_927:
-endif_922:
+    j    endif_1111         # gen_if: done so skip the other branches
+next_1116:
+endif_1111:
     li   a0, 0              # gen_value: the number 0
     j    fake_sd.read_register_end# gen_return: go to the end of the function
 fake_sd.read_register_end:
-    lw   ra, 108(sp)        # gen_function: load the return address back
     addi sp, sp, 112        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -16318,80 +19503,80 @@ fake_sd.write_register:
     lw   a0, 0(sp)          # gen_value: load offset
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: the number 0x00
-    bne t0, a0, next_930    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1119   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load value
     sw   a0, 8(sp)          # gen_call: keep input 1
     lw   a0, 8(sp)          # gen_call: input 1 into a0
     call fake_sd.run_command# gen_call: the answer comes back in a0
-    j    endif_929          # gen_if: done so skip the other branches
-next_930:
+    j    endif_1118         # gen_if: done so skip the other branches
+next_1119:
     lw   a0, 0(sp)          # gen_value: load offset
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 4              # gen_value: the number 0x04
-    bne t0, a0, next_931    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1120   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load value
     la   t0, fake_sd.argument# gen_assign: the address of argument
     sw   a0, 0(t0)          # gen_assign: store it in argument
-    j    endif_929          # gen_if: done so skip the other branches
-next_931:
+    j    endif_1118         # gen_if: done so skip the other branches
+next_1120:
     lw   a0, 0(sp)          # gen_value: load offset
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 12             # gen_value: the number 0x0C
-    bne t0, a0, next_932    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1121   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load value
     la   t0, fake_sd.clock  # gen_assign: the address of clock
     sw   a0, 0(t0)          # gen_assign: store it in clock
     lw   a0, 4(sp)          # gen_value: load value
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 1              # gen_value: the number 1
-    bne t0, a0, next_934    # gen_branch_false: jump when == is false
-    la   a0, str_935        # gen_wide_value: the address of the string
+    bne t0, a0, next_1123   # gen_branch_false: jump when == is false
+    la   a0, str_1124       # gen_wide_value: the address of the string
     li   a1, 20             # gen_wide_value: how many letters it has
     sw   a0, 12(sp)         # gen_call: keep the low half of input 1
     sw   a1, 16(sp)         # gen_call: keep the high half of input 1
     lw   a0, 12(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 16(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    j    endif_933          # gen_if: done so skip the other branches
-next_934:
-endif_933:
-    j    endif_929          # gen_if: done so skip the other branches
-next_932:
+    j    endif_1122         # gen_if: done so skip the other branches
+next_1123:
+endif_1122:
+    j    endif_1118         # gen_if: done so skip the other branches
+next_1121:
     lw   a0, 0(sp)          # gen_value: load offset
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 32             # gen_value: the number 0x20
-    bne t0, a0, next_936    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1125   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load value
     la   t0, fake_sd.bus    # gen_assign: the address of bus
     sw   a0, 0(t0)          # gen_assign: store it in bus
     lw   a0, 4(sp)          # gen_value: load value
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 1              # gen_value: the number 1
-    bne t0, a0, next_938    # gen_branch_false: jump when == is false
-    la   a0, str_939        # gen_wide_value: the address of the string
+    bne t0, a0, next_1127   # gen_branch_false: jump when == is false
+    la   a0, str_1128       # gen_wide_value: the address of the string
     li   a1, 17             # gen_wide_value: how many letters it has
     sw   a0, 20(sp)         # gen_call: keep the low half of input 1
     sw   a1, 24(sp)         # gen_call: keep the high half of input 1
     lw   a0, 20(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 24(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    j    endif_937          # gen_if: done so skip the other branches
-next_938:
-endif_937:
-    j    endif_929          # gen_if: done so skip the other branches
-next_936:
+    j    endif_1126         # gen_if: done so skip the other branches
+next_1127:
+endif_1126:
+    j    endif_1118         # gen_if: done so skip the other branches
+next_1125:
     lw   a0, 0(sp)          # gen_value: load offset
     mv   t0, a0             # gen_binary: keep the left side of >= in t0
     li   a0, 4096           # gen_value: the number 0x1000
     slt  a0, t0, a0         # gen_binary: 1 if left < right
     xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
-    beqz a0, skip_941       # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1130      # gen_binary: left is false so the right side of and is skipped
     lw   a0, 0(sp)          # gen_value: load offset
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 4608           # gen_value: the number 0x1200
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-skip_941:
-    beqz a0, next_940       # gen_branch_false: false so jump
+skip_1130:
+    beqz a0, next_1129      # gen_branch_false: false so jump
     la   a0, fake_sd.buffer # gen_address: the address of buffer
     sw   a0, 28(sp)         # gen_address: keep where item 0 is
     lw   a0, 0(sp)          # gen_value: load offset
@@ -16407,9 +19592,9 @@ skip_941:
     mv   t0, a0             # gen_assign_index: keep the address in t0
     lw   a0, 4(sp)          # gen_value: load value
     sw   a0, 0(t0)          # gen_assign_index: store it in the item
-    j    endif_929          # gen_if: done so skip the other branches
-next_940:
-endif_929:
+    j    endif_1118         # gen_if: done so skip the other branches
+next_1129:
+endif_1118:
 fake_sd.write_register_end:
     lw   ra, 172(sp)        # gen_function: load the return address back
     addi sp, sp, 176        # gen_function: give the stack chunk back
@@ -16442,7 +19627,7 @@ fake_sd.run_command:
     lw   a0, 4(sp)          # gen_value: load number
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 8              # gen_value: the number 8
-    bne t0, a0, next_943    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1132   # gen_branch_false: jump when == is false
     la   a0, fake_sd.argument# gen_value: the address of argument
     lw   a0, 0(a0)          # gen_value: load argument
     mv   t0, a0             # gen_binary: keep the left side of AND in t0
@@ -16450,13 +19635,13 @@ fake_sd.run_command:
     and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
     la   t0, fake_sd.response# gen_assign: the address of response
     sw   a0, 0(t0)          # gen_assign: store it in response
-    j    endif_942          # gen_if: done so skip the other branches
-next_943:
-endif_942:
+    j    endif_1131         # gen_if: done so skip the other branches
+next_1132:
+endif_1131:
     lw   a0, 4(sp)          # gen_value: load number
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 41             # gen_value: the number 41
-    bne t0, a0, next_945    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1134   # gen_branch_false: jump when == is false
     la   a0, fake_sd.ready_asks# gen_value: the address of ready_asks
     lw   a0, 0(a0)          # gen_value: load ready_asks
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -16472,8 +19657,8 @@ endif_942:
     lw   a0, 0(a0)          # gen_value: load ready_asks
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 3              # gen_value: the number 3
-    bge t0, a0, next_947    # gen_branch_false: jump when < is false
-    la   a0, str_948        # gen_wide_value: the address of the string
+    bge t0, a0, next_1136   # gen_branch_false: jump when < is false
+    la   a0, str_1137       # gen_wide_value: the address of the string
     li   a1, 23             # gen_wide_value: how many letters it has
     sw   a0, 12(sp)         # gen_call: keep the low half of input 1
     sw   a1, 16(sp)         # gen_call: keep the high half of input 1
@@ -16483,21 +19668,21 @@ endif_942:
     li   a0, 16744448       # gen_value: the number 0x00FF8000
     la   t0, fake_sd.response# gen_assign: the address of response
     sw   a0, 0(t0)          # gen_assign: store it in response
-    j    endif_946          # gen_if: done so skip the other branches
-next_947:
+    j    endif_1135         # gen_if: done so skip the other branches
+next_1136:
     la   a0, fake_sd.READY_ANSWER# gen_value: the address of READY_ANSWER
     lw   a0, 0(a0)          # gen_value: load READY_ANSWER
     la   t0, fake_sd.response# gen_assign: the address of response
     sw   a0, 0(t0)          # gen_assign: store it in response
-endif_946:
-    j    endif_944          # gen_if: done so skip the other branches
-next_945:
-endif_944:
+endif_1135:
+    j    endif_1133         # gen_if: done so skip the other branches
+next_1134:
+endif_1133:
     lw   a0, 4(sp)          # gen_value: load number
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 3              # gen_value: the number 3
-    bne t0, a0, next_950    # gen_branch_false: jump when == is false
-    la   a0, str_951        # gen_wide_value: the address of the string
+    bne t0, a0, next_1139   # gen_branch_false: jump when == is false
+    la   a0, str_1140       # gen_wide_value: the address of the string
     li   a1, 30             # gen_wide_value: how many letters it has
     sw   a0, 20(sp)         # gen_call: keep the low half of input 1
     sw   a1, 24(sp)         # gen_call: keep the high half of input 1
@@ -16508,13 +19693,13 @@ endif_944:
     lw   a0, 0(a0)          # gen_value: load ADDRESS_ANSWER
     la   t0, fake_sd.response# gen_assign: the address of response
     sw   a0, 0(t0)          # gen_assign: store it in response
-    j    endif_949          # gen_if: done so skip the other branches
-next_950:
-endif_949:
+    j    endif_1138         # gen_if: done so skip the other branches
+next_1139:
+endif_1138:
     lw   a0, 4(sp)          # gen_value: load number
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 7              # gen_value: the number 7
-    bne t0, a0, next_953    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1142   # gen_branch_false: jump when == is false
     la   a0, fake_sd.argument# gen_value: the address of argument
     lw   a0, 0(a0)          # gen_value: load argument
     sw   a0, 28(sp)         # gen_binary: keep the left side of ==
@@ -16527,47 +19712,47 @@ endif_949:
     li   a0, 16             # gen_value: the number 16
     sll  a0, t0, a0         # gen_binary: move the bits of left up by right places
     lw   t0, 28(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_955    # gen_branch_false: jump when == is false
-    la   a0, str_956        # gen_wide_value: the address of the string
+    bne t0, a0, next_1144   # gen_branch_false: jump when == is false
+    la   a0, str_1145       # gen_wide_value: the address of the string
     li   a1, 18             # gen_wide_value: how many letters it has
     sw   a0, 32(sp)         # gen_call: keep the low half of input 1
     sw   a1, 36(sp)         # gen_call: keep the high half of input 1
     lw   a0, 32(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 36(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    j    endif_954          # gen_if: done so skip the other branches
-next_955:
+    j    endif_1143         # gen_if: done so skip the other branches
+next_1144:
     la   t0, card_constants.NO_ANSWER_BIT# gen_field: the address of card_constants.NO_ANSWER_BIT
     lw   a0, 0(t0)          # gen_field: load card_constants.NO_ANSWER_BIT
     la   t0, fake_sd.status # gen_assign: the address of status
     sw   a0, 0(t0)          # gen_assign: store it in status
-endif_954:
-    j    endif_952          # gen_if: done so skip the other branches
-next_953:
-endif_952:
+endif_1143:
+    j    endif_1141         # gen_if: done so skip the other branches
+next_1142:
+endif_1141:
     lw   a0, 8(sp)          # gen_value: load data
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 1              # gen_value: the number 1
-    bne t0, a0, next_958    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1147   # gen_branch_false: jump when == is false
     la   a0, fake_sd.argument# gen_value: the address of argument
     lw   a0, 0(a0)          # gen_value: load argument
     sw   a0, 40(sp)         # gen_call: keep input 1
     lw   a0, 40(sp)         # gen_call: input 1 into a0
     call fake_sd.read_card  # gen_call: the answer comes back in a0
-    j    endif_957          # gen_if: done so skip the other branches
-next_958:
+    j    endif_1146         # gen_if: done so skip the other branches
+next_1147:
     lw   a0, 8(sp)          # gen_value: load data
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 2              # gen_value: the number 2
-    bne t0, a0, next_959    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1148   # gen_branch_false: jump when == is false
     la   a0, fake_sd.argument# gen_value: the address of argument
     lw   a0, 0(a0)          # gen_value: load argument
     sw   a0, 44(sp)         # gen_call: keep input 1
     lw   a0, 44(sp)         # gen_call: input 1 into a0
     call fake_sd.write_card # gen_call: the answer comes back in a0
-    j    endif_957          # gen_if: done so skip the other branches
-next_959:
-endif_957:
+    j    endif_1146         # gen_if: done so skip the other branches
+next_1148:
+endif_1146:
 fake_sd.run_command_end:
     lw   ra, 236(sp)        # gen_function: load the return address back
     addi sp, sp, 240        # gen_function: give the stack chunk back
@@ -16576,7 +19761,6 @@ fake_sd.run_command_end:
 .globl fake_sd.read_card
 fake_sd.read_card:
     addi sp, sp, -128       # gen_function: take the stack chunk
-    sw   ra, 124(sp)        # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -16584,19 +19768,19 @@ fake_sd.read_card:
     mv   s1, a0             # gen_function: the input block lives in this register
     li   a0, 0              # gen_value: the number 0
     slt  a0, s1, a0         # gen_binary: 1 if left < right
-    bnez a0, skip_962       # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1151      # gen_binary: left is true so the right side of or is skipped
     la   a0, fake_sd.BLOCKS # gen_value: the address of BLOCKS
     lw   a0, 0(a0)          # gen_value: load BLOCKS
     slt  a0, s1, a0         # gen_binary: 1 if left < right
     xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
-skip_962:
-    beqz a0, next_961       # gen_branch_false: false so jump
+skip_1151:
+    beqz a0, next_1150      # gen_branch_false: false so jump
     la   t0, card_constants.NO_DATA_BIT# gen_field: the address of card_constants.NO_DATA_BIT
     lw   a0, 0(t0)          # gen_field: load card_constants.NO_DATA_BIT
     la   t0, fake_sd.status # gen_assign: the address of status
     sw   a0, 0(t0)          # gen_assign: store it in status
-    j    endif_960          # gen_if: done so skip the other branches
-next_961:
+    j    endif_1149         # gen_if: done so skip the other branches
+next_1150:
     la   a0, fake_sd.IMAGE  # gen_value: the address of IMAGE
     lw   a0, 0(a0)          # gen_value: load IMAGE
     sw   a0, 20(sp)         # gen_binary: keep the left side of +
@@ -16606,9 +19790,9 @@ next_961:
     add  s2, t0, a0         # gen_binary: left + right
     li   a0, 0              # gen_value: the number 0
     mv   s3, a0             # gen_declare: i lives in this register
-for_963:
+for_1152:
     li   a0, 128            # gen_value: the number 128
-    bge s3, a0, endfor_964  # gen_branch_false: jump when < is false
+    bge s3, a0, endfor_1153 # gen_branch_false: jump when < is false
     la   t0, fake_sd.buffer # gen_quick_item: where item 0 is
     slli a0, s3, 2          # gen_quick_item: how far in the item is
     add  a0, t0, a0         # gen_quick_item: the address of the item
@@ -16619,24 +19803,22 @@ for_963:
     lw   a0, 0(a0)          # gen_load: load from the address
     lw   t0, 32(sp)         # gen_assign_index: the address back into t0
     sw   a0, 0(t0)          # gen_assign_index: store it in the item
-step_965:
+step_1154:
     addi s3, s3, 1          # gen_register_addi: add straight from the register
-    j    for_963            # gen_for: go check again
-endfor_964:
-endif_960:
+    j    for_1152           # gen_for: go check again
+endfor_1153:
+endif_1149:
 fake_sd.read_card_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
     lw   s4, 12(sp)         # gen_function: give the caller s4 back
-    lw   ra, 124(sp)        # gen_function: load the return address back
     addi sp, sp, 128        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl fake_sd.write_card
 fake_sd.write_card:
     addi sp, sp, -144       # gen_function: take the stack chunk
-    sw   ra, 140(sp)        # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -16644,19 +19826,19 @@ fake_sd.write_card:
     mv   s1, a0             # gen_function: the input block lives in this register
     li   a0, 0              # gen_value: the number 0
     slt  a0, s1, a0         # gen_binary: 1 if left < right
-    bnez a0, skip_968       # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1157      # gen_binary: left is true so the right side of or is skipped
     la   a0, fake_sd.BLOCKS # gen_value: the address of BLOCKS
     lw   a0, 0(a0)          # gen_value: load BLOCKS
     slt  a0, s1, a0         # gen_binary: 1 if left < right
     xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
-skip_968:
-    beqz a0, next_967       # gen_branch_false: false so jump
+skip_1157:
+    beqz a0, next_1156      # gen_branch_false: false so jump
     la   t0, card_constants.REFUSED_BIT# gen_field: the address of card_constants.REFUSED_BIT
     lw   a0, 0(t0)          # gen_field: load card_constants.REFUSED_BIT
     la   t0, fake_sd.status # gen_assign: the address of status
     sw   a0, 0(t0)          # gen_assign: store it in status
-    j    endif_966          # gen_if: done so skip the other branches
-next_967:
+    j    endif_1155         # gen_if: done so skip the other branches
+next_1156:
     la   a0, fake_sd.IMAGE  # gen_value: the address of IMAGE
     lw   a0, 0(a0)          # gen_value: load IMAGE
     sw   a0, 20(sp)         # gen_binary: keep the left side of +
@@ -16666,9 +19848,9 @@ next_967:
     add  s2, t0, a0         # gen_binary: left + right
     li   a0, 0              # gen_value: the number 0
     mv   s3, a0             # gen_declare: i lives in this register
-for_969:
+for_1158:
     li   a0, 128            # gen_value: the number 128
-    bge s3, a0, endfor_970  # gen_branch_false: jump when < is false
+    bge s3, a0, endfor_1159 # gen_branch_false: jump when < is false
     li   a0, 4              # gen_value: the number 4
     mul  a0, s3, a0         # gen_binary: left * right
     add  a0, s2, a0         # gen_binary: left + right
@@ -16679,20 +19861,19 @@ for_969:
     lw   a0, 0(a0)          # gen_index: load the item
     lw   t0, 32(sp)         # gen_store: the address back into t0
     sw   a0, 0(t0)          # gen_store: store it at the address
-step_971:
+step_1160:
     addi s3, s3, 1          # gen_register_addi: add straight from the register
-    j    for_969            # gen_for: go check again
-endfor_970:
+    j    for_1158           # gen_for: go check again
+endfor_1159:
     li   a0, 512            # gen_value: the number 0x200
     la   t0, fake_sd.status # gen_assign: the address of status
     sw   a0, 0(t0)          # gen_assign: store it in status
-endif_966:
+endif_1155:
 fake_sd.write_card_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
     lw   s4, 12(sp)         # gen_function: give the caller s4 back
-    lw   ra, 140(sp)        # gen_function: load the return address back
     addi sp, sp, 144        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -16719,7 +19900,7 @@ syscalls.sys_exit:
     addi sp, sp, -80        # gen_function: take the stack chunk
     sw   ra, 76(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input code
-    la   a0, str_972        # gen_wide_value: the address of the string
+    la   a0, str_1161       # gen_wide_value: the address of the string
     li   a1, 30             # gen_wide_value: how many letters it has
     sw   a0, 4(sp)          # gen_call: keep the low half of input 1
     sw   a1, 8(sp)          # gen_call: keep the high half of input 1
@@ -16736,14 +19917,14 @@ syscalls.sys_exit:
     la   t0, kernel_constants.USER_MODE# gen_field: the address of kernel_constants.USER_MODE
     lw   a0, 0(t0)          # gen_field: load kernel_constants.USER_MODE
     lw   t0, 16(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_974    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1163   # gen_branch_false: jump when == is false
     lw   a0, 0(sp)          # gen_value: load code
     sw   a0, 20(sp)         # gen_call: keep input 1
     lw   a0, 20(sp)         # gen_call: input 1 into a0
     call kernel_game.leave  # gen_call: the answer comes back in a0
-    j    endif_973          # gen_if: done so skip the other branches
-next_974:
-endif_973:
+    j    endif_1162         # gen_if: done so skip the other branches
+next_1163:
+endif_1162:
     lw   a0, 0(sp)          # gen_value: load code
     sw   a0, 24(sp)         # gen_call: keep input 1
     lw   a0, 24(sp)         # gen_call: input 1 into a0
@@ -16761,7 +19942,7 @@ syscalls.sys_save_game:
     sw   a1, 4(sp)          # gen_function: store the input name_length
     sw   a2, 8(sp)          # gen_function: store the input data
     sw   a3, 12(sp)         # gen_function: store the input size
-    la   a0, str_975        # gen_wide_value: the address of the string
+    la   a0, str_1164       # gen_wide_value: the address of the string
     li   a1, 19             # gen_wide_value: how many letters it has
     sw   a0, 16(sp)         # gen_call: keep the low half of input 1
     sw   a1, 20(sp)         # gen_call: keep the high half of input 1
@@ -16772,7 +19953,7 @@ syscalls.sys_save_game:
     sw   a0, 24(sp)         # gen_call: keep input 1
     lw   a0, 24(sp)         # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_976        # gen_wide_value: the address of the string
+    la   a0, str_1165       # gen_wide_value: the address of the string
     li   a1, 6              # gen_wide_value: how many letters it has
     sw   a0, 28(sp)         # gen_call: keep the low half of input 1
     sw   a1, 32(sp)         # gen_call: keep the high half of input 1
@@ -16807,7 +19988,7 @@ syscalls.sys_load_game:
     sw   a1, 4(sp)          # gen_function: store the input name_length
     sw   a2, 8(sp)          # gen_function: store the input dest
     sw   a3, 12(sp)         # gen_function: store the input room
-    la   a0, str_977        # gen_wide_value: the address of the string
+    la   a0, str_1166       # gen_wide_value: the address of the string
     li   a1, 28             # gen_wide_value: how many letters it has
     sw   a0, 16(sp)         # gen_call: keep the low half of input 1
     sw   a1, 20(sp)         # gen_call: keep the high half of input 1
@@ -16818,7 +19999,7 @@ syscalls.sys_load_game:
     sw   a0, 24(sp)         # gen_call: keep input 1
     lw   a0, 24(sp)         # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_978        # gen_wide_value: the address of the string
+    la   a0, str_1167       # gen_wide_value: the address of the string
     li   a1, 6              # gen_wide_value: how many letters it has
     sw   a0, 28(sp)         # gen_call: keep the low half of input 1
     sw   a1, 32(sp)         # gen_call: keep the high half of input 1
@@ -17029,10 +20210,128 @@ syscalls.sys_load_done_end:
     addi sp, sp, 16         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
+.globl syscalls.sys_sound_play
+syscalls.sys_sound_play:
+    addi sp, sp, -64        # gen_function: take the stack chunk
+    sw   ra, 60(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input address
+    sw   a1, 4(sp)          # gen_function: store the input volume
+    sw   a2, 8(sp)          # gen_function: store the input looping
+    lw   a0, 0(sp)          # gen_value: load address
+    sw   a0, 12(sp)         # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load volume
+    sw   a0, 16(sp)         # gen_call: keep input 2
+    lw   a0, 8(sp)          # gen_value: load looping
+    sw   a0, 20(sp)         # gen_call: keep input 3
+    lw   a0, 12(sp)         # gen_call: input 1 into a0
+    lw   a1, 16(sp)         # gen_call: input 2 into a1
+    lw   a2, 20(sp)         # gen_call: input 3 into a2
+    call sound_play.handler # gen_call: the answer comes back in a0
+    j    syscalls.sys_sound_play_end# gen_return: go to the end of the function
+syscalls.sys_sound_play_end:
+    lw   ra, 60(sp)         # gen_function: load the return address back
+    addi sp, sp, 64         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl syscalls.sys_sound_stop
+syscalls.sys_sound_stop:
+    addi sp, sp, -32        # gen_function: take the stack chunk
+    sw   ra, 28(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input voice
+    lw   a0, 0(sp)          # gen_value: load voice
+    sw   a0, 4(sp)          # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_call: input 1 into a0
+    call sound_stop.handler # gen_call: the answer comes back in a0
+syscalls.sys_sound_stop_end:
+    lw   ra, 28(sp)         # gen_function: load the return address back
+    addi sp, sp, 32         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl syscalls.sys_sound_volume
+syscalls.sys_sound_volume:
+    addi sp, sp, -48        # gen_function: take the stack chunk
+    sw   ra, 44(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input voice
+    sw   a1, 4(sp)          # gen_function: store the input volume
+    lw   a0, 0(sp)          # gen_value: load voice
+    sw   a0, 8(sp)          # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load volume
+    sw   a0, 12(sp)         # gen_call: keep input 2
+    lw   a0, 8(sp)          # gen_call: input 1 into a0
+    lw   a1, 12(sp)         # gen_call: input 2 into a1
+    call sound_volume.handler# gen_call: the answer comes back in a0
+syscalls.sys_sound_volume_end:
+    lw   ra, 44(sp)         # gen_function: load the return address back
+    addi sp, sp, 48         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl syscalls.sys_sound_fade
+syscalls.sys_sound_fade:
+    addi sp, sp, -64        # gen_function: take the stack chunk
+    sw   ra, 60(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input voice
+    sw   a1, 4(sp)          # gen_function: store the input volume
+    sw   a2, 8(sp)          # gen_function: store the input ms
+    lw   a0, 0(sp)          # gen_value: load voice
+    sw   a0, 12(sp)         # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load volume
+    sw   a0, 16(sp)         # gen_call: keep input 2
+    lw   a0, 8(sp)          # gen_value: load ms
+    sw   a0, 20(sp)         # gen_call: keep input 3
+    lw   a0, 12(sp)         # gen_call: input 1 into a0
+    lw   a1, 16(sp)         # gen_call: input 2 into a1
+    lw   a2, 20(sp)         # gen_call: input 3 into a2
+    call sound_fade.handler # gen_call: the answer comes back in a0
+syscalls.sys_sound_fade_end:
+    lw   ra, 60(sp)         # gen_function: load the return address back
+    addi sp, sp, 64         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl syscalls.sys_sound_pan
+syscalls.sys_sound_pan:
+    addi sp, sp, -48        # gen_function: take the stack chunk
+    sw   ra, 44(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input voice
+    sw   a1, 4(sp)          # gen_function: store the input pan
+    lw   a0, 0(sp)          # gen_value: load voice
+    sw   a0, 8(sp)          # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load pan
+    sw   a0, 12(sp)         # gen_call: keep input 2
+    lw   a0, 8(sp)          # gen_call: input 1 into a0
+    lw   a1, 12(sp)         # gen_call: input 2 into a1
+    call sound_pan.handler  # gen_call: the answer comes back in a0
+syscalls.sys_sound_pan_end:
+    lw   ra, 44(sp)         # gen_function: load the return address back
+    addi sp, sp, 48         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl syscalls.sys_sound_stream
+syscalls.sys_sound_stream:
+    addi sp, sp, -64        # gen_function: take the stack chunk
+    sw   ra, 60(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input name_address
+    sw   a1, 4(sp)          # gen_function: store the input name_length
+    sw   a2, 8(sp)          # gen_function: store the input volume
+    lw   a0, 0(sp)          # gen_value: load name_address
+    sw   a0, 12(sp)         # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load name_length
+    sw   a0, 16(sp)         # gen_call: keep input 2
+    lw   a0, 8(sp)          # gen_value: load volume
+    sw   a0, 20(sp)         # gen_call: keep input 3
+    lw   a0, 12(sp)         # gen_call: input 1 into a0
+    lw   a1, 16(sp)         # gen_call: input 2 into a1
+    lw   a2, 20(sp)         # gen_call: input 3 into a2
+    call sound_stream.handler# gen_call: the answer comes back in a0
+    j    syscalls.sys_sound_stream_end# gen_return: go to the end of the function
+syscalls.sys_sound_stream_end:
+    lw   ra, 60(sp)         # gen_function: load the return address back
+    addi sp, sp, 64         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
 .globl syscalls.handle_syscall
 syscalls.handle_syscall:
-    addi sp, sp, -624       # gen_function: take the stack chunk
-    sw   ra, 620(sp)        # gen_function: save the return address
+    addi sp, sp, -880       # gen_function: take the stack chunk
+    sw   ra, 876(sp)        # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input address
     sw   a1, 4(sp)          # gen_function: store the input saved
     lw   a0, 4(sp)          # gen_value: load saved
@@ -17048,7 +20347,7 @@ syscalls.handle_syscall:
     sw   a0, 16(sp)         # gen_binary: keep the left side of ==
     li   a0, 0              # gen_choice: Syscall::Sleep is 0
     lw   t0, 16(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_980    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1169   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 20(sp)         # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17060,13 +20359,13 @@ syscalls.handle_syscall:
     sw   a0, 24(sp)         # gen_call: keep input 1
     lw   a0, 24(sp)         # gen_call: input 1 into a0
     call syscalls.sys_sleep # gen_call: the answer comes back in a0
-    j    endif_979          # gen_if: done so skip the other branches
-next_980:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1169:
     lw   a0, 12(sp)         # gen_value: load number
     sw   a0, 28(sp)         # gen_binary: keep the left side of ==
     li   a0, 1              # gen_choice: Syscall::Exit is 1
     lw   t0, 28(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_981    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1170   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 32(sp)         # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17078,13 +20377,13 @@ next_980:
     sw   a0, 36(sp)         # gen_call: keep input 1
     lw   a0, 36(sp)         # gen_call: input 1 into a0
     call syscalls.sys_exit  # gen_call: the answer comes back in a0
-    j    endif_979          # gen_if: done so skip the other branches
-next_981:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1170:
     lw   a0, 12(sp)         # gen_value: load number
     sw   a0, 40(sp)         # gen_binary: keep the left side of ==
     li   a0, 2              # gen_choice: Syscall::SaveGame is 2
     lw   t0, 40(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_982    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1171   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 44(sp)         # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17136,13 +20435,13 @@ next_981:
     call syscalls.sys_save_game# gen_call: the answer comes back in a0
     lw   t0, 48(sp)         # gen_assign_index: the address back into t0
     sw   a0, 0(t0)          # gen_assign_index: store it in the item
-    j    endif_979          # gen_if: done so skip the other branches
-next_982:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1171:
     lw   a0, 12(sp)         # gen_value: load number
     sw   a0, 84(sp)         # gen_binary: keep the left side of ==
     li   a0, 3              # gen_choice: Syscall::LoadGame is 3
     lw   t0, 84(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_983    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1172   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 88(sp)         # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17194,13 +20493,13 @@ next_982:
     call syscalls.sys_load_game# gen_call: the answer comes back in a0
     lw   t0, 92(sp)         # gen_assign_index: the address back into t0
     sw   a0, 0(t0)          # gen_assign_index: store it in the item
-    j    endif_979          # gen_if: done so skip the other branches
-next_983:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1172:
     lw   a0, 12(sp)         # gen_value: load number
     sw   a0, 128(sp)        # gen_binary: keep the left side of ==
     li   a0, 4              # gen_choice: Syscall::Motion is 4
     lw   t0, 128(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_984    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1173   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 132(sp)        # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17222,13 +20521,13 @@ next_983:
     lw   a0, 136(sp)        # gen_call: input 1 into a0
     lw   a1, 144(sp)        # gen_call: input 2 into a1
     call syscalls.sys_motion# gen_call: the answer comes back in a0
-    j    endif_979          # gen_if: done so skip the other branches
-next_984:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1173:
     lw   a0, 12(sp)         # gen_value: load number
     sw   a0, 148(sp)        # gen_binary: keep the left side of ==
     li   a0, 5              # gen_choice: Syscall::Rumble is 5
     lw   t0, 148(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_985    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1174   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 152(sp)        # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17250,13 +20549,13 @@ next_984:
     lw   a0, 156(sp)        # gen_call: input 1 into a0
     lw   a1, 164(sp)        # gen_call: input 2 into a1
     call syscalls.sys_rumble# gen_call: the answer comes back in a0
-    j    endif_979          # gen_if: done so skip the other branches
-next_985:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1174:
     lw   a0, 12(sp)         # gen_value: load number
     sw   a0, 168(sp)        # gen_binary: keep the left side of ==
     li   a0, 6              # gen_choice: Syscall::LoadCommands is 6
     lw   t0, 168(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_986    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1175   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 172(sp)        # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17278,13 +20577,13 @@ next_985:
     lw   a0, 176(sp)        # gen_call: input 1 into a0
     lw   a1, 184(sp)        # gen_call: input 2 into a1
     call syscalls.sys_load_commands# gen_call: the answer comes back in a0
-    j    endif_979          # gen_if: done so skip the other branches
-next_986:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1175:
     lw   a0, 12(sp)         # gen_value: load number
     sw   a0, 188(sp)        # gen_binary: keep the left side of ==
     li   a0, 7              # gen_choice: Syscall::GpuSetting is 7
     lw   t0, 188(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_987    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1176   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 192(sp)        # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17306,13 +20605,13 @@ next_986:
     lw   a0, 196(sp)        # gen_call: input 1 into a0
     lw   a1, 204(sp)        # gen_call: input 2 into a1
     call syscalls.sys_gpu_setting# gen_call: the answer comes back in a0
-    j    endif_979          # gen_if: done so skip the other branches
-next_987:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1176:
     lw   a0, 12(sp)         # gen_value: load number
     sw   a0, 208(sp)        # gen_binary: keep the left side of ==
     li   a0, 8              # gen_choice: Syscall::TextureSlot is 8
     lw   t0, 208(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_988    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1177   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 212(sp)        # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17344,13 +20643,13 @@ next_987:
     lw   a1, 224(sp)        # gen_call: input 2 into a1
     lw   a2, 232(sp)        # gen_call: input 3 into a2
     call syscalls.sys_texture_slot# gen_call: the answer comes back in a0
-    j    endif_979          # gen_if: done so skip the other branches
-next_988:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1177:
     lw   a0, 12(sp)         # gen_value: load number
     sw   a0, 236(sp)        # gen_binary: keep the left side of ==
     li   a0, 9              # gen_choice: Syscall::GpuStats is 9
     lw   t0, 236(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_989    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1178   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 240(sp)        # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17362,13 +20661,13 @@ next_988:
     sw   a0, 244(sp)        # gen_call: keep input 1
     lw   a0, 244(sp)        # gen_call: input 1 into a0
     call syscalls.sys_gpu_stats# gen_call: the answer comes back in a0
-    j    endif_979          # gen_if: done so skip the other branches
-next_989:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1178:
     lw   a0, 12(sp)         # gen_value: load number
     sw   a0, 248(sp)        # gen_binary: keep the left side of ==
     li   a0, 10             # gen_choice: Syscall::TimeMs is 10
     lw   t0, 248(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_990    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1179   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 252(sp)        # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17380,13 +20679,13 @@ next_989:
     call syscalls.sys_time_ms# gen_call: the answer comes back in a0
     lw   t0, 256(sp)        # gen_assign_index: the address back into t0
     sw   a0, 0(t0)          # gen_assign_index: store it in the item
-    j    endif_979          # gen_if: done so skip the other branches
-next_990:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1179:
     lw   a0, 12(sp)         # gen_value: load number
     sw   a0, 260(sp)        # gen_binary: keep the left side of ==
     li   a0, 11             # gen_choice: Syscall::LoadFile is 11
     lw   t0, 260(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_991    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1180   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 264(sp)        # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17438,13 +20737,13 @@ next_990:
     call syscalls.sys_load_file# gen_call: the answer comes back in a0
     lw   t0, 268(sp)        # gen_assign_index: the address back into t0
     sw   a0, 0(t0)          # gen_assign_index: store it in the item
-    j    endif_979          # gen_if: done so skip the other branches
-next_991:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1180:
     lw   a0, 12(sp)         # gen_value: load number
     sw   a0, 304(sp)        # gen_binary: keep the left side of ==
     li   a0, 12             # gen_choice: Syscall::LoadStart is 12
     lw   t0, 304(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_992    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1181   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 308(sp)        # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17496,13 +20795,13 @@ next_991:
     call syscalls.sys_load_start# gen_call: the answer comes back in a0
     lw   t0, 312(sp)        # gen_assign_index: the address back into t0
     sw   a0, 0(t0)          # gen_assign_index: store it in the item
-    j    endif_979          # gen_if: done so skip the other branches
-next_992:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1181:
     lw   a0, 12(sp)         # gen_value: load number
     sw   a0, 348(sp)        # gen_binary: keep the left side of ==
     li   a0, 13             # gen_choice: Syscall::LoadDone is 13
     lw   t0, 348(sp)        # gen_binary: get the left side of == back
-    bne t0, a0, next_993    # gen_branch_false: jump when == is false
+    bne t0, a0, next_1182   # gen_branch_false: jump when == is false
     lw   a0, 4(sp)          # gen_value: load saved
     sw   a0, 352(sp)        # gen_address: keep where item 0 is
     la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
@@ -17514,19 +20813,227 @@ next_992:
     call syscalls.sys_load_done# gen_call: the answer comes back in a0
     lw   t0, 356(sp)        # gen_assign_index: the address back into t0
     sw   a0, 0(t0)          # gen_assign_index: store it in the item
-    j    endif_979          # gen_if: done so skip the other branches
-next_993:
-endif_979:
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1182:
+    lw   a0, 12(sp)         # gen_value: load number
+    sw   a0, 360(sp)        # gen_binary: keep the left side of ==
+    li   a0, 14             # gen_choice: Syscall::SoundPlay is 14
+    lw   t0, 360(sp)        # gen_binary: get the left side of == back
+    bne t0, a0, next_1183   # gen_branch_false: jump when == is false
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 364(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 364(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 368(sp)        # gen_assign_index: keep the address
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 372(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 372(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 376(sp)        # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 380(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A1# gen_field: the address of kernel_constants.A1
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A1
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 380(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 384(sp)        # gen_call: keep input 2
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 388(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A2# gen_field: the address of kernel_constants.A2
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A2
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 388(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 392(sp)        # gen_call: keep input 3
+    lw   a0, 376(sp)        # gen_call: input 1 into a0
+    lw   a1, 384(sp)        # gen_call: input 2 into a1
+    lw   a2, 392(sp)        # gen_call: input 3 into a2
+    call syscalls.sys_sound_play# gen_call: the answer comes back in a0
+    lw   t0, 368(sp)        # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1183:
+    lw   a0, 12(sp)         # gen_value: load number
+    sw   a0, 396(sp)        # gen_binary: keep the left side of ==
+    li   a0, 15             # gen_choice: Syscall::SoundStop is 15
+    lw   t0, 396(sp)        # gen_binary: get the left side of == back
+    bne t0, a0, next_1184   # gen_branch_false: jump when == is false
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 400(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 400(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 404(sp)        # gen_call: keep input 1
+    lw   a0, 404(sp)        # gen_call: input 1 into a0
+    call syscalls.sys_sound_stop# gen_call: the answer comes back in a0
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1184:
+    lw   a0, 12(sp)         # gen_value: load number
+    sw   a0, 408(sp)        # gen_binary: keep the left side of ==
+    li   a0, 16             # gen_choice: Syscall::SoundVolume is 16
+    lw   t0, 408(sp)        # gen_binary: get the left side of == back
+    bne t0, a0, next_1185   # gen_branch_false: jump when == is false
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 412(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 412(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 416(sp)        # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 420(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A1# gen_field: the address of kernel_constants.A1
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A1
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 420(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 424(sp)        # gen_call: keep input 2
+    lw   a0, 416(sp)        # gen_call: input 1 into a0
+    lw   a1, 424(sp)        # gen_call: input 2 into a1
+    call syscalls.sys_sound_volume# gen_call: the answer comes back in a0
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1185:
+    lw   a0, 12(sp)         # gen_value: load number
+    sw   a0, 428(sp)        # gen_binary: keep the left side of ==
+    li   a0, 17             # gen_choice: Syscall::SoundFade is 17
+    lw   t0, 428(sp)        # gen_binary: get the left side of == back
+    bne t0, a0, next_1186   # gen_branch_false: jump when == is false
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 432(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 432(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 436(sp)        # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 440(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A1# gen_field: the address of kernel_constants.A1
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A1
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 440(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 444(sp)        # gen_call: keep input 2
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 448(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A2# gen_field: the address of kernel_constants.A2
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A2
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 448(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 452(sp)        # gen_call: keep input 3
+    lw   a0, 436(sp)        # gen_call: input 1 into a0
+    lw   a1, 444(sp)        # gen_call: input 2 into a1
+    lw   a2, 452(sp)        # gen_call: input 3 into a2
+    call syscalls.sys_sound_fade# gen_call: the answer comes back in a0
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1186:
+    lw   a0, 12(sp)         # gen_value: load number
+    sw   a0, 456(sp)        # gen_binary: keep the left side of ==
+    li   a0, 18             # gen_choice: Syscall::SoundPan is 18
+    lw   t0, 456(sp)        # gen_binary: get the left side of == back
+    bne t0, a0, next_1187   # gen_branch_false: jump when == is false
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 460(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 460(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 464(sp)        # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 468(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A1# gen_field: the address of kernel_constants.A1
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A1
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 468(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 472(sp)        # gen_call: keep input 2
+    lw   a0, 464(sp)        # gen_call: input 1 into a0
+    lw   a1, 472(sp)        # gen_call: input 2 into a1
+    call syscalls.sys_sound_pan# gen_call: the answer comes back in a0
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1187:
+    lw   a0, 12(sp)         # gen_value: load number
+    sw   a0, 476(sp)        # gen_binary: keep the left side of ==
+    li   a0, 19             # gen_choice: Syscall::SoundStream is 19
+    lw   t0, 476(sp)        # gen_binary: get the left side of == back
+    bne t0, a0, next_1188   # gen_branch_false: jump when == is false
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 480(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 480(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    sw   a0, 484(sp)        # gen_assign_index: keep the address
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 488(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A0# gen_field: the address of kernel_constants.A0
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 488(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 492(sp)        # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 496(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A1# gen_field: the address of kernel_constants.A1
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A1
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 496(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 500(sp)        # gen_call: keep input 2
+    lw   a0, 4(sp)          # gen_value: load saved
+    sw   a0, 504(sp)        # gen_address: keep where item 0 is
+    la   t0, kernel_constants.A2# gen_field: the address of kernel_constants.A2
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.A2
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 504(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 508(sp)        # gen_call: keep input 3
+    lw   a0, 492(sp)        # gen_call: input 1 into a0
+    lw   a1, 500(sp)        # gen_call: input 2 into a1
+    lw   a2, 508(sp)        # gen_call: input 3 into a2
+    call syscalls.sys_sound_stream# gen_call: the answer comes back in a0
+    lw   t0, 484(sp)        # gen_assign_index: the address back into t0
+    sw   a0, 0(t0)          # gen_assign_index: store it in the item
+    j    endif_1168         # gen_if: done so skip the other branches
+next_1188:
+endif_1168:
     lw   a0, 0(sp)          # gen_value: load address
     mv   t0, a0             # gen_binary: keep the left side of + in t0
     li   a0, 4              # gen_value: the number 4
     add  a0, t0, a0         # gen_binary: left + right
-    sw   a0, 360(sp)        # gen_call: keep input 1
-    lw   a0, 360(sp)        # gen_call: input 1 into a0
+    sw   a0, 512(sp)        # gen_call: keep input 1
+    lw   a0, 512(sp)        # gen_call: input 1 into a0
     call cpu.set_trap_address# gen_call: the answer comes back in a0
 syscalls.handle_syscall_end:
-    lw   ra, 620(sp)        # gen_function: load the return address back
-    addi sp, sp, 624        # gen_function: give the stack chunk back
+    lw   ra, 876(sp)        # gen_function: load the return address back
+    addi sp, sp, 880        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .section .data
@@ -17577,7 +21084,7 @@ sleep.handler:
     lw   a0, 48(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 52(sp)         # gen_call: the high half of input 1 into a1
     call timer.sleep_until  # gen_call: the answer comes back in a0
-while_994:
+while_1189:
     lw   a0, 16(sp)         # gen_wide_value: load the low half of now
     lw   a1, 20(sp)         # gen_wide_value: load the high half of now
     sw   a0, 56(sp)         # gen_wide_compare: keep the low half of the left side of <
@@ -17592,15 +21099,15 @@ while_994:
     sltu t4, t0, a0         # gen_wide_compare: 1 if left low < right low
     and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low < right low
     or   a0, t2, t3         # gen_wide_compare: 1 if left < right
-    beqz a0, endwhile_995   # gen_branch_false: false so jump
+    beqz a0, endwhile_1190  # gen_branch_false: false so jump
     call cpu.wait           # gen_call: the answer comes back in a0
     call timer.handler      # gen_call: the answer comes back in a0
     call external.handler   # gen_call: the answer comes back in a0
     call clock.timer_now    # gen_call: the answer comes back in a0
     sw   a0, 16(sp)         # gen_assign: store the low half of now
     sw   a1, 20(sp)         # gen_assign: store the high half of now
-    j    while_994          # gen_while: go check again
-endwhile_995:
+    j    while_1189         # gen_while: go check again
+endwhile_1190:
     call timer.sleep_done   # gen_call: the answer comes back in a0
 sleep.handler_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
@@ -17616,20 +21123,19 @@ sleep.handler_end:
 .globl exit.handler
 exit.handler:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     mv   s1, a0             # gen_function: the input code lives in this register
     li   a0, 0              # gen_value: the number 0
-    bne s1, a0, next_997    # gen_branch_false: jump when == is false
+    bne s1, a0, next_1192   # gen_branch_false: jump when == is false
     la   t0, exit_constants.QEMU_STOP_REG# gen_field: the address of exit_constants.QEMU_STOP_REG
     lw   a0, 0(t0)          # gen_field: load exit_constants.QEMU_STOP_REG
     sw   a0, 12(sp)         # gen_store: keep the address
     li   a0, 21845          # gen_value: the number 0x5555
     lw   t0, 12(sp)         # gen_store: the address back into t0
     sw   a0, 0(t0)          # gen_store: store it at the address
-    j    endif_996          # gen_if: done so skip the other branches
-next_997:
+    j    endif_1191         # gen_if: done so skip the other branches
+next_1192:
     la   t0, exit_constants.QEMU_STOP_REG# gen_field: the address of exit_constants.QEMU_STOP_REG
     lw   a0, 0(t0)          # gen_field: load exit_constants.QEMU_STOP_REG
     sw   a0, 16(sp)         # gen_store: keep the address
@@ -17640,18 +21146,17 @@ next_997:
     or   a0, t0, a0         # gen_binary: keep the bits that are 1 in either
     lw   t0, 16(sp)         # gen_store: the address back into t0
     sw   a0, 0(t0)          # gen_store: store it at the address
-endif_996:
-while_998:
+endif_1191:
+while_1193:
     li   a0, 1              # gen_value: the number 1
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 1              # gen_value: the number 1
-    bne t0, a0, endwhile_999# gen_branch_false: jump when == is false
-    j    while_998          # gen_while: go check again
-endwhile_999:
+    bne t0, a0, endwhile_1194# gen_branch_false: jump when == is false
+    j    while_1193         # gen_while: go check again
+endwhile_1194:
 exit.handler_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -17685,7 +21190,7 @@ save_game.path:
     lw   a1, 4(sp)          # gen_wide_value: load the high half of name
     sw   a0, 16(sp)         # gen_call: keep the low half of input 3
     sw   a1, 20(sp)         # gen_call: keep the high half of input 3
-    la   a0, str_1000       # gen_wide_value: the address of the string
+    la   a0, str_1195       # gen_wide_value: the address of the string
     li   a1, 4              # gen_wide_value: how many letters it has
     sw   a0, 24(sp)         # gen_call: keep the low half of input 4
     sw   a1, 28(sp)         # gen_call: keep the high half of input 4
@@ -17728,13 +21233,13 @@ save_game.check:
     call launcher.game_owns # gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
-    bne t0, a0, next_1002   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1197   # gen_branch_false: jump when == is false
     la   t0, kernel_constants.BAD_ADDRESS# gen_field: the address of kernel_constants.BAD_ADDRESS
     lw   a0, 0(t0)          # gen_field: load kernel_constants.BAD_ADDRESS
     j    save_game.check_end# gen_return: go to the end of the function
-    j    endif_1001         # gen_if: done so skip the other branches
-next_1002:
-endif_1001:
+    j    endif_1196         # gen_if: done so skip the other branches
+next_1197:
+endif_1196:
     lw   a0, 8(sp)          # gen_value: load address
     sw   a0, 24(sp)         # gen_call: keep input 1
     lw   a0, 12(sp)         # gen_value: load size
@@ -17744,32 +21249,32 @@ endif_1001:
     call launcher.game_owns # gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
-    bne t0, a0, next_1004   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1199   # gen_branch_false: jump when == is false
     la   t0, kernel_constants.BAD_ADDRESS# gen_field: the address of kernel_constants.BAD_ADDRESS
     lw   a0, 0(t0)          # gen_field: load kernel_constants.BAD_ADDRESS
     j    save_game.check_end# gen_return: go to the end of the function
-    j    endif_1003         # gen_if: done so skip the other branches
-next_1004:
-endif_1003:
+    j    endif_1198         # gen_if: done so skip the other branches
+next_1199:
+endif_1198:
     lw   a0, 4(sp)          # gen_value: load name_length
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 1              # gen_value: the number 1
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-    bnez a0, skip_1007      # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1202      # gen_binary: left is true so the right side of or is skipped
     lw   a0, 4(sp)          # gen_value: load name_length
     sw   a0, 32(sp)         # gen_binary: keep the left side of >
     la   t0, kernel_constants.SAVE_NAME_LETTERS# gen_field: the address of kernel_constants.SAVE_NAME_LETTERS
     lw   a0, 0(t0)          # gen_field: load kernel_constants.SAVE_NAME_LETTERS
     lw   t0, 32(sp)         # gen_binary: get the left side of > back
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-skip_1007:
-    beqz a0, next_1006      # gen_branch_false: false so jump
+skip_1202:
+    beqz a0, next_1201      # gen_branch_false: false so jump
     la   t0, fat32_constants.BAD_NAME# gen_field: the address of fat32_constants.BAD_NAME
     lw   a0, 0(t0)          # gen_field: load fat32_constants.BAD_NAME
     j    save_game.check_end# gen_return: go to the end of the function
-    j    endif_1005         # gen_if: done so skip the other branches
-next_1006:
-endif_1005:
+    j    endif_1200         # gen_if: done so skip the other branches
+next_1201:
+endif_1200:
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     j    save_game.check_end# gen_return: go to the end of the function
@@ -17787,7 +21292,7 @@ save_game.handler:
     sw   a2, 8(sp)          # gen_function: store the input data
     sw   a3, 12(sp)         # gen_function: store the input size
     call background_load.busy# gen_call: the answer comes back in a0
-    beqz a0, next_1009      # gen_branch_false: false so jump
+    beqz a0, next_1204      # gen_branch_false: false so jump
     li   a0, 0              # gen_value: the number 0
     sw   a0, 16(sp)         # gen_binary: keep the left side of -
     la   t0, kernel_constants.LOAD_RUNNING# gen_field: the address of kernel_constants.LOAD_RUNNING
@@ -17795,9 +21300,9 @@ save_game.handler:
     lw   t0, 16(sp)         # gen_binary: get the left side of - back
     sub  a0, t0, a0         # gen_binary: left - right
     j    save_game.handler_end# gen_return: go to the end of the function
-    j    endif_1008         # gen_if: done so skip the other branches
-next_1009:
-endif_1008:
+    j    endif_1203         # gen_if: done so skip the other branches
+next_1204:
+endif_1203:
     lw   a0, 0(sp)          # gen_value: load name_address
     sw   a0, 20(sp)         # gen_call: keep input 1
     lw   a0, 4(sp)          # gen_value: load name_length
@@ -17817,15 +21322,15 @@ endif_1008:
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     lw   t0, 40(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_1011   # gen_branch_false: jump when != is false
+    beq t0, a0, next_1206   # gen_branch_false: jump when != is false
     li   a0, 0              # gen_value: the number 0
     mv   t0, a0             # gen_binary: keep the left side of - in t0
     lw   a0, 36(sp)         # gen_value: load result
     sub  a0, t0, a0         # gen_binary: left - right
     j    save_game.handler_end# gen_return: go to the end of the function
-    j    endif_1010         # gen_if: done so skip the other branches
-next_1011:
-endif_1010:
+    j    endif_1205         # gen_if: done so skip the other branches
+next_1206:
+endif_1205:
     lw   a0, 0(sp)          # gen_value: load name_address
     sw   a0, 44(sp)         # gen_call: keep input 1
     lw   a0, 4(sp)          # gen_value: load name_length
@@ -17877,7 +21382,7 @@ launcher.game_running:
     .byte 0                 # gen_globals: game_running is 1 byte
 .balign 4
 launcher.current_game:
-    .word str_1012          # gen_globals: the address of the letters of current_game
+    .word str_1207          # gen_globals: the address of the letters of current_game
     .word 0                 # gen_globals: how many letters current_game has
 .balign 1
 launcher.front_room:
@@ -17903,7 +21408,7 @@ launcher.game_path:
     sw   a0, 8(sp)          # gen_call: keep input 1
     li   a0, 16             # gen_value: the number 16
     sw   a0, 12(sp)         # gen_call: keep input 2
-    la   a0, str_1013       # gen_wide_value: the address of the string
+    la   a0, str_1208       # gen_wide_value: the address of the string
     li   a1, 6              # gen_wide_value: how many letters it has
     sw   a0, 16(sp)         # gen_call: keep the low half of input 3
     sw   a1, 20(sp)         # gen_call: keep the high half of input 3
@@ -17931,7 +21436,7 @@ launcher.game_path:
     lw   a1, 36(sp)         # gen_wide_value: load the high half of front
     sw   a0, 48(sp)         # gen_call: keep the low half of input 3
     sw   a1, 52(sp)         # gen_call: keep the high half of input 3
-    la   a0, str_1014       # gen_wide_value: the address of the string
+    la   a0, str_1209       # gen_wide_value: the address of the string
     li   a1, 1              # gen_wide_value: how many letters it has
     sw   a0, 56(sp)         # gen_call: keep the low half of input 4
     sw   a1, 60(sp)         # gen_call: keep the high half of input 4
@@ -17974,7 +21479,6 @@ launcher.game_path_end:
 .globl launcher.set_folder
 launcher.set_folder:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the low half of the input name
     sw   a1, 4(sp)          # gen_function: store the high half of the input name
     lw   a0, 0(sp)          # gen_wide_value: load the low half of name
@@ -17983,7 +21487,6 @@ launcher.set_folder:
     sw   a0, 0(t0)          # gen_assign: store the low half of current_game
     sw   a1, 4(t0)          # gen_assign: store the high half of current_game
 launcher.set_folder_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -18009,11 +21512,12 @@ launcher.run_loaded:
     la   t0, launcher.game_running# gen_assign: the address of game_running
     sb   a0, 0(t0)          # gen_assign: store it in game_running
     call background_load.cancel# gen_call: the answer comes back in a0
+    call mixer.stop_all     # gen_call: the answer comes back in a0
     call controllers.game_ended# gen_call: the answer comes back in a0
     la   a0, launcher.game_crashed# gen_value: the address of game_crashed
     lb   a0, 0(a0)          # gen_value: load game_crashed
-    beqz a0, next_1016      # gen_branch_false: false so jump
-    la   a0, str_1017       # gen_wide_value: the address of the string
+    beqz a0, next_1211      # gen_branch_false: false so jump
+    la   a0, str_1212       # gen_wide_value: the address of the string
     li   a1, 38             # gen_wide_value: how many letters it has
     sw   a0, 12(sp)         # gen_call: keep the low half of input 1
     sw   a1, 16(sp)         # gen_call: keep the high half of input 1
@@ -18021,9 +21525,9 @@ launcher.run_loaded:
     lw   a1, 16(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
-    j    endif_1015         # gen_if: done so skip the other branches
-next_1016:
-    la   a0, str_1018       # gen_wide_value: the address of the string
+    j    endif_1210         # gen_if: done so skip the other branches
+next_1211:
+    la   a0, str_1213       # gen_wide_value: the address of the string
     li   a1, 38             # gen_wide_value: how many letters it has
     sw   a0, 20(sp)         # gen_call: keep the low half of input 1
     sw   a1, 24(sp)         # gen_call: keep the high half of input 1
@@ -18035,7 +21539,7 @@ next_1016:
     lw   a0, 28(sp)         # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
-endif_1015:
+endif_1210:
 launcher.run_loaded_end:
     lw   ra, 108(sp)        # gen_function: load the return address back
     addi sp, sp, 112        # gen_function: give the stack chunk back
@@ -18052,7 +21556,7 @@ launcher.launch_game:
     la   t0, launcher.current_game# gen_assign: the address of current_game
     sw   a0, 0(t0)          # gen_assign: store the low half of current_game
     sw   a1, 4(t0)          # gen_assign: store the high half of current_game
-    la   a0, str_1019       # gen_wide_value: the address of the string
+    la   a0, str_1214       # gen_wide_value: the address of the string
     li   a1, 8              # gen_wide_value: how many letters it has
     sw   a0, 8(sp)          # gen_call: keep the low half of input 1
     sw   a1, 12(sp)         # gen_call: keep the high half of input 1
@@ -18091,8 +21595,8 @@ launcher.launch_game:
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     lw   t0, 56(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_1021   # gen_branch_false: jump when != is false
-    la   a0, str_1022       # gen_wide_value: the address of the string
+    beq t0, a0, next_1216   # gen_branch_false: jump when != is false
+    la   a0, str_1217       # gen_wide_value: the address of the string
     li   a1, 18             # gen_wide_value: how many letters it has
     sw   a0, 60(sp)         # gen_call: keep the low half of input 1
     sw   a1, 64(sp)         # gen_call: keep the high half of input 1
@@ -18106,7 +21610,7 @@ launcher.launch_game:
     lw   a0, 68(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 72(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    la   a0, str_1023       # gen_wide_value: the address of the string
+    la   a0, str_1218       # gen_wide_value: the address of the string
     li   a1, 8              # gen_wide_value: how many letters it has
     sw   a0, 76(sp)         # gen_call: keep the low half of input 1
     sw   a1, 80(sp)         # gen_call: keep the high half of input 1
@@ -18119,10 +21623,10 @@ launcher.launch_game:
     call print.num          # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
     j    launcher.launch_game_end# gen_return: go to the end of the function
-    j    endif_1020         # gen_if: done so skip the other branches
-next_1021:
-endif_1020:
-    la   a0, str_1024       # gen_wide_value: the address of the string
+    j    endif_1215         # gen_if: done so skip the other branches
+next_1216:
+endif_1215:
+    la   a0, str_1219       # gen_wide_value: the address of the string
     li   a1, 16             # gen_wide_value: how many letters it has
     sw   a0, 88(sp)         # gen_call: keep the low half of input 1
     sw   a1, 92(sp)         # gen_call: keep the high half of input 1
@@ -18136,7 +21640,7 @@ endif_1020:
     lw   a0, 96(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 100(sp)        # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    la   a0, str_1025       # gen_wide_value: the address of the string
+    la   a0, str_1220       # gen_wide_value: the address of the string
     li   a1, 2              # gen_wide_value: how many letters it has
     sw   a0, 104(sp)        # gen_call: keep the low half of input 1
     sw   a1, 108(sp)        # gen_call: keep the high half of input 1
@@ -18147,7 +21651,7 @@ endif_1020:
     sw   a0, 112(sp)        # gen_call: keep input 1
     lw   a0, 112(sp)        # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_1026       # gen_wide_value: the address of the string
+    la   a0, str_1221       # gen_wide_value: the address of the string
     li   a1, 6              # gen_wide_value: how many letters it has
     sw   a0, 116(sp)        # gen_call: keep the low half of input 1
     sw   a1, 120(sp)        # gen_call: keep the high half of input 1
@@ -18170,7 +21674,7 @@ launcher.end_crashed_game:
     sw   ra, 124(sp)        # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input cause
     sw   a1, 4(sp)          # gen_function: store the input address
-    la   a0, str_1027       # gen_wide_value: the address of the string
+    la   a0, str_1222       # gen_wide_value: the address of the string
     li   a1, 32             # gen_wide_value: how many letters it has
     sw   a0, 8(sp)          # gen_call: keep the low half of input 1
     sw   a1, 12(sp)         # gen_call: keep the high half of input 1
@@ -18181,7 +21685,7 @@ launcher.end_crashed_game:
     sw   a0, 16(sp)         # gen_call: keep input 1
     lw   a0, 16(sp)         # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_1028       # gen_wide_value: the address of the string
+    la   a0, str_1223       # gen_wide_value: the address of the string
     li   a1, 4              # gen_wide_value: how many letters it has
     sw   a0, 20(sp)         # gen_call: keep the low half of input 1
     sw   a1, 24(sp)         # gen_call: keep the high half of input 1
@@ -18192,7 +21696,7 @@ launcher.end_crashed_game:
     sw   a0, 28(sp)         # gen_call: keep input 1
     lw   a0, 28(sp)         # gen_call: input 1 into a0
     call print.hex          # gen_call: the answer comes back in a0
-    la   a0, str_1029       # gen_wide_value: the address of the string
+    la   a0, str_1224       # gen_wide_value: the address of the string
     li   a1, 8              # gen_wide_value: how many letters it has
     sw   a0, 32(sp)         # gen_call: keep the low half of input 1
     sw   a1, 36(sp)         # gen_call: keep the high half of input 1
@@ -18219,18 +21723,17 @@ launcher.end_crashed_game_end:
 .globl launcher.game_owns
 launcher.game_owns:
     addi sp, sp, -80        # gen_function: take the stack chunk
-    sw   ra, 76(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input address
     sw   a1, 4(sp)          # gen_function: store the input size
     lw   a0, 4(sp)          # gen_value: load size
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 0              # gen_value: the number 0
-    bge t0, a0, next_1031   # gen_branch_false: jump when < is false
+    bge t0, a0, next_1226   # gen_branch_false: jump when < is false
     li   a0, 0              # gen_value: false
     j    launcher.game_owns_end# gen_return: go to the end of the function
-    j    endif_1030         # gen_if: done so skip the other branches
-next_1031:
-endif_1030:
+    j    endif_1225         # gen_if: done so skip the other branches
+next_1226:
+endif_1225:
     lw   a0, 0(sp)          # gen_value: load address
     sw   a0, 8(sp)          # gen_binary: keep the left side of +
     lw   a0, 4(sp)          # gen_value: load size
@@ -18243,30 +21746,29 @@ endif_1030:
     lw   a0, 0(t0)          # gen_field: load kernel_constants.GAME_ADDRESS
     lw   t0, 16(sp)         # gen_binary: get the left side of < back
     sltu a0, t0, a0         # gen_binary: 1 if left < right
-    bnez a0, skip_1035      # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1230      # gen_binary: left is true so the right side of or is skipped
     lw   a0, 12(sp)         # gen_value: load end
     sw   a0, 20(sp)         # gen_binary: keep the left side of >
     la   t0, kernel_constants.GAME_END# gen_field: the address of kernel_constants.GAME_END
     lw   a0, 0(t0)          # gen_field: load kernel_constants.GAME_END
     lw   t0, 20(sp)         # gen_binary: get the left side of > back
     sltu a0, a0, t0         # gen_binary: 1 if left > right
-skip_1035:
-    bnez a0, skip_1034      # gen_binary: left is true so the right side of or is skipped
+skip_1230:
+    bnez a0, skip_1229      # gen_binary: left is true so the right side of or is skipped
     lw   a0, 12(sp)         # gen_value: load end
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     lw   a0, 0(sp)          # gen_value: load address
     sltu a0, t0, a0         # gen_binary: 1 if left < right
-skip_1034:
-    beqz a0, next_1033      # gen_branch_false: false so jump
+skip_1229:
+    beqz a0, next_1228      # gen_branch_false: false so jump
     li   a0, 0              # gen_value: false
     j    launcher.game_owns_end# gen_return: go to the end of the function
-    j    endif_1032         # gen_if: done so skip the other branches
-next_1033:
-endif_1032:
+    j    endif_1227         # gen_if: done so skip the other branches
+next_1228:
+endif_1227:
     li   a0, 1              # gen_value: true
     j    launcher.game_owns_end# gen_return: go to the end of the function
 launcher.game_owns_end:
-    lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -18283,7 +21785,7 @@ load_game.handler:
     sw   a2, 8(sp)          # gen_function: store the input dest
     sw   a3, 12(sp)         # gen_function: store the input room
     call background_load.busy# gen_call: the answer comes back in a0
-    beqz a0, next_1037      # gen_branch_false: false so jump
+    beqz a0, next_1232      # gen_branch_false: false so jump
     li   a0, 0              # gen_value: the number 0
     sw   a0, 16(sp)         # gen_binary: keep the left side of -
     la   t0, kernel_constants.LOAD_RUNNING# gen_field: the address of kernel_constants.LOAD_RUNNING
@@ -18291,9 +21793,9 @@ load_game.handler:
     lw   t0, 16(sp)         # gen_binary: get the left side of - back
     sub  a0, t0, a0         # gen_binary: left - right
     j    load_game.handler_end# gen_return: go to the end of the function
-    j    endif_1036         # gen_if: done so skip the other branches
-next_1037:
-endif_1036:
+    j    endif_1231         # gen_if: done so skip the other branches
+next_1232:
+endif_1231:
     lw   a0, 0(sp)          # gen_value: load name_address
     sw   a0, 20(sp)         # gen_call: keep input 1
     lw   a0, 4(sp)          # gen_value: load name_length
@@ -18313,15 +21815,15 @@ endif_1036:
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     lw   t0, 40(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_1039   # gen_branch_false: jump when != is false
+    beq t0, a0, next_1234   # gen_branch_false: jump when != is false
     li   a0, 0              # gen_value: the number 0
     mv   t0, a0             # gen_binary: keep the left side of - in t0
     lw   a0, 36(sp)         # gen_value: load result
     sub  a0, t0, a0         # gen_binary: left - right
     j    load_game.handler_end# gen_return: go to the end of the function
-    j    endif_1038         # gen_if: done so skip the other branches
-next_1039:
-endif_1038:
+    j    endif_1233         # gen_if: done so skip the other branches
+next_1234:
+endif_1233:
     lw   a0, 0(sp)          # gen_value: load name_address
     sw   a0, 44(sp)         # gen_call: keep input 1
     lw   a0, 4(sp)          # gen_value: load name_length
@@ -18364,15 +21866,15 @@ endif_1038:
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     lw   t0, 100(sp)        # gen_binary: get the left side of != back
-    beq t0, a0, next_1041   # gen_branch_false: jump when != is false
+    beq t0, a0, next_1236   # gen_branch_false: jump when != is false
     li   a0, 0              # gen_value: the number 0
     mv   t0, a0             # gen_binary: keep the left side of - in t0
     lw   a0, 36(sp)         # gen_value: load result
     sub  a0, t0, a0         # gen_binary: left - right
     j    load_game.handler_end# gen_return: go to the end of the function
-    j    endif_1040         # gen_if: done so skip the other branches
-next_1041:
-endif_1040:
+    j    endif_1235         # gen_if: done so skip the other branches
+next_1236:
+endif_1235:
     lw   a0, 64(sp)         # gen_value: load size
     j    load_game.handler_end# gen_return: go to the end of the function
 load_game.handler_end:
@@ -18446,12 +21948,12 @@ load_commands.list_ok:
     call launcher.game_owns # gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
-    bne t0, a0, next_1043   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1238   # gen_branch_false: jump when == is false
     li   a0, 0              # gen_value: false
     j    load_commands.list_ok_end# gen_return: go to the end of the function
-    j    endif_1042         # gen_if: done so skip the other branches
-next_1043:
-endif_1042:
+    j    endif_1237         # gen_if: done so skip the other branches
+next_1238:
+endif_1237:
     lw   a0, 0(sp)          # gen_value: load start
     sw   a0, 16(sp)         # gen_binary: keep the left side of AND
     la   t0, gpu_constants.LIST_ALIGN# gen_field: the address of gpu_constants.LIST_ALIGN
@@ -18463,19 +21965,19 @@ endif_1042:
     and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, next_1045   # gen_branch_false: jump when != is false
+    beq t0, a0, next_1240   # gen_branch_false: jump when != is false
     li   a0, 0              # gen_value: false
     j    load_commands.list_ok_end# gen_return: go to the end of the function
-    j    endif_1044         # gen_if: done so skip the other branches
-next_1045:
-endif_1044:
+    j    endif_1239         # gen_if: done so skip the other branches
+next_1240:
+endif_1239:
     lw   a0, 4(sp)          # gen_value: load length
     sw   a0, 20(sp)         # gen_binary: keep the left side of <
     la   t0, gpu_constants.SMALLEST_LIST# gen_field: the address of gpu_constants.SMALLEST_LIST
     lw   a0, 0(t0)          # gen_field: load gpu_constants.SMALLEST_LIST
     lw   t0, 20(sp)         # gen_binary: get the left side of < back
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-    bnez a0, skip_1048      # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1243      # gen_binary: left is true so the right side of or is skipped
     lw   a0, 4(sp)          # gen_value: load length
     sw   a0, 24(sp)         # gen_binary: keep the left side of %
     la   t0, gpu_constants.COMMAND_BYTES# gen_field: the address of gpu_constants.COMMAND_BYTES
@@ -18486,13 +21988,13 @@ endif_1044:
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
-skip_1048:
-    beqz a0, next_1047      # gen_branch_false: false so jump
+skip_1243:
+    beqz a0, next_1242      # gen_branch_false: false so jump
     li   a0, 0              # gen_value: false
     j    load_commands.list_ok_end# gen_return: go to the end of the function
-    j    endif_1046         # gen_if: done so skip the other branches
-next_1047:
-endif_1046:
+    j    endif_1241         # gen_if: done so skip the other branches
+next_1242:
+endif_1241:
     lw   a0, 0(sp)          # gen_value: load start
     sw   a0, 28(sp)         # gen_binary: keep the left side of +
     lw   a0, 4(sp)          # gen_value: load length
@@ -18550,7 +22052,7 @@ load_commands.handler:
     call load_commands.list_ok# gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
-    bne t0, a0, next_1050   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1245   # gen_branch_false: jump when == is false
     la   a0, load_commands.refused# gen_value: the address of refused
     lw   a0, 0(a0)          # gen_value: load refused
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -18558,7 +22060,7 @@ load_commands.handler:
     add  a0, t0, a0         # gen_binary: left + right
     la   t0, load_commands.refused# gen_assign: the address of refused
     sw   a0, 0(t0)          # gen_assign: store it in refused
-    la   a0, str_1051       # gen_wide_value: the address of the string
+    la   a0, str_1246       # gen_wide_value: the address of the string
     li   a1, 28             # gen_wide_value: how many letters it has
     sw   a0, 32(sp)         # gen_call: keep the low half of input 1
     sw   a1, 36(sp)         # gen_call: keep the high half of input 1
@@ -18571,9 +22073,9 @@ load_commands.handler:
     call print.hex          # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
     j    load_commands.handler_end# gen_return: go to the end of the function
-    j    endif_1049         # gen_if: done so skip the other branches
-next_1050:
-endif_1049:
+    j    endif_1244         # gen_if: done so skip the other branches
+next_1245:
+endif_1244:
     call cpu.cache_write_back# gen_call: the answer comes back in a0
     mv   a0, s1             # gen_value: start from its register
     sw   a0, 44(sp)         # gen_call: keep input 1
@@ -18583,8 +22085,8 @@ endif_1049:
     lw   a0, 0(t0)          # gen_field: load gpu_constants.FRAME_LINES
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 1              # gen_value: the number 1
-    bne t0, a0, next_1053   # gen_branch_false: jump when == is false
-    la   a0, str_1054       # gen_wide_value: the address of the string
+    bne t0, a0, next_1248   # gen_branch_false: jump when == is false
+    la   a0, str_1249       # gen_wide_value: the address of the string
     li   a1, 14             # gen_wide_value: how many letters it has
     sw   a0, 48(sp)         # gen_call: keep the low half of input 1
     sw   a1, 52(sp)         # gen_call: keep the high half of input 1
@@ -18595,7 +22097,7 @@ endif_1049:
     sw   a0, 56(sp)         # gen_call: keep input 1
     lw   a0, 56(sp)         # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_1055       # gen_wide_value: the address of the string
+    la   a0, str_1250       # gen_wide_value: the address of the string
     li   a1, 12             # gen_wide_value: how many letters it has
     sw   a0, 60(sp)         # gen_call: keep the low half of input 1
     sw   a1, 64(sp)         # gen_call: keep the high half of input 1
@@ -18607,19 +22109,19 @@ endif_1049:
     lw   a0, 68(sp)         # gen_call: input 1 into a0
     call print.hex          # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
-    j    endif_1052         # gen_if: done so skip the other branches
-next_1053:
-endif_1052:
+    j    endif_1247         # gen_if: done so skip the other branches
+next_1248:
+endif_1247:
     call gpu_profiler.check # gen_call: the answer comes back in a0
-while_1056:
+while_1251:
     call graphics.waiting   # gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, endwhile_1057# gen_branch_false: jump when != is false
+    beq t0, a0, endwhile_1252# gen_branch_false: jump when != is false
     call timer.handler      # gen_call: the answer comes back in a0
     call external.handler   # gen_call: the answer comes back in a0
-    j    while_1056         # gen_while: go check again
-endwhile_1057:
+    j    while_1251         # gen_while: go check again
+endwhile_1252:
 load_commands.handler_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
@@ -18739,7 +22241,6 @@ gpu_constants.KIND_STOP:
 .globl graphics.register
 graphics.register:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input offset
     la   t0, gpu_constants.GPU_BASE# gen_field: the address of gpu_constants.GPU_BASE
     lw   a0, 0(t0)          # gen_field: load gpu_constants.GPU_BASE
@@ -18748,7 +22249,6 @@ graphics.register:
     add  a0, t0, a0         # gen_binary: left + right
     j    graphics.register_end# gen_return: go to the end of the function
 graphics.register_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -18944,7 +22444,6 @@ gpu_profiler.frames_before:
 .globl gpu_profiler.stat
 gpu_profiler.stat:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input i
     la   a0, gpu_profiler.stats# gen_address: the address of stats
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -18955,7 +22454,6 @@ gpu_profiler.stat:
     lw   a0, 0(a0)          # gen_index: load the item
     j    gpu_profiler.stat_end# gen_return: go to the end of the function
 gpu_profiler.stat_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -18978,7 +22476,7 @@ gpu_profiler.print_ms:
     sw   a0, 12(sp)         # gen_call: keep input 1
     lw   a0, 12(sp)         # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_1058       # gen_wide_value: the address of the string
+    la   a0, str_1253       # gen_wide_value: the address of the string
     li   a1, 1              # gen_wide_value: how many letters it has
     sw   a0, 16(sp)         # gen_call: keep the low half of input 1
     sw   a1, 20(sp)         # gen_call: keep the high half of input 1
@@ -18993,17 +22491,17 @@ gpu_profiler.print_ms:
     lw   a0, 24(sp)         # gen_value: load rest
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 10             # gen_value: the number 10
-    bge t0, a0, next_1060   # gen_branch_false: jump when < is false
-    la   a0, str_1061       # gen_wide_value: the address of the string
+    bge t0, a0, next_1255   # gen_branch_false: jump when < is false
+    la   a0, str_1256       # gen_wide_value: the address of the string
     li   a1, 1              # gen_wide_value: how many letters it has
     sw   a0, 28(sp)         # gen_call: keep the low half of input 1
     sw   a1, 32(sp)         # gen_call: keep the high half of input 1
     lw   a0, 28(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 32(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    j    endif_1059         # gen_if: done so skip the other branches
-next_1060:
-endif_1059:
+    j    endif_1254         # gen_if: done so skip the other branches
+next_1255:
+endif_1254:
     lw   a0, 24(sp)         # gen_value: load rest
     sw   a0, 36(sp)         # gen_call: keep input 1
     lw   a0, 36(sp)         # gen_call: input 1 into a0
@@ -19020,7 +22518,7 @@ gpu_profiler.print_counter:
     sw   a0, 0(sp)          # gen_function: store the low half of the input name
     sw   a1, 4(sp)          # gen_function: store the high half of the input name
     sw   a2, 8(sp)          # gen_function: store the input n
-    la   a0, str_1062       # gen_wide_value: the address of the string
+    la   a0, str_1257       # gen_wide_value: the address of the string
     li   a1, 1              # gen_wide_value: how many letters it has
     sw   a0, 12(sp)         # gen_call: keep the low half of input 1
     sw   a1, 16(sp)         # gen_call: keep the high half of input 1
@@ -19034,7 +22532,7 @@ gpu_profiler.print_counter:
     lw   a0, 20(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 24(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    la   a0, str_1063       # gen_wide_value: the address of the string
+    la   a0, str_1258       # gen_wide_value: the address of the string
     li   a1, 1              # gen_wide_value: how many letters it has
     sw   a0, 28(sp)         # gen_call: keep the low half of input 1
     sw   a1, 32(sp)         # gen_call: keep the high half of input 1
@@ -19063,7 +22561,7 @@ gpu_profiler.print_counter_end:
 gpu_profiler.print_line:
     addi sp, sp, -256       # gen_function: take the stack chunk
     sw   ra, 252(sp)        # gen_function: save the return address
-    la   a0, str_1064       # gen_wide_value: the address of the string
+    la   a0, str_1259       # gen_wide_value: the address of the string
     li   a1, 5              # gen_wide_value: how many letters it has
     sw   a0, 0(sp)          # gen_call: keep the low half of input 1
     sw   a1, 4(sp)          # gen_call: keep the high half of input 1
@@ -19077,14 +22575,14 @@ gpu_profiler.print_line:
     sw   a0, 8(sp)          # gen_call: keep input 1
     lw   a0, 8(sp)          # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_1065       # gen_wide_value: the address of the string
+    la   a0, str_1260       # gen_wide_value: the address of the string
     li   a1, 9              # gen_wide_value: how many letters it has
     sw   a0, 12(sp)         # gen_call: keep the low half of input 1
     sw   a1, 16(sp)         # gen_call: keep the high half of input 1
     lw   a0, 12(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 16(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    la   a0, str_1066       # gen_wide_value: the address of the string
+    la   a0, str_1261       # gen_wide_value: the address of the string
     li   a1, 4              # gen_wide_value: how many letters it has
     sw   a0, 20(sp)         # gen_call: keep the low half of input 1
     sw   a1, 24(sp)         # gen_call: keep the high half of input 1
@@ -19094,7 +22592,7 @@ gpu_profiler.print_line:
     lw   a1, 24(sp)         # gen_call: the high half of input 1 into a1
     lw   a2, 28(sp)         # gen_call: input 2 into a2
     call gpu_profiler.print_counter# gen_call: the answer comes back in a0
-    la   a0, str_1067       # gen_wide_value: the address of the string
+    la   a0, str_1262       # gen_wide_value: the address of the string
     li   a1, 5              # gen_wide_value: how many letters it has
     sw   a0, 32(sp)         # gen_call: keep the low half of input 1
     sw   a1, 36(sp)         # gen_call: keep the high half of input 1
@@ -19104,7 +22602,7 @@ gpu_profiler.print_line:
     lw   a1, 36(sp)         # gen_call: the high half of input 1 into a1
     lw   a2, 40(sp)         # gen_call: input 2 into a2
     call gpu_profiler.print_counter# gen_call: the answer comes back in a0
-    la   a0, str_1068       # gen_wide_value: the address of the string
+    la   a0, str_1263       # gen_wide_value: the address of the string
     li   a1, 4              # gen_wide_value: how many letters it has
     sw   a0, 44(sp)         # gen_call: keep the low half of input 1
     sw   a1, 48(sp)         # gen_call: keep the high half of input 1
@@ -19114,7 +22612,7 @@ gpu_profiler.print_line:
     lw   a1, 48(sp)         # gen_call: the high half of input 1 into a1
     lw   a2, 52(sp)         # gen_call: input 2 into a2
     call gpu_profiler.print_counter# gen_call: the answer comes back in a0
-    la   a0, str_1069       # gen_wide_value: the address of the string
+    la   a0, str_1264       # gen_wide_value: the address of the string
     li   a1, 5              # gen_wide_value: how many letters it has
     sw   a0, 56(sp)         # gen_call: keep the low half of input 1
     sw   a1, 60(sp)         # gen_call: keep the high half of input 1
@@ -19124,7 +22622,7 @@ gpu_profiler.print_line:
     lw   a1, 60(sp)         # gen_call: the high half of input 1 into a1
     lw   a2, 64(sp)         # gen_call: input 2 into a2
     call gpu_profiler.print_counter# gen_call: the answer comes back in a0
-    la   a0, str_1070       # gen_wide_value: the address of the string
+    la   a0, str_1265       # gen_wide_value: the address of the string
     li   a1, 6              # gen_wide_value: how many letters it has
     sw   a0, 68(sp)         # gen_call: keep the low half of input 1
     sw   a1, 72(sp)         # gen_call: keep the high half of input 1
@@ -19134,7 +22632,7 @@ gpu_profiler.print_line:
     lw   a1, 72(sp)         # gen_call: the high half of input 1 into a1
     lw   a2, 76(sp)         # gen_call: input 2 into a2
     call gpu_profiler.print_counter# gen_call: the answer comes back in a0
-    la   a0, str_1071       # gen_wide_value: the address of the string
+    la   a0, str_1266       # gen_wide_value: the address of the string
     li   a1, 6              # gen_wide_value: how many letters it has
     sw   a0, 80(sp)         # gen_call: keep the low half of input 1
     sw   a1, 84(sp)         # gen_call: keep the high half of input 1
@@ -19144,7 +22642,7 @@ gpu_profiler.print_line:
     lw   a1, 84(sp)         # gen_call: the high half of input 1 into a1
     lw   a2, 88(sp)         # gen_call: input 2 into a2
     call gpu_profiler.print_counter# gen_call: the answer comes back in a0
-    la   a0, str_1072       # gen_wide_value: the address of the string
+    la   a0, str_1267       # gen_wide_value: the address of the string
     li   a1, 2              # gen_wide_value: how many letters it has
     sw   a0, 92(sp)         # gen_call: keep the low half of input 1
     sw   a1, 96(sp)         # gen_call: keep the high half of input 1
@@ -19154,7 +22652,7 @@ gpu_profiler.print_line:
     lw   a1, 96(sp)         # gen_call: the high half of input 1 into a1
     lw   a2, 100(sp)        # gen_call: input 2 into a2
     call gpu_profiler.print_counter# gen_call: the answer comes back in a0
-    la   a0, str_1073       # gen_wide_value: the address of the string
+    la   a0, str_1268       # gen_wide_value: the address of the string
     li   a1, 6              # gen_wide_value: how many letters it has
     sw   a0, 104(sp)        # gen_call: keep the low half of input 1
     sw   a1, 108(sp)        # gen_call: keep the high half of input 1
@@ -19164,7 +22662,7 @@ gpu_profiler.print_line:
     lw   a1, 108(sp)        # gen_call: the high half of input 1 into a1
     lw   a2, 112(sp)        # gen_call: input 2 into a2
     call gpu_profiler.print_counter# gen_call: the answer comes back in a0
-    la   a0, str_1074       # gen_wide_value: the address of the string
+    la   a0, str_1269       # gen_wide_value: the address of the string
     li   a1, 8              # gen_wide_value: how many letters it has
     sw   a0, 116(sp)        # gen_call: keep the low half of input 1
     sw   a1, 120(sp)        # gen_call: keep the high half of input 1
@@ -19205,10 +22703,10 @@ gpu_profiler.measure:
     sw   a0, 0(t0)          # gen_assign: store it in frames_before
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: n lives in this register
-for_1075:
+for_1270:
     la   t0, gpu_constants.PERF_COUNTERS# gen_field: the address of gpu_constants.PERF_COUNTERS
     lw   a0, 0(t0)          # gen_field: load gpu_constants.PERF_COUNTERS
-    bge s2, a0, endfor_1076 # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_1271 # gen_branch_false: jump when < is false
     la   a0, gpu_profiler.stats# gen_address: the address of stats
     sw   a0, 16(sp)         # gen_address: keep where item 0 is
     li   a0, 1              # gen_value: the number 1
@@ -19223,10 +22721,10 @@ for_1075:
     call graphics.perf      # gen_call: the answer comes back in a0
     lw   t0, 20(sp)         # gen_assign_index: the address back into t0
     sw   a0, 0(t0)          # gen_assign_index: store it in the item
-step_1077:
+step_1272:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_1075           # gen_for: go check again
-endfor_1076:
+    j    for_1270           # gen_for: go check again
+endfor_1271:
     la   t0, gpu_profiler.stats# gen_quick_item: where item 0 is
     li   a0, 36             # gen_quick_item: how far in the item is
     add  a0, t0, a0         # gen_quick_item: the address of the item
@@ -19263,11 +22761,11 @@ gpu_profiler.check:
     sltu t4, t0, a0         # gen_wide_compare: 1 if left low < right low
     and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low < right low
     or   a0, t2, t3         # gen_wide_compare: 1 if left < right
-    beqz a0, next_1079      # gen_branch_false: false so jump
+    beqz a0, next_1274      # gen_branch_false: false so jump
     j    gpu_profiler.check_end# gen_return: go to the end of the function
-    j    endif_1078         # gen_if: done so skip the other branches
-next_1079:
-endif_1078:
+    j    endif_1273         # gen_if: done so skip the other branches
+next_1274:
+endif_1273:
     li   a0, 1000           # gen_value: the number 1000
     srai a1, a0, 31         # gen_cast: the high half is copies of the sign
     sw   a0, 16(sp)         # gen_wide_binary: keep the low half of the left side of *
@@ -19298,7 +22796,7 @@ endif_1078:
     xor  t1, t1, a1         # gen_wide_compare: 0 if the high halves match
     or   a0, t0, t1         # gen_wide_compare: 0 if both match
     seqz a0, a0             # gen_wide_compare: 1 if left == right
-    beqz a0, next_1081      # gen_branch_false: false so jump
+    beqz a0, next_1276      # gen_branch_false: false so jump
     call graphics.frames_drawn# gen_call: the answer comes back in a0
     la   t0, gpu_profiler.frames_before# gen_assign: the address of frames_before
     sw   a0, 0(t0)          # gen_assign: store it in frames_before
@@ -19318,9 +22816,9 @@ endif_1078:
     sw   a0, 0(t0)          # gen_assign: store the low half of next_at
     sw   a1, 4(t0)          # gen_assign: store the high half of next_at
     j    gpu_profiler.check_end# gen_return: go to the end of the function
-    j    endif_1080         # gen_if: done so skip the other branches
-next_1081:
-endif_1080:
+    j    endif_1275         # gen_if: done so skip the other branches
+next_1276:
+endif_1275:
     la   t0, gpu_profiler.next_at# gen_wide_value: the address of next_at
     lw   a0, 0(t0)          # gen_wide_value: load the low half of next_at
     lw   a1, 4(t0)          # gen_wide_value: load the high half of next_at
@@ -19352,7 +22850,7 @@ endif_1080:
     sltu t4, a0, t0         # gen_wide_compare: 1 if left low > right low
     and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low > right low
     or   a0, t2, t3         # gen_wide_compare: 1 if left > right
-    beqz a0, next_1083      # gen_branch_false: false so jump
+    beqz a0, next_1278      # gen_branch_false: false so jump
     lw   a0, 0(sp)          # gen_wide_value: load the low half of now
     lw   a1, 4(sp)          # gen_wide_value: load the high half of now
     sw   a0, 64(sp)         # gen_wide_binary: keep the low half of the left side of +
@@ -19368,19 +22866,19 @@ endif_1080:
     la   t0, gpu_profiler.next_at# gen_assign: the address of next_at
     sw   a0, 0(t0)          # gen_assign: store the low half of next_at
     sw   a1, 4(t0)          # gen_assign: store the high half of next_at
-    j    endif_1082         # gen_if: done so skip the other branches
-next_1083:
-endif_1082:
+    j    endif_1277         # gen_if: done so skip the other branches
+next_1278:
+endif_1277:
     call gpu_profiler.measure# gen_call: the answer comes back in a0
     la   t0, gpu_constants.PROFILER_PRINT# gen_field: the address of gpu_constants.PROFILER_PRINT
     lw   a0, 0(t0)          # gen_field: load gpu_constants.PROFILER_PRINT
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 1              # gen_value: the number 1
-    bne t0, a0, next_1085   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1280   # gen_branch_false: jump when == is false
     call gpu_profiler.print_line# gen_call: the answer comes back in a0
-    j    endif_1084         # gen_if: done so skip the other branches
-next_1085:
-endif_1084:
+    j    endif_1279         # gen_if: done so skip the other branches
+next_1280:
+endif_1279:
 gpu_profiler.check_end:
     lw   ra, 140(sp)        # gen_function: load the return address back
     addi sp, sp, 144        # gen_function: give the stack chunk back
@@ -19396,79 +22894,77 @@ gpu_setting.refused:
 .globl gpu_setting.register_of
 gpu_setting.register_of:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input which
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 4(sp)          # gen_binary: keep the left side of ==
     la   t0, gpu_constants.SET_BACKGROUND# gen_field: the address of gpu_constants.SET_BACKGROUND
     lw   a0, 0(t0)          # gen_field: load gpu_constants.SET_BACKGROUND
     lw   t0, 4(sp)          # gen_binary: get the left side of == back
-    bne t0, a0, next_1087   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1282   # gen_branch_false: jump when == is false
     la   t0, gpu_constants.BACKGROUND_REG# gen_field: the address of gpu_constants.BACKGROUND_REG
     lw   a0, 0(t0)          # gen_field: load gpu_constants.BACKGROUND_REG
     j    gpu_setting.register_of_end# gen_return: go to the end of the function
-    j    endif_1086         # gen_if: done so skip the other branches
-next_1087:
+    j    endif_1281         # gen_if: done so skip the other branches
+next_1282:
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 8(sp)          # gen_binary: keep the left side of ==
     la   t0, gpu_constants.SET_NEAR_LIMIT# gen_field: the address of gpu_constants.SET_NEAR_LIMIT
     lw   a0, 0(t0)          # gen_field: load gpu_constants.SET_NEAR_LIMIT
     lw   t0, 8(sp)          # gen_binary: get the left side of == back
-    bne t0, a0, next_1088   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1283   # gen_branch_false: jump when == is false
     la   t0, gpu_constants.NEAR_LIMIT_REG# gen_field: the address of gpu_constants.NEAR_LIMIT_REG
     lw   a0, 0(t0)          # gen_field: load gpu_constants.NEAR_LIMIT_REG
     j    gpu_setting.register_of_end# gen_return: go to the end of the function
-    j    endif_1086         # gen_if: done so skip the other branches
-next_1088:
+    j    endif_1281         # gen_if: done so skip the other branches
+next_1283:
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 12(sp)         # gen_binary: keep the left side of ==
     la   t0, gpu_constants.SET_FOG_COLOR# gen_field: the address of gpu_constants.SET_FOG_COLOR
     lw   a0, 0(t0)          # gen_field: load gpu_constants.SET_FOG_COLOR
     lw   t0, 12(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1089   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1284   # gen_branch_false: jump when == is false
     la   t0, gpu_constants.FOG_COLOR_REG# gen_field: the address of gpu_constants.FOG_COLOR_REG
     lw   a0, 0(t0)          # gen_field: load gpu_constants.FOG_COLOR_REG
     j    gpu_setting.register_of_end# gen_return: go to the end of the function
-    j    endif_1086         # gen_if: done so skip the other branches
-next_1089:
+    j    endif_1281         # gen_if: done so skip the other branches
+next_1284:
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 16(sp)         # gen_binary: keep the left side of ==
     la   t0, gpu_constants.SET_FOG_ROW# gen_field: the address of gpu_constants.SET_FOG_ROW
     lw   a0, 0(t0)          # gen_field: load gpu_constants.SET_FOG_ROW
     lw   t0, 16(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1090   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1285   # gen_branch_false: jump when == is false
     la   t0, gpu_constants.FOG_TABLE_REG# gen_field: the address of gpu_constants.FOG_TABLE_REG
     lw   a0, 0(t0)          # gen_field: load gpu_constants.FOG_TABLE_REG
     j    gpu_setting.register_of_end# gen_return: go to the end of the function
-    j    endif_1086         # gen_if: done so skip the other branches
-next_1090:
+    j    endif_1281         # gen_if: done so skip the other branches
+next_1285:
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 20(sp)         # gen_binary: keep the left side of ==
     la   t0, gpu_constants.SET_LAMP_ROW# gen_field: the address of gpu_constants.SET_LAMP_ROW
     lw   a0, 0(t0)          # gen_field: load gpu_constants.SET_LAMP_ROW
     lw   t0, 20(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1091   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1286   # gen_branch_false: jump when == is false
     la   t0, gpu_constants.LAMP_TABLE_REG# gen_field: the address of gpu_constants.LAMP_TABLE_REG
     lw   a0, 0(t0)          # gen_field: load gpu_constants.LAMP_TABLE_REG
     j    gpu_setting.register_of_end# gen_return: go to the end of the function
-    j    endif_1086         # gen_if: done so skip the other branches
-next_1091:
+    j    endif_1281         # gen_if: done so skip the other branches
+next_1286:
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 24(sp)         # gen_binary: keep the left side of ==
     la   t0, gpu_constants.SET_SHINE_ROW# gen_field: the address of gpu_constants.SET_SHINE_ROW
     lw   a0, 0(t0)          # gen_field: load gpu_constants.SET_SHINE_ROW
     lw   t0, 24(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1092   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1287   # gen_branch_false: jump when == is false
     la   t0, gpu_constants.SHINE_TABLE_REG# gen_field: the address of gpu_constants.SHINE_TABLE_REG
     lw   a0, 0(t0)          # gen_field: load gpu_constants.SHINE_TABLE_REG
     j    gpu_setting.register_of_end# gen_return: go to the end of the function
-    j    endif_1086         # gen_if: done so skip the other branches
-next_1092:
-endif_1086:
+    j    endif_1281         # gen_if: done so skip the other branches
+next_1287:
+endif_1281:
     li   a0, 4294967295     # gen_value: the number 0xFFFFFFFF
     j    gpu_setting.register_of_end# gen_return: go to the end of the function
 gpu_setting.register_of_end:
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -19487,7 +22983,7 @@ gpu_setting.handler:
     sw   a0, 16(sp)         # gen_binary: keep the left side of ==
     li   a0, 4294967295     # gen_value: the number 0xFFFFFFFF
     lw   t0, 16(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1094   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1289   # gen_branch_false: jump when == is false
     la   a0, gpu_setting.refused# gen_value: the address of refused
     lw   a0, 0(a0)          # gen_value: load refused
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -19495,7 +22991,7 @@ gpu_setting.handler:
     add  a0, t0, a0         # gen_binary: left + right
     la   t0, gpu_setting.refused# gen_assign: the address of refused
     sw   a0, 0(t0)          # gen_assign: store it in refused
-    la   a0, str_1095       # gen_wide_value: the address of the string
+    la   a0, str_1290       # gen_wide_value: the address of the string
     li   a1, 35             # gen_wide_value: how many letters it has
     sw   a0, 20(sp)         # gen_call: keep the low half of input 1
     sw   a1, 24(sp)         # gen_call: keep the high half of input 1
@@ -19508,9 +23004,9 @@ gpu_setting.handler:
     call print.num          # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
     j    gpu_setting.handler_end# gen_return: go to the end of the function
-    j    endif_1093         # gen_if: done so skip the other branches
-next_1094:
-endif_1093:
+    j    endif_1288         # gen_if: done so skip the other branches
+next_1289:
+endif_1288:
     lw   a0, 12(sp)         # gen_value: load offset
     sw   a0, 32(sp)         # gen_call: keep input 1
     lw   a0, 4(sp)          # gen_value: load value
@@ -19533,17 +23029,16 @@ texture_slot.refused:
 .globl texture_slot.groups
 texture_slot.groups:
     addi sp, sp, -48        # gen_function: take the stack chunk
-    sw   ra, 44(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input side_log2
     lw   a0, 0(sp)          # gen_value: load side_log2
     mv   t0, a0             # gen_binary: keep the left side of <= in t0
     li   a0, 5              # gen_value: the number 5
-    blt a0, t0, next_1097   # gen_branch_false: jump when <= is false
+    blt a0, t0, next_1292   # gen_branch_false: jump when <= is false
     li   a0, 1              # gen_value: the number 1
     j    texture_slot.groups_end# gen_return: go to the end of the function
-    j    endif_1096         # gen_if: done so skip the other branches
-next_1097:
-endif_1096:
+    j    endif_1291         # gen_if: done so skip the other branches
+next_1292:
+endif_1291:
     li   a0, 1              # gen_value: the number 1
     sw   a0, 4(sp)          # gen_binary: keep the left side of SHL
     lw   a0, 0(sp)          # gen_value: load side_log2
@@ -19554,7 +23049,6 @@ endif_1096:
     sll  a0, t0, a0         # gen_binary: move the bits of left up by right places
     j    texture_slot.groups_end# gen_return: go to the end of the function
 texture_slot.groups_end:
-    lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -19564,13 +23058,7 @@ texture_slot.most_bytes:
     sw   ra, 76(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input width_log2
     sw   a1, 4(sp)          # gen_function: store the input height_log2
-    li   a0, 2              # gen_value: the number 2
-    mv   t0, a0             # gen_binary: keep the left side of * in t0
-    li   a0, 64             # gen_value: the number 64
-    mul  a0, t0, a0         # gen_binary: left * right
-    mv   t0, a0             # gen_binary: keep the left side of * in t0
-    li   a0, 32             # gen_value: the number 32
-    mul  a0, t0, a0         # gen_binary: left * right
+    li   a0, 4096           # gen_math: the answer worked out while compiling
     sw   a0, 8(sp)          # gen_binary: keep the left side of *
     lw   a0, 0(sp)          # gen_value: load width_log2
     sw   a0, 12(sp)         # gen_call: keep input 1
@@ -19619,52 +23107,52 @@ texture_slot.texture_ok:
     lw   a0, 0(t0)          # gen_field: load gpu_constants.SMALLEST_SIDE_LOG2
     lw   t0, 16(sp)         # gen_binary: get the left side of < back
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-    bnez a0, skip_1100      # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1295      # gen_binary: left is true so the right side of or is skipped
     lw   a0, 8(sp)          # gen_value: load width_log2
     sw   a0, 20(sp)         # gen_binary: keep the left side of >
     la   t0, gpu_constants.BIGGEST_SIDE_LOG2# gen_field: the address of gpu_constants.BIGGEST_SIDE_LOG2
     lw   a0, 0(t0)          # gen_field: load gpu_constants.BIGGEST_SIDE_LOG2
     lw   t0, 20(sp)         # gen_binary: get the left side of > back
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-skip_1100:
-    beqz a0, next_1099      # gen_branch_false: false so jump
+skip_1295:
+    beqz a0, next_1294      # gen_branch_false: false so jump
     li   a0, 0              # gen_value: false
     j    texture_slot.texture_ok_end# gen_return: go to the end of the function
-    j    endif_1098         # gen_if: done so skip the other branches
-next_1099:
-endif_1098:
+    j    endif_1293         # gen_if: done so skip the other branches
+next_1294:
+endif_1293:
     lw   a0, 12(sp)         # gen_value: load height_log2
     sw   a0, 24(sp)         # gen_binary: keep the left side of <
     la   t0, gpu_constants.SMALLEST_SIDE_LOG2# gen_field: the address of gpu_constants.SMALLEST_SIDE_LOG2
     lw   a0, 0(t0)          # gen_field: load gpu_constants.SMALLEST_SIDE_LOG2
     lw   t0, 24(sp)         # gen_binary: get the left side of < back
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-    bnez a0, skip_1103      # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1298      # gen_binary: left is true so the right side of or is skipped
     lw   a0, 12(sp)         # gen_value: load height_log2
     sw   a0, 28(sp)         # gen_binary: keep the left side of >
     la   t0, gpu_constants.BIGGEST_SIDE_LOG2# gen_field: the address of gpu_constants.BIGGEST_SIDE_LOG2
     lw   a0, 0(t0)          # gen_field: load gpu_constants.BIGGEST_SIDE_LOG2
     lw   t0, 28(sp)         # gen_binary: get the left side of > back
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-skip_1103:
-    beqz a0, next_1102      # gen_branch_false: false so jump
+skip_1298:
+    beqz a0, next_1297      # gen_branch_false: false so jump
     li   a0, 0              # gen_value: false
     j    texture_slot.texture_ok_end# gen_return: go to the end of the function
-    j    endif_1101         # gen_if: done so skip the other branches
-next_1102:
-endif_1101:
+    j    endif_1296         # gen_if: done so skip the other branches
+next_1297:
+endif_1296:
     lw   a0, 0(sp)          # gen_value: load address
     mv   t0, a0             # gen_binary: keep the left side of AND in t0
     li   a0, 31             # gen_value: the number 31
     and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, next_1105   # gen_branch_false: jump when != is false
+    beq t0, a0, next_1300   # gen_branch_false: jump when != is false
     li   a0, 0              # gen_value: false
     j    texture_slot.texture_ok_end# gen_return: go to the end of the function
-    j    endif_1104         # gen_if: done so skip the other branches
-next_1105:
-endif_1104:
+    j    endif_1299         # gen_if: done so skip the other branches
+next_1300:
+endif_1299:
     lw   a0, 0(sp)          # gen_value: load address
     sw   a0, 32(sp)         # gen_call: keep input 1
     lw   a0, 8(sp)          # gen_value: load width_log2
@@ -19695,13 +23183,13 @@ texture_slot.handler:
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 0              # gen_value: the number 0
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-    bnez a0, skip_1109      # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1304      # gen_binary: left is true so the right side of or is skipped
     lw   a0, 0(sp)          # gen_value: load slot
     mv   t0, a0             # gen_binary: keep the left side of > in t0
     li   a0, 255            # gen_value: the number 255
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-skip_1109:
-    bnez a0, skip_1108      # gen_binary: left is true so the right side of or is skipped
+skip_1304:
+    bnez a0, skip_1303      # gen_binary: left is true so the right side of or is skipped
     lw   a0, 4(sp)          # gen_value: load address
     sw   a0, 12(sp)         # gen_call: keep input 1
     lw   a0, 8(sp)          # gen_value: load settings
@@ -19713,8 +23201,8 @@ skip_1109:
     li   a0, 0              # gen_value: false
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_1108:
-    beqz a0, next_1107      # gen_branch_false: false so jump
+skip_1303:
+    beqz a0, next_1302      # gen_branch_false: false so jump
     la   a0, texture_slot.refused# gen_value: the address of refused
     lw   a0, 0(a0)          # gen_value: load refused
     mv   t0, a0             # gen_binary: keep the left side of + in t0
@@ -19722,7 +23210,7 @@ skip_1108:
     add  a0, t0, a0         # gen_binary: left + right
     la   t0, texture_slot.refused# gen_assign: the address of refused
     sw   a0, 0(t0)          # gen_assign: store it in refused
-    la   a0, str_1110       # gen_wide_value: the address of the string
+    la   a0, str_1305       # gen_wide_value: the address of the string
     li   a1, 30             # gen_wide_value: how many letters it has
     sw   a0, 20(sp)         # gen_call: keep the low half of input 1
     sw   a1, 24(sp)         # gen_call: keep the high half of input 1
@@ -19735,9 +23223,9 @@ skip_1108:
     call print.num          # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
     j    texture_slot.handler_end# gen_return: go to the end of the function
-    j    endif_1106         # gen_if: done so skip the other branches
-next_1107:
-endif_1106:
+    j    endif_1301         # gen_if: done so skip the other branches
+next_1302:
+endif_1301:
     la   t0, gpu_constants.TEXTURE_BASE_REG# gen_field: the address of gpu_constants.TEXTURE_BASE_REG
     lw   a0, 0(t0)          # gen_field: load gpu_constants.TEXTURE_BASE_REG
     sw   a0, 32(sp)         # gen_call: keep input 1
@@ -19794,7 +23282,7 @@ gpu_stats.handler:
     li   a0, 0              # gen_value: the number 0
     sub  a0, t0, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
-    bnez a0, skip_1113      # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1308      # gen_binary: left is true so the right side of or is skipped
     mv   a0, s1             # gen_value: address from its register
     sw   a0, 24(sp)         # gen_call: keep input 1
     mv   a0, s2             # gen_value: bytes from its register
@@ -19806,9 +23294,9 @@ gpu_stats.handler:
     li   a0, 0              # gen_value: false
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_1113:
-    beqz a0, next_1112      # gen_branch_false: false so jump
-    la   a0, str_1114       # gen_wide_value: the address of the string
+skip_1308:
+    beqz a0, next_1307      # gen_branch_false: false so jump
+    la   a0, str_1309       # gen_wide_value: the address of the string
     li   a1, 26             # gen_wide_value: how many letters it has
     sw   a0, 32(sp)         # gen_call: keep the low half of input 1
     sw   a1, 36(sp)         # gen_call: keep the high half of input 1
@@ -19816,17 +23304,17 @@ skip_1113:
     lw   a1, 36(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
     j    gpu_stats.handler_end# gen_return: go to the end of the function
-    j    endif_1111         # gen_if: done so skip the other branches
-next_1112:
-endif_1111:
+    j    endif_1306         # gen_if: done so skip the other branches
+next_1307:
+endif_1306:
     mv   a0, s1             # gen_value: address from its register
     sw   a0, 40(sp)         # gen_declare: store it in into
     li   a0, 0              # gen_value: the number 0
     mv   s3, a0             # gen_declare: i lives in this register
-for_1115:
+for_1310:
     la   t0, gpu_constants.STATS_WORDS# gen_field: the address of gpu_constants.STATS_WORDS
     lw   a0, 0(t0)          # gen_field: load gpu_constants.STATS_WORDS
-    bge s3, a0, endfor_1116 # gen_branch_false: jump when < is false
+    bge s3, a0, endfor_1311 # gen_branch_false: jump when < is false
     lw   a0, 40(sp)         # gen_value: load into
     sw   a0, 48(sp)         # gen_address: keep where item 0 is
     mv   a0, s3             # gen_value: i from its register
@@ -19840,10 +23328,10 @@ for_1115:
     call gpu_profiler.stat  # gen_call: the answer comes back in a0
     lw   t0, 52(sp)         # gen_assign_index: the address back into t0
     sw   a0, 0(t0)          # gen_assign_index: store it in the item
-step_1117:
+step_1312:
     addi s3, s3, 1          # gen_register_addi: add straight from the register
-    j    for_1115           # gen_for: go check again
-endfor_1116:
+    j    for_1310           # gen_for: go check again
+endfor_1311:
 gpu_stats.handler_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
@@ -19905,7 +23393,7 @@ load_file.handler:
     mv   s3, a2             # gen_function: the input dest lives in this register
     mv   s4, a3             # gen_function: the input room lives in this register
     call background_load.busy# gen_call: the answer comes back in a0
-    beqz a0, next_1119      # gen_branch_false: false so jump
+    beqz a0, next_1314      # gen_branch_false: false so jump
     li   a0, 0              # gen_value: the number 0
     sw   a0, 52(sp)         # gen_binary: keep the left side of -
     la   t0, kernel_constants.LOAD_RUNNING# gen_field: the address of kernel_constants.LOAD_RUNNING
@@ -19913,9 +23401,9 @@ load_file.handler:
     lw   t0, 52(sp)         # gen_binary: get the left side of - back
     sub  a0, t0, a0         # gen_binary: left - right
     j    load_file.handler_end# gen_return: go to the end of the function
-    j    endif_1118         # gen_if: done so skip the other branches
-next_1119:
-endif_1118:
+    j    endif_1313         # gen_if: done so skip the other branches
+next_1314:
+endif_1313:
     mv   a0, s1             # gen_value: name_address from its register
     sw   a0, 56(sp)         # gen_call: keep input 1
     mv   a0, s2             # gen_value: name_length from its register
@@ -19927,7 +23415,7 @@ endif_1118:
     li   a0, 0              # gen_value: false
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    bnez a0, skip_1122      # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1317      # gen_binary: left is true so the right side of or is skipped
     mv   a0, s3             # gen_value: dest from its register
     sw   a0, 64(sp)         # gen_call: keep input 1
     mv   a0, s4             # gen_value: room from its register
@@ -19939,8 +23427,8 @@ endif_1118:
     li   a0, 0              # gen_value: false
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_1122:
-    beqz a0, next_1121      # gen_branch_false: false so jump
+skip_1317:
+    beqz a0, next_1316      # gen_branch_false: false so jump
     li   a0, 0              # gen_value: the number 0
     sw   a0, 72(sp)         # gen_binary: keep the left side of -
     la   t0, kernel_constants.BAD_ADDRESS# gen_field: the address of kernel_constants.BAD_ADDRESS
@@ -19948,17 +23436,17 @@ skip_1122:
     lw   t0, 72(sp)         # gen_binary: get the left side of - back
     sub  a0, t0, a0         # gen_binary: left - right
     j    load_file.handler_end# gen_return: go to the end of the function
-    j    endif_1120         # gen_if: done so skip the other branches
-next_1121:
-endif_1120:
+    j    endif_1315         # gen_if: done so skip the other branches
+next_1316:
+endif_1315:
     li   a0, 1              # gen_value: the number 1
     slt  a0, s2, a0         # gen_binary: 1 if left < right
-    bnez a0, skip_1125      # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1320      # gen_binary: left is true so the right side of or is skipped
     la   t0, kernel_constants.FILE_NAME_LETTERS# gen_field: the address of kernel_constants.FILE_NAME_LETTERS
     lw   a0, 0(t0)          # gen_field: load kernel_constants.FILE_NAME_LETTERS
     slt  a0, a0, s2         # gen_binary: 1 if left > right
-skip_1125:
-    beqz a0, next_1124      # gen_branch_false: false so jump
+skip_1320:
+    beqz a0, next_1319      # gen_branch_false: false so jump
     li   a0, 0              # gen_value: the number 0
     sw   a0, 76(sp)         # gen_binary: keep the left side of -
     la   t0, fat32_constants.BAD_NAME# gen_field: the address of fat32_constants.BAD_NAME
@@ -19966,9 +23454,9 @@ skip_1125:
     lw   t0, 76(sp)         # gen_binary: get the left side of - back
     sub  a0, t0, a0         # gen_binary: left - right
     j    load_file.handler_end# gen_return: go to the end of the function
-    j    endif_1123         # gen_if: done so skip the other branches
-next_1124:
-endif_1123:
+    j    endif_1318         # gen_if: done so skip the other branches
+next_1319:
+endif_1318:
     mv   a0, s1             # gen_value: name_address from its register
     sw   a0, 80(sp)         # gen_call: keep input 1
     mv   a0, s2             # gen_value: name_length from its register
@@ -19981,10 +23469,10 @@ endif_1123:
     addi t0, sp, 96         # gen_zero_bytes: where reader starts
     li   t1, 156            # gen_zero_bytes: how many bytes it is
     add  t1, t0, t1         # gen_zero_bytes: where it ends
-zero_1126:
+zero_1321:
     sb   zero, 0(t0)        # gen_zero_bytes: one byte to 0
     addi t0, t0, 1          # gen_zero_bytes: the next byte
-    bltu t0, t1, zero_1126  # gen_zero_bytes: again until the end
+    bltu t0, t1, zero_1321  # gen_zero_bytes: again until the end
     la   t0, fat32_constants.GAME_CARD# gen_field: the address of fat32_constants.GAME_CARD
     lw   a0, 0(t0)          # gen_field: load fat32_constants.GAME_CARD
     sw   a0, 252(sp)        # gen_call: keep input 1
@@ -20007,15 +23495,15 @@ zero_1126:
     mv   s5, a0             # gen_declare: result lives in this register
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
-    beq s5, a0, next_1128   # gen_branch_false: jump when != is false
+    beq s5, a0, next_1323   # gen_branch_false: jump when != is false
     li   a0, 0              # gen_value: the number 0
     sub  a0, a0, s5         # gen_binary: left - right
     j    load_file.handler_end# gen_return: go to the end of the function
-    j    endif_1127         # gen_if: done so skip the other branches
-next_1128:
-endif_1127:
+    j    endif_1322         # gen_if: done so skip the other branches
+next_1323:
+endif_1322:
     lw   a0, 108(sp)        # gen_field: load the field size
-    bge s4, a0, next_1130   # gen_branch_false: jump when > is false
+    bge s4, a0, next_1325   # gen_branch_false: jump when > is false
     li   a0, 0              # gen_value: the number 0
     sw   a0, 280(sp)        # gen_binary: keep the left side of -
     la   t0, fat32_constants.TOO_BIG# gen_field: the address of fat32_constants.TOO_BIG
@@ -20023,17 +23511,17 @@ endif_1127:
     lw   t0, 280(sp)        # gen_binary: get the left side of - back
     sub  a0, t0, a0         # gen_binary: left - right
     j    load_file.handler_end# gen_return: go to the end of the function
-    j    endif_1129         # gen_if: done so skip the other branches
-next_1130:
-endif_1129:
-while_1131:
+    j    endif_1324         # gen_if: done so skip the other branches
+next_1325:
+endif_1324:
+while_1326:
     addi a0, sp, 96         # gen_unary: the address of reader
     sw   a0, 284(sp)        # gen_call: keep input 1
     lw   a0, 284(sp)        # gen_call: input 1 into a0
     call fat32.finished     # gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
-    bne t0, a0, endwhile_1132# gen_branch_false: jump when == is false
+    bne t0, a0, endwhile_1327# gen_branch_false: jump when == is false
     addi a0, sp, 96         # gen_unary: the address of reader
     sw   a0, 288(sp)        # gen_call: keep input 1
     mv   a0, s3             # gen_value: dest from its register
@@ -20044,17 +23532,17 @@ while_1131:
     mv   s5, a0             # gen_assign: keep it in result
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
-    beq s5, a0, next_1134   # gen_branch_false: jump when != is false
+    beq s5, a0, next_1329   # gen_branch_false: jump when != is false
     li   a0, 0              # gen_value: the number 0
     sub  a0, a0, s5         # gen_binary: left - right
     j    load_file.handler_end# gen_return: go to the end of the function
-    j    endif_1133         # gen_if: done so skip the other branches
-next_1134:
-endif_1133:
+    j    endif_1328         # gen_if: done so skip the other branches
+next_1329:
+endif_1328:
     call timer.handler      # gen_call: the answer comes back in a0
     call external.handler   # gen_call: the answer comes back in a0
-    j    while_1131         # gen_while: go check again
-endwhile_1132:
+    j    while_1326         # gen_while: go check again
+endwhile_1327:
     lw   a0, 108(sp)        # gen_field: load the field size
     j    load_file.handler_end# gen_return: go to the end of the function
 load_file.handler_end:
@@ -20094,7 +23582,7 @@ load_start.handler:
     li   a0, 0              # gen_value: false
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-    bnez a0, skip_1137      # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1332      # gen_binary: left is true so the right side of or is skipped
     lw   a0, 8(sp)          # gen_value: load dest
     sw   a0, 24(sp)         # gen_call: keep input 1
     lw   a0, 12(sp)         # gen_value: load room
@@ -20106,8 +23594,8 @@ load_start.handler:
     li   a0, 0              # gen_value: false
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_1137:
-    beqz a0, next_1136      # gen_branch_false: false so jump
+skip_1332:
+    beqz a0, next_1331      # gen_branch_false: false so jump
     li   a0, 0              # gen_value: the number 0
     sw   a0, 32(sp)         # gen_binary: keep the left side of -
     la   t0, kernel_constants.BAD_ADDRESS# gen_field: the address of kernel_constants.BAD_ADDRESS
@@ -20115,22 +23603,22 @@ skip_1137:
     lw   t0, 32(sp)         # gen_binary: get the left side of - back
     sub  a0, t0, a0         # gen_binary: left - right
     j    load_start.handler_end# gen_return: go to the end of the function
-    j    endif_1135         # gen_if: done so skip the other branches
-next_1136:
-endif_1135:
+    j    endif_1330         # gen_if: done so skip the other branches
+next_1331:
+endif_1330:
     lw   a0, 4(sp)          # gen_value: load name_length
     mv   t0, a0             # gen_binary: keep the left side of < in t0
     li   a0, 1              # gen_value: the number 1
     slt  a0, t0, a0         # gen_binary: 1 if left < right
-    bnez a0, skip_1140      # gen_binary: left is true so the right side of or is skipped
+    bnez a0, skip_1335      # gen_binary: left is true so the right side of or is skipped
     lw   a0, 4(sp)          # gen_value: load name_length
     sw   a0, 36(sp)         # gen_binary: keep the left side of >
     la   t0, kernel_constants.FILE_NAME_LETTERS# gen_field: the address of kernel_constants.FILE_NAME_LETTERS
     lw   a0, 0(t0)          # gen_field: load kernel_constants.FILE_NAME_LETTERS
     lw   t0, 36(sp)         # gen_binary: get the left side of > back
     slt  a0, a0, t0         # gen_binary: 1 if left > right
-skip_1140:
-    beqz a0, next_1139      # gen_branch_false: false so jump
+skip_1335:
+    beqz a0, next_1334      # gen_branch_false: false so jump
     li   a0, 0              # gen_value: the number 0
     sw   a0, 40(sp)         # gen_binary: keep the left side of -
     la   t0, fat32_constants.BAD_NAME# gen_field: the address of fat32_constants.BAD_NAME
@@ -20138,9 +23626,9 @@ skip_1140:
     lw   t0, 40(sp)         # gen_binary: get the left side of - back
     sub  a0, t0, a0         # gen_binary: left - right
     j    load_start.handler_end# gen_return: go to the end of the function
-    j    endif_1138         # gen_if: done so skip the other branches
-next_1139:
-endif_1138:
+    j    endif_1333         # gen_if: done so skip the other branches
+next_1334:
+endif_1333:
     lw   a0, 0(sp)          # gen_value: load name_address
     sw   a0, 44(sp)         # gen_call: keep input 1
     lw   a0, 4(sp)          # gen_value: load name_length
@@ -20193,27 +23681,27 @@ load_done.handler:
     la   t0, load_constants.FINISHED# gen_field: the address of load_constants.FINISHED
     lw   a0, 0(t0)          # gen_field: load load_constants.FINISHED
     lw   t0, 4(sp)          # gen_binary: get the left side of == back
-    bne t0, a0, next_1142   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1337   # gen_branch_false: jump when == is false
     li   a0, 1              # gen_value: the number 1
     j    load_done.handler_end# gen_return: go to the end of the function
-    j    endif_1141         # gen_if: done so skip the other branches
-next_1142:
+    j    endif_1336         # gen_if: done so skip the other branches
+next_1337:
     lw   a0, 0(sp)          # gen_value: load now
     sw   a0, 8(sp)          # gen_binary: keep the left side of ==
     la   t0, load_constants.BUSY# gen_field: the address of load_constants.BUSY
     lw   a0, 0(t0)          # gen_field: load load_constants.BUSY
     lw   t0, 8(sp)          # gen_binary: get the left side of == back
-    bne t0, a0, next_1143   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1338   # gen_branch_false: jump when == is false
     li   a0, 0              # gen_value: the number 0
     j    load_done.handler_end# gen_return: go to the end of the function
-    j    endif_1141         # gen_if: done so skip the other branches
-next_1143:
+    j    endif_1336         # gen_if: done so skip the other branches
+next_1338:
     lw   a0, 0(sp)          # gen_value: load now
     sw   a0, 12(sp)         # gen_binary: keep the left side of ==
     la   t0, load_constants.IDLE# gen_field: the address of load_constants.IDLE
     lw   a0, 0(t0)          # gen_field: load load_constants.IDLE
     lw   t0, 12(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1144   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1339   # gen_branch_false: jump when == is false
     li   a0, 0              # gen_value: the number 0
     sw   a0, 16(sp)         # gen_binary: keep the left side of -
     la   t0, kernel_constants.NO_LOAD# gen_field: the address of kernel_constants.NO_LOAD
@@ -20221,14 +23709,798 @@ next_1143:
     lw   t0, 16(sp)         # gen_binary: get the left side of - back
     sub  a0, t0, a0         # gen_binary: left - right
     j    load_done.handler_end# gen_return: go to the end of the function
-    j    endif_1141         # gen_if: done so skip the other branches
-next_1144:
-endif_1141:
+    j    endif_1336         # gen_if: done so skip the other branches
+next_1339:
+endif_1336:
     lw   a0, 0(sp)          # gen_value: load now
     j    load_done.handler_end# gen_return: go to the end of the function
 load_done.handler_end:
     lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.section .data
+
+.section .text
+
+.globl sound_play.handler
+sound_play.handler:
+    addi sp, sp, -400       # gen_function: take the stack chunk
+    sw   ra, 396(sp)        # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input address
+    sw   a1, 4(sp)          # gen_function: store the input volume
+    sw   a2, 8(sp)          # gen_function: store the input looping
+    lw   a0, 0(sp)          # gen_value: load address
+    mv   t0, a0             # gen_binary: keep the left side of AND in t0
+    li   a0, 3              # gen_value: the number 3
+    and  a0, t0, a0         # gen_binary: keep the bits that are 1 in both
+    mv   t0, a0             # gen_binary: keep the left side of != in t0
+    li   a0, 0              # gen_value: the number 0
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+    bnez a0, skip_1342      # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 0(sp)          # gen_value: load address
+    sw   a0, 12(sp)         # gen_call: keep input 1
+    la   t0, sound_constants.SND_HEADER_BYTES# gen_field: the address of sound_constants.SND_HEADER_BYTES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_HEADER_BYTES
+    sw   a0, 16(sp)         # gen_call: keep input 2
+    lw   a0, 12(sp)         # gen_call: input 1 into a0
+    lw   a1, 16(sp)         # gen_call: input 2 into a1
+    call launcher.game_owns # gen_call: the answer comes back in a0
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: false
+    sub  a0, t0, a0         # gen_binary: left - right
+    seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
+skip_1342:
+    beqz a0, next_1341      # gen_branch_false: false so jump
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 20(sp)         # gen_binary: keep the left side of -
+    la   t0, sound_constants.BAD_SOUND_ADDRESS# gen_field: the address of sound_constants.BAD_SOUND_ADDRESS
+    lw   a0, 0(t0)          # gen_field: load sound_constants.BAD_SOUND_ADDRESS
+    lw   t0, 20(sp)         # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    sound_play.handler_end# gen_return: go to the end of the function
+    j    endif_1340         # gen_if: done so skip the other branches
+next_1341:
+endif_1340:
+    lw   a0, 0(sp)          # gen_value: load address
+    sw   a0, 24(sp)         # gen_declare: store it in header
+    lw   a0, 24(sp)         # gen_value: load header
+    sw   a0, 28(sp)         # gen_address: keep where item 0 is
+    li   a0, 0              # gen_value: the number 0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 28(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 32(sp)         # gen_binary: keep the left side of !=
+    la   t0, sound_constants.SND_TAG# gen_field: the address of sound_constants.SND_TAG
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_TAG
+    lw   t0, 32(sp)         # gen_binary: get the left side of != back
+    beq t0, a0, next_1344   # gen_branch_false: jump when != is false
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 36(sp)         # gen_binary: keep the left side of -
+    la   t0, sound_constants.NOT_A_SOUND# gen_field: the address of sound_constants.NOT_A_SOUND
+    lw   a0, 0(t0)          # gen_field: load sound_constants.NOT_A_SOUND
+    lw   t0, 36(sp)         # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    sound_play.handler_end# gen_return: go to the end of the function
+    j    endif_1343         # gen_if: done so skip the other branches
+next_1344:
+endif_1343:
+    lw   a0, 24(sp)         # gen_value: load header
+    sw   a0, 40(sp)         # gen_address: keep where item 0 is
+    li   a0, 5              # gen_value: the number 5
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 40(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 44(sp)         # gen_declare: store it in channels
+    lw   a0, 24(sp)         # gen_value: load header
+    sw   a0, 48(sp)         # gen_address: keep where item 0 is
+    li   a0, 1              # gen_value: the number 1
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 48(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 52(sp)         # gen_binary: keep the left side of !=
+    la   t0, sound_constants.SND_VERSION# gen_field: the address of sound_constants.SND_VERSION
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_VERSION
+    lw   t0, 52(sp)         # gen_binary: get the left side of != back
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+    bnez a0, skip_1349      # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 24(sp)         # gen_value: load header
+    sw   a0, 56(sp)         # gen_address: keep where item 0 is
+    li   a0, 4              # gen_value: the number 4
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 56(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 60(sp)         # gen_binary: keep the left side of !=
+    la   t0, sound_constants.SND_RATE# gen_field: the address of sound_constants.SND_RATE
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_RATE
+    lw   t0, 60(sp)         # gen_binary: get the left side of != back
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+skip_1349:
+    bnez a0, skip_1348      # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 44(sp)         # gen_value: load channels
+    mv   t0, a0             # gen_binary: keep the left side of != in t0
+    li   a0, 1              # gen_value: the number 1
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+    beqz a0, skip_1350      # gen_binary: left is false so the right side of and is skipped
+    lw   a0, 44(sp)         # gen_value: load channels
+    mv   t0, a0             # gen_binary: keep the left side of != in t0
+    li   a0, 2              # gen_value: the number 2
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+skip_1350:
+skip_1348:
+    bnez a0, skip_1347      # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 24(sp)         # gen_value: load header
+    sw   a0, 64(sp)         # gen_address: keep where item 0 is
+    li   a0, 6              # gen_value: the number 6
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 64(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of != in t0
+    li   a0, 16             # gen_value: the number 16
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+skip_1347:
+    beqz a0, next_1346      # gen_branch_false: false so jump
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 68(sp)         # gen_binary: keep the left side of -
+    la   t0, sound_constants.SOUND_FORMAT# gen_field: the address of sound_constants.SOUND_FORMAT
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SOUND_FORMAT
+    lw   t0, 68(sp)         # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    sound_play.handler_end# gen_return: go to the end of the function
+    j    endif_1345         # gen_if: done so skip the other branches
+next_1346:
+endif_1345:
+    lw   a0, 24(sp)         # gen_value: load header
+    sw   a0, 72(sp)         # gen_address: keep where item 0 is
+    li   a0, 3              # gen_value: the number 3
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 72(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 76(sp)         # gen_declare: store it in samples
+    lw   a0, 76(sp)         # gen_value: load samples
+    mv   t0, a0             # gen_binary: keep the left side of * in t0
+    lw   a0, 44(sp)         # gen_value: load channels
+    mul  a0, t0, a0         # gen_binary: left * right
+    mv   t0, a0             # gen_binary: keep the left side of * in t0
+    li   a0, 2              # gen_value: the number 2
+    mul  a0, t0, a0         # gen_binary: left * right
+    sw   a0, 80(sp)         # gen_declare: store it in bytes
+    lw   a0, 76(sp)         # gen_value: load samples
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 1              # gen_value: the number 1
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    bnez a0, skip_1354      # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 24(sp)         # gen_value: load header
+    sw   a0, 84(sp)         # gen_address: keep where item 0 is
+    li   a0, 2              # gen_value: the number 2
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 84(sp)         # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of != in t0
+    lw   a0, 80(sp)         # gen_value: load bytes
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+skip_1354:
+    bnez a0, skip_1353      # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 0(sp)          # gen_value: load address
+    sw   a0, 88(sp)         # gen_call: keep input 1
+    la   t0, sound_constants.SND_HEADER_BYTES# gen_field: the address of sound_constants.SND_HEADER_BYTES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_HEADER_BYTES
+    mv   t0, a0             # gen_binary: keep the left side of + in t0
+    lw   a0, 80(sp)         # gen_value: load bytes
+    add  a0, t0, a0         # gen_binary: left + right
+    sw   a0, 92(sp)         # gen_call: keep input 2
+    lw   a0, 88(sp)         # gen_call: input 1 into a0
+    lw   a1, 92(sp)         # gen_call: input 2 into a1
+    call launcher.game_owns # gen_call: the answer comes back in a0
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: false
+    sub  a0, t0, a0         # gen_binary: left - right
+    seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
+skip_1353:
+    beqz a0, next_1352      # gen_branch_false: false so jump
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 96(sp)         # gen_binary: keep the left side of -
+    la   t0, sound_constants.BAD_SOUND_ADDRESS# gen_field: the address of sound_constants.BAD_SOUND_ADDRESS
+    lw   a0, 0(t0)          # gen_field: load sound_constants.BAD_SOUND_ADDRESS
+    lw   t0, 96(sp)         # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    sound_play.handler_end# gen_return: go to the end of the function
+    j    endif_1351         # gen_if: done so skip the other branches
+next_1352:
+endif_1351:
+    lw   a0, 0(sp)          # gen_value: load address
+    sw   a0, 100(sp)        # gen_binary: keep the left side of +
+    la   t0, sound_constants.SND_HEADER_BYTES# gen_field: the address of sound_constants.SND_HEADER_BYTES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_HEADER_BYTES
+    lw   t0, 100(sp)        # gen_binary: get the left side of + back
+    add  a0, t0, a0         # gen_binary: left + right
+    sw   a0, 104(sp)        # gen_call: keep input 1
+    lw   a0, 76(sp)         # gen_value: load samples
+    sw   a0, 108(sp)        # gen_call: keep input 2
+    lw   a0, 44(sp)         # gen_value: load channels
+    sw   a0, 112(sp)        # gen_call: keep input 3
+    lw   a0, 4(sp)          # gen_value: load volume
+    sw   a0, 116(sp)        # gen_call: keep input 4
+    lw   a0, 8(sp)          # gen_value: load looping
+    mv   t0, a0             # gen_binary: keep the left side of != in t0
+    li   a0, 0              # gen_value: the number 0
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+    sw   a0, 120(sp)        # gen_call: keep input 5
+    lw   a0, 104(sp)        # gen_call: input 1 into a0
+    lw   a1, 108(sp)        # gen_call: input 2 into a1
+    lw   a2, 112(sp)        # gen_call: input 3 into a2
+    lw   a3, 116(sp)        # gen_call: input 4 into a3
+    lw   a4, 120(sp)        # gen_call: input 5 into a4
+    call mixer.start_sound  # gen_call: the answer comes back in a0
+    sw   a0, 124(sp)        # gen_declare: store it in voice
+    call mixer.begin        # gen_call: the answer comes back in a0
+    call timer.sound_on     # gen_call: the answer comes back in a0
+    lw   a0, 124(sp)        # gen_value: load voice
+    j    sound_play.handler_end# gen_return: go to the end of the function
+sound_play.handler_end:
+    lw   ra, 396(sp)        # gen_function: load the return address back
+    addi sp, sp, 400        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.section .data
+
+.section .text
+
+.globl sound_stop.handler
+sound_stop.handler:
+    addi sp, sp, -48        # gen_function: take the stack chunk
+    sw   ra, 44(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input voice
+    lw   a0, 0(sp)          # gen_value: load voice
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 0              # gen_value: the number 0
+    bge t0, a0, next_1356   # gen_branch_false: jump when < is false
+    call mixer.stop_all     # gen_call: the answer comes back in a0
+    j    endif_1355         # gen_if: done so skip the other branches
+next_1356:
+    lw   a0, 0(sp)          # gen_value: load voice
+    sw   a0, 4(sp)          # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_call: input 1 into a0
+    call mixer.stop_voice   # gen_call: the answer comes back in a0
+endif_1355:
+    call mixer.take_stream_over# gen_call: the answer comes back in a0
+    beqz a0, next_1358      # gen_branch_false: false so jump
+    call background_load.cancel# gen_call: the answer comes back in a0
+    j    endif_1357         # gen_if: done so skip the other branches
+next_1358:
+endif_1357:
+sound_stop.handler_end:
+    lw   ra, 44(sp)         # gen_function: load the return address back
+    addi sp, sp, 48         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.section .data
+
+.section .text
+
+.globl sound_volume.handler
+sound_volume.handler:
+    addi sp, sp, -64        # gen_function: take the stack chunk
+    sw   ra, 60(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input voice
+    sw   a1, 4(sp)          # gen_function: store the input volume
+    lw   a0, 0(sp)          # gen_value: load voice
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 0              # gen_value: the number 0
+    bge t0, a0, next_1360   # gen_branch_false: jump when < is false
+    lw   a0, 4(sp)          # gen_value: load volume
+    sw   a0, 8(sp)          # gen_call: keep input 1
+    lw   a0, 8(sp)          # gen_call: input 1 into a0
+    call mixer.set_master   # gen_call: the answer comes back in a0
+    j    sound_volume.handler_end# gen_return: go to the end of the function
+    j    endif_1359         # gen_if: done so skip the other branches
+next_1360:
+endif_1359:
+    lw   a0, 0(sp)          # gen_value: load voice
+    sw   a0, 12(sp)         # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load volume
+    sw   a0, 16(sp)         # gen_call: keep input 2
+    lw   a0, 12(sp)         # gen_call: input 1 into a0
+    lw   a1, 16(sp)         # gen_call: input 2 into a1
+    call mixer.set_voice_volume# gen_call: the answer comes back in a0
+sound_volume.handler_end:
+    lw   ra, 60(sp)         # gen_function: load the return address back
+    addi sp, sp, 64         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.section .data
+
+.section .text
+
+.globl sound_fade.handler
+sound_fade.handler:
+    addi sp, sp, -80        # gen_function: take the stack chunk
+    sw   ra, 76(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input voice
+    sw   a1, 4(sp)          # gen_function: store the input volume
+    sw   a2, 8(sp)          # gen_function: store the input ms
+    lw   a0, 0(sp)          # gen_value: load voice
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 0              # gen_value: the number 0
+    bge t0, a0, next_1362   # gen_branch_false: jump when < is false
+    lw   a0, 4(sp)          # gen_value: load volume
+    sw   a0, 12(sp)         # gen_call: keep input 1
+    lw   a0, 8(sp)          # gen_value: load ms
+    sw   a0, 16(sp)         # gen_call: keep input 2
+    lw   a0, 12(sp)         # gen_call: input 1 into a0
+    lw   a1, 16(sp)         # gen_call: input 2 into a1
+    call mixer.fade_master  # gen_call: the answer comes back in a0
+    j    sound_fade.handler_end# gen_return: go to the end of the function
+    j    endif_1361         # gen_if: done so skip the other branches
+next_1362:
+endif_1361:
+    lw   a0, 0(sp)          # gen_value: load voice
+    sw   a0, 20(sp)         # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load volume
+    sw   a0, 24(sp)         # gen_call: keep input 2
+    lw   a0, 8(sp)          # gen_value: load ms
+    sw   a0, 28(sp)         # gen_call: keep input 3
+    lw   a0, 20(sp)         # gen_call: input 1 into a0
+    lw   a1, 24(sp)         # gen_call: input 2 into a1
+    lw   a2, 28(sp)         # gen_call: input 3 into a2
+    call mixer.fade_voice   # gen_call: the answer comes back in a0
+sound_fade.handler_end:
+    lw   ra, 76(sp)         # gen_function: load the return address back
+    addi sp, sp, 80         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.section .data
+
+.section .text
+
+.globl sound_pan.handler
+sound_pan.handler:
+    addi sp, sp, -48        # gen_function: take the stack chunk
+    sw   ra, 44(sp)         # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input voice
+    sw   a1, 4(sp)          # gen_function: store the input pan
+    lw   a0, 0(sp)          # gen_value: load voice
+    sw   a0, 8(sp)          # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load pan
+    sw   a0, 12(sp)         # gen_call: keep input 2
+    lw   a0, 8(sp)          # gen_call: input 1 into a0
+    lw   a1, 12(sp)         # gen_call: input 2 into a1
+    call mixer.set_voice_pan# gen_call: the answer comes back in a0
+sound_pan.handler_end:
+    lw   ra, 44(sp)         # gen_function: load the return address back
+    addi sp, sp, 48         # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.section .data
+
+.section .text
+
+.globl sound_stream.wait_for_bytes
+sound_stream.wait_for_bytes:
+    addi sp, sp, -112       # gen_function: take the stack chunk
+    sw   ra, 108(sp)        # gen_function: save the return address
+    sw   s1, 0(sp)          # gen_function: save the callers s1
+    sw   s2, 4(sp)          # gen_function: save the callers s2
+    mv   s1, a0             # gen_function: the input want lives in this register
+    call clock.timer_now    # gen_call: the answer comes back in a0
+    sw   a0, 12(sp)         # gen_wide_binary: keep the low half of the left side of +
+    sw   a1, 16(sp)         # gen_wide_binary: keep the high half of the left side of +
+    la   t0, sound_constants.STREAM_WAIT_MS# gen_field: the address of sound_constants.STREAM_WAIT_MS
+    lw   a0, 0(t0)          # gen_field: load sound_constants.STREAM_WAIT_MS
+    srai a1, a0, 31         # gen_cast: the high half is copies of the sign
+    sw   a0, 20(sp)         # gen_wide_binary: keep the low half of the left side of *
+    sw   a1, 24(sp)         # gen_wide_binary: keep the high half of the left side of *
+    call clock.ticks_per_ms # gen_call: the answer comes back in a0
+    srai a1, a0, 31         # gen_cast: the high half is copies of the sign
+    lw   t0, 20(sp)         # gen_wide_binary: the low half of the left side back
+    lw   t1, 24(sp)         # gen_wide_binary: the high half of the left side back
+    mul  t2, t1, a0         # gen_wide_binary: left high * right low
+    mul  t3, t0, a1         # gen_wide_binary: left low * right high
+    add  t2, t2, t3         # gen_wide_binary: add those two
+    mulhu t3, t0, a0        # gen_wide_binary: what left low * right low spills over
+    add  t2, t2, t3         # gen_wide_binary: add that too
+    mul  a0, t0, a0         # gen_wide_binary: the low half is left low * right low
+    mv   a1, t2             # gen_wide_binary: the high half
+    lw   t0, 12(sp)         # gen_wide_binary: the low half of the left side back
+    lw   t1, 16(sp)         # gen_wide_binary: the high half of the left side back
+    add  a0, t0, a0         # gen_wide_binary: add the low halves
+    sltu t2, a0, t0         # gen_wide_binary: 1 if the low halves carried
+    add  a1, t1, a1         # gen_wide_binary: add the high halves
+    add  a1, a1, t2         # gen_wide_binary: add the carry
+    sw   a0, 32(sp)         # gen_declare: store the low half of give_up
+    sw   a1, 36(sp)         # gen_declare: store the high half of give_up
+while_1363:
+    call background_load.landed# gen_call: the answer comes back in a0
+    bge a0, s1, endwhile_1364# gen_branch_false: jump when < is false
+    call background_load.now# gen_call: the answer comes back in a0
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 0              # gen_value: the number 0
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    bnez a0, skip_1367      # gen_binary: left is true so the right side of or is skipped
+    call clock.timer_now    # gen_call: the answer comes back in a0
+    sw   a0, 40(sp)         # gen_wide_compare: keep the low half of the left side of >
+    sw   a1, 44(sp)         # gen_wide_compare: keep the high half of the left side of >
+    lw   a0, 32(sp)         # gen_wide_value: load the low half of give_up
+    lw   a1, 36(sp)         # gen_wide_value: load the high half of give_up
+    lw   t0, 40(sp)         # gen_wide_compare: the low half of the left side back
+    lw   t1, 44(sp)         # gen_wide_compare: the high half of the left side back
+    slt  t2, a1, t1         # gen_wide_compare: 1 if left high > right high
+    sub  t3, t1, a1         # gen_wide_compare: 0 if the high halves are equal
+    seqz t3, t3             # gen_wide_compare: 1 if the high halves are equal
+    sltu t4, a0, t0         # gen_wide_compare: 1 if left low > right low
+    and  t3, t3, t4         # gen_wide_compare: 1 if the highs are equal and left low > right low
+    or   a0, t2, t3         # gen_wide_compare: 1 if left > right
+skip_1367:
+    beqz a0, next_1366      # gen_branch_false: false so jump
+    li   a0, 0              # gen_value: false
+    j    sound_stream.wait_for_bytes_end# gen_return: go to the end of the function
+    j    endif_1365         # gen_if: done so skip the other branches
+next_1366:
+endif_1365:
+    call external.handler   # gen_call: the answer comes back in a0
+    j    while_1363         # gen_while: go check again
+endwhile_1364:
+    li   a0, 1              # gen_value: true
+    j    sound_stream.wait_for_bytes_end# gen_return: go to the end of the function
+sound_stream.wait_for_bytes_end:
+    lw   s1, 0(sp)          # gen_function: give the caller s1 back
+    lw   s2, 4(sp)          # gen_function: give the caller s2 back
+    lw   ra, 108(sp)        # gen_function: load the return address back
+    addi sp, sp, 112        # gen_function: give the stack chunk back
+    ret                     # gen_function: go back to the caller
+
+.globl sound_stream.handler
+sound_stream.handler:
+    addi sp, sp, -576       # gen_function: take the stack chunk
+    sw   ra, 572(sp)        # gen_function: save the return address
+    sw   a0, 0(sp)          # gen_function: store the input name_address
+    sw   a1, 4(sp)          # gen_function: store the input name_length
+    sw   a2, 8(sp)          # gen_function: store the input volume
+    lw   a0, 0(sp)          # gen_value: load name_address
+    sw   a0, 12(sp)         # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load name_length
+    sw   a0, 16(sp)         # gen_call: keep input 2
+    lw   a0, 12(sp)         # gen_call: input 1 into a0
+    lw   a1, 16(sp)         # gen_call: input 2 into a1
+    call launcher.game_owns # gen_call: the answer comes back in a0
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: false
+    bne t0, a0, next_1369   # gen_branch_false: jump when == is false
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 20(sp)         # gen_binary: keep the left side of -
+    la   t0, kernel_constants.BAD_ADDRESS# gen_field: the address of kernel_constants.BAD_ADDRESS
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.BAD_ADDRESS
+    lw   t0, 20(sp)         # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    sound_stream.handler_end# gen_return: go to the end of the function
+    j    endif_1368         # gen_if: done so skip the other branches
+next_1369:
+endif_1368:
+    lw   a0, 4(sp)          # gen_value: load name_length
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 1              # gen_value: the number 1
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    bnez a0, skip_1372      # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 4(sp)          # gen_value: load name_length
+    sw   a0, 24(sp)         # gen_binary: keep the left side of >
+    la   t0, kernel_constants.FILE_NAME_LETTERS# gen_field: the address of kernel_constants.FILE_NAME_LETTERS
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.FILE_NAME_LETTERS
+    lw   t0, 24(sp)         # gen_binary: get the left side of > back
+    slt  a0, a0, t0         # gen_binary: 1 if left > right
+skip_1372:
+    beqz a0, next_1371      # gen_branch_false: false so jump
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 28(sp)         # gen_binary: keep the left side of -
+    la   t0, fat32_constants.BAD_NAME# gen_field: the address of fat32_constants.BAD_NAME
+    lw   a0, 0(t0)          # gen_field: load fat32_constants.BAD_NAME
+    lw   t0, 28(sp)         # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    sound_stream.handler_end# gen_return: go to the end of the function
+    j    endif_1370         # gen_if: done so skip the other branches
+next_1371:
+endif_1370:
+    call background_load.busy# gen_call: the answer comes back in a0
+    beqz a0, next_1374      # gen_branch_false: false so jump
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 32(sp)         # gen_binary: keep the left side of -
+    la   t0, kernel_constants.LOAD_RUNNING# gen_field: the address of kernel_constants.LOAD_RUNNING
+    lw   a0, 0(t0)          # gen_field: load kernel_constants.LOAD_RUNNING
+    lw   t0, 32(sp)         # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    sound_stream.handler_end# gen_return: go to the end of the function
+    j    endif_1373         # gen_if: done so skip the other branches
+next_1374:
+endif_1373:
+    lw   a0, 0(sp)          # gen_value: load name_address
+    sw   a0, 36(sp)         # gen_call: keep input 1
+    lw   a0, 4(sp)          # gen_value: load name_length
+    sw   a0, 40(sp)         # gen_call: keep input 2
+    lw   a0, 36(sp)         # gen_call: input 1 into a0
+    lw   a1, 40(sp)         # gen_call: input 2 into a1
+    call string.make        # gen_call: the answer comes back in a0
+    sw   a0, 48(sp)         # gen_declare: store the low half of name
+    sw   a1, 52(sp)         # gen_declare: store the high half of name
+    la   t0, fat32_constants.GAME_CARD# gen_field: the address of fat32_constants.GAME_CARD
+    lw   a0, 0(t0)          # gen_field: load fat32_constants.GAME_CARD
+    sw   a0, 56(sp)         # gen_call: keep input 1
+    lw   a0, 48(sp)         # gen_wide_value: load the low half of name
+    lw   a1, 52(sp)         # gen_wide_value: load the high half of name
+    sw   a0, 60(sp)         # gen_call: keep the low half of input 1
+    sw   a1, 64(sp)         # gen_call: keep the high half of input 1
+    lw   a0, 60(sp)         # gen_call: the low half of input 1 into a0
+    lw   a1, 64(sp)         # gen_call: the high half of input 1 into a1
+    call launcher.game_path # gen_call: the answer comes back in a0
+    sw   a0, 68(sp)         # gen_call: keep the low half of input 2
+    sw   a1, 72(sp)         # gen_call: keep the high half of input 2
+    la   t0, sound_constants.STREAM_RING_AT# gen_field: the address of sound_constants.STREAM_RING_AT
+    lw   a0, 0(t0)          # gen_field: load sound_constants.STREAM_RING_AT
+    sw   a0, 76(sp)         # gen_call: keep input 3
+    la   t0, sound_constants.STREAM_RING_BYTES# gen_field: the address of sound_constants.STREAM_RING_BYTES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.STREAM_RING_BYTES
+    sw   a0, 80(sp)         # gen_call: keep input 4
+    lw   a0, 56(sp)         # gen_call: input 1 into a0
+    lw   a2, 68(sp)         # gen_call: the low half of input 2 into a2
+    lw   a3, 72(sp)         # gen_call: the high half of input 2 into a3
+    lw   a4, 76(sp)         # gen_call: input 3 into a4
+    lw   a5, 80(sp)         # gen_call: input 4 into a5
+    call background_load.start_ring# gen_call: the answer comes back in a0
+    sw   a0, 84(sp)         # gen_declare: store it in size
+    lw   a0, 84(sp)         # gen_value: load size
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 0              # gen_value: the number 0
+    bge t0, a0, next_1376   # gen_branch_false: jump when < is false
+    lw   a0, 84(sp)         # gen_value: load size
+    j    sound_stream.handler_end# gen_return: go to the end of the function
+    j    endif_1375         # gen_if: done so skip the other branches
+next_1376:
+endif_1375:
+    la   t0, sound_constants.STREAM_PREROLL_BYTES# gen_field: the address of sound_constants.STREAM_PREROLL_BYTES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.STREAM_PREROLL_BYTES
+    sw   a0, 88(sp)         # gen_declare: store it in want
+    lw   a0, 84(sp)         # gen_value: load size
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    lw   a0, 88(sp)         # gen_value: load want
+    bge t0, a0, next_1378   # gen_branch_false: jump when < is false
+    lw   a0, 84(sp)         # gen_value: load size
+    sw   a0, 88(sp)         # gen_assign: store it in want
+    j    endif_1377         # gen_if: done so skip the other branches
+next_1378:
+endif_1377:
+    lw   a0, 84(sp)         # gen_value: load size
+    sw   a0, 92(sp)         # gen_binary: keep the left side of <
+    la   t0, sound_constants.SND_HEADER_BYTES# gen_field: the address of sound_constants.SND_HEADER_BYTES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_HEADER_BYTES
+    lw   t0, 92(sp)         # gen_binary: get the left side of < back
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    bnez a0, skip_1381      # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 88(sp)         # gen_value: load want
+    sw   a0, 96(sp)         # gen_call: keep input 1
+    lw   a0, 96(sp)         # gen_call: input 1 into a0
+    call sound_stream.wait_for_bytes# gen_call: the answer comes back in a0
+    mv   t0, a0             # gen_binary: keep the left side of == in t0
+    li   a0, 0              # gen_value: false
+    sub  a0, t0, a0         # gen_binary: left - right
+    seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
+skip_1381:
+    beqz a0, next_1380      # gen_branch_false: false so jump
+    call background_load.cancel# gen_call: the answer comes back in a0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 100(sp)        # gen_binary: keep the left side of -
+    la   t0, sound_constants.STREAM_TIMED_OUT# gen_field: the address of sound_constants.STREAM_TIMED_OUT
+    lw   a0, 0(t0)          # gen_field: load sound_constants.STREAM_TIMED_OUT
+    lw   t0, 100(sp)        # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    sound_stream.handler_end# gen_return: go to the end of the function
+    j    endif_1379         # gen_if: done so skip the other branches
+next_1380:
+endif_1379:
+    call cpu.cache_empty    # gen_call: the answer comes back in a0
+    la   t0, sound_constants.STREAM_RING_AT# gen_field: the address of sound_constants.STREAM_RING_AT
+    lw   a0, 0(t0)          # gen_field: load sound_constants.STREAM_RING_AT
+    sw   a0, 104(sp)        # gen_declare: store it in header
+    lw   a0, 104(sp)        # gen_value: load header
+    sw   a0, 108(sp)        # gen_address: keep where item 0 is
+    li   a0, 0              # gen_value: the number 0
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 108(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 112(sp)        # gen_binary: keep the left side of !=
+    la   t0, sound_constants.SND_TAG# gen_field: the address of sound_constants.SND_TAG
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_TAG
+    lw   t0, 112(sp)        # gen_binary: get the left side of != back
+    beq t0, a0, next_1383   # gen_branch_false: jump when != is false
+    call background_load.cancel# gen_call: the answer comes back in a0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 116(sp)        # gen_binary: keep the left side of -
+    la   t0, sound_constants.NOT_A_SOUND# gen_field: the address of sound_constants.NOT_A_SOUND
+    lw   a0, 0(t0)          # gen_field: load sound_constants.NOT_A_SOUND
+    lw   t0, 116(sp)        # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    sound_stream.handler_end# gen_return: go to the end of the function
+    j    endif_1382         # gen_if: done so skip the other branches
+next_1383:
+endif_1382:
+    lw   a0, 104(sp)        # gen_value: load header
+    sw   a0, 120(sp)        # gen_address: keep where item 0 is
+    li   a0, 5              # gen_value: the number 5
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 120(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 124(sp)        # gen_declare: store it in channels
+    lw   a0, 104(sp)        # gen_value: load header
+    sw   a0, 128(sp)        # gen_address: keep where item 0 is
+    li   a0, 1              # gen_value: the number 1
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 128(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 132(sp)        # gen_binary: keep the left side of !=
+    la   t0, sound_constants.SND_VERSION# gen_field: the address of sound_constants.SND_VERSION
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_VERSION
+    lw   t0, 132(sp)        # gen_binary: get the left side of != back
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+    bnez a0, skip_1388      # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 104(sp)        # gen_value: load header
+    sw   a0, 136(sp)        # gen_address: keep where item 0 is
+    li   a0, 4              # gen_value: the number 4
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 136(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 140(sp)        # gen_binary: keep the left side of !=
+    la   t0, sound_constants.SND_RATE# gen_field: the address of sound_constants.SND_RATE
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_RATE
+    lw   t0, 140(sp)        # gen_binary: get the left side of != back
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+skip_1388:
+    bnez a0, skip_1387      # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 124(sp)        # gen_value: load channels
+    mv   t0, a0             # gen_binary: keep the left side of != in t0
+    li   a0, 1              # gen_value: the number 1
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+    beqz a0, skip_1389      # gen_binary: left is false so the right side of and is skipped
+    lw   a0, 124(sp)        # gen_value: load channels
+    mv   t0, a0             # gen_binary: keep the left side of != in t0
+    li   a0, 2              # gen_value: the number 2
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+skip_1389:
+skip_1387:
+    bnez a0, skip_1386      # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 104(sp)        # gen_value: load header
+    sw   a0, 144(sp)        # gen_address: keep where item 0 is
+    li   a0, 6              # gen_value: the number 6
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 144(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of != in t0
+    li   a0, 16             # gen_value: the number 16
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+skip_1386:
+    beqz a0, next_1385      # gen_branch_false: false so jump
+    call background_load.cancel# gen_call: the answer comes back in a0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 148(sp)        # gen_binary: keep the left side of -
+    la   t0, sound_constants.SOUND_FORMAT# gen_field: the address of sound_constants.SOUND_FORMAT
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SOUND_FORMAT
+    lw   t0, 148(sp)        # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    sound_stream.handler_end# gen_return: go to the end of the function
+    j    endif_1384         # gen_if: done so skip the other branches
+next_1385:
+endif_1384:
+    lw   a0, 104(sp)        # gen_value: load header
+    sw   a0, 152(sp)        # gen_address: keep where item 0 is
+    li   a0, 3              # gen_value: the number 3
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 152(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    sw   a0, 156(sp)        # gen_declare: store it in frames
+    lw   a0, 156(sp)        # gen_value: load frames
+    mv   t0, a0             # gen_binary: keep the left side of * in t0
+    lw   a0, 124(sp)        # gen_value: load channels
+    mul  a0, t0, a0         # gen_binary: left * right
+    mv   t0, a0             # gen_binary: keep the left side of * in t0
+    li   a0, 2              # gen_value: the number 2
+    mul  a0, t0, a0         # gen_binary: left * right
+    sw   a0, 160(sp)        # gen_declare: store it in bytes
+    lw   a0, 156(sp)        # gen_value: load frames
+    mv   t0, a0             # gen_binary: keep the left side of < in t0
+    li   a0, 1              # gen_value: the number 1
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+    bnez a0, skip_1393      # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 104(sp)        # gen_value: load header
+    sw   a0, 164(sp)        # gen_address: keep where item 0 is
+    li   a0, 2              # gen_value: the number 2
+    slli a0, a0, 2          # gen_address: the item number times the size
+    lw   t0, 164(sp)        # gen_address: where item 0 is back into t0
+    add  a0, a0, t0         # gen_address: the address of the item
+    lw   a0, 0(a0)          # gen_index: load the item
+    mv   t0, a0             # gen_binary: keep the left side of != in t0
+    lw   a0, 160(sp)        # gen_value: load bytes
+    sub  a0, t0, a0         # gen_binary: left - right
+    snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
+skip_1393:
+    bnez a0, skip_1392      # gen_binary: left is true so the right side of or is skipped
+    lw   a0, 84(sp)         # gen_value: load size
+    sw   a0, 168(sp)        # gen_binary: keep the left side of <
+    la   t0, sound_constants.SND_HEADER_BYTES# gen_field: the address of sound_constants.SND_HEADER_BYTES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.SND_HEADER_BYTES
+    mv   t0, a0             # gen_binary: keep the left side of + in t0
+    lw   a0, 160(sp)        # gen_value: load bytes
+    add  a0, t0, a0         # gen_binary: left + right
+    lw   t0, 168(sp)        # gen_binary: get the left side of < back
+    slt  a0, t0, a0         # gen_binary: 1 if left < right
+skip_1392:
+    beqz a0, next_1391      # gen_branch_false: false so jump
+    call background_load.cancel# gen_call: the answer comes back in a0
+    li   a0, 0              # gen_value: the number 0
+    sw   a0, 172(sp)        # gen_binary: keep the left side of -
+    la   t0, sound_constants.BAD_SOUND_ADDRESS# gen_field: the address of sound_constants.BAD_SOUND_ADDRESS
+    lw   a0, 0(t0)          # gen_field: load sound_constants.BAD_SOUND_ADDRESS
+    lw   t0, 172(sp)        # gen_binary: get the left side of - back
+    sub  a0, t0, a0         # gen_binary: left - right
+    j    sound_stream.handler_end# gen_return: go to the end of the function
+    j    endif_1390         # gen_if: done so skip the other branches
+next_1391:
+endif_1390:
+    la   t0, sound_constants.STREAM_RING_AT# gen_field: the address of sound_constants.STREAM_RING_AT
+    lw   a0, 0(t0)          # gen_field: load sound_constants.STREAM_RING_AT
+    sw   a0, 176(sp)        # gen_call: keep input 1
+    la   t0, sound_constants.STREAM_RING_BYTES# gen_field: the address of sound_constants.STREAM_RING_BYTES
+    lw   a0, 0(t0)          # gen_field: load sound_constants.STREAM_RING_BYTES
+    sw   a0, 180(sp)        # gen_call: keep input 2
+    lw   a0, 156(sp)        # gen_value: load frames
+    sw   a0, 184(sp)        # gen_call: keep input 3
+    lw   a0, 124(sp)        # gen_value: load channels
+    sw   a0, 188(sp)        # gen_call: keep input 4
+    lw   a0, 8(sp)          # gen_value: load volume
+    sw   a0, 192(sp)        # gen_call: keep input 5
+    lw   a0, 176(sp)        # gen_call: input 1 into a0
+    lw   a1, 180(sp)        # gen_call: input 2 into a1
+    lw   a2, 184(sp)        # gen_call: input 3 into a2
+    lw   a3, 188(sp)        # gen_call: input 4 into a3
+    lw   a4, 192(sp)        # gen_call: input 5 into a4
+    call mixer.start_stream # gen_call: the answer comes back in a0
+    sw   a0, 196(sp)        # gen_declare: store it in voice
+    call background_load.landed# gen_call: the answer comes back in a0
+    sw   a0, 200(sp)        # gen_call: keep input 1
+    lw   a0, 200(sp)        # gen_call: input 1 into a0
+    call mixer.stream_update# gen_call: the answer comes back in a0
+    call mixer.stream_used_bytes# gen_call: the answer comes back in a0
+    sw   a0, 204(sp)        # gen_call: keep input 1
+    lw   a0, 204(sp)        # gen_call: input 1 into a0
+    call background_load.set_used# gen_call: the answer comes back in a0
+    call mixer.begin        # gen_call: the answer comes back in a0
+    call timer.sound_on     # gen_call: the answer comes back in a0
+    lw   a0, 196(sp)        # gen_value: load voice
+    j    sound_stream.handler_end# gen_return: go to the end of the function
+sound_stream.handler_end:
+    lw   ra, 572(sp)        # gen_function: load the return address back
+    addi sp, sp, 576        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .section .data
@@ -20568,18 +24840,18 @@ game_list.find_games:
     li   a0, 0              # gen_value: the number 0
     la   t0, game_list.game_count# gen_assign: the address of game_count
     sw   a0, 0(t0)          # gen_assign: store it in game_count
-while_1145:
+while_1394:
     la   a0, game_list.game_count# gen_value: the address of game_count
     lw   a0, 0(a0)          # gen_value: load game_count
     sw   a0, 4(sp)          # gen_binary: keep the left side of <
     la   t0, kernel_constants.MAX_GAMES# gen_field: the address of kernel_constants.MAX_GAMES
     lw   a0, 0(t0)          # gen_field: load kernel_constants.MAX_GAMES
     lw   t0, 4(sp)          # gen_binary: get the left side of < back
-    bge t0, a0, endwhile_1146# gen_branch_false: jump when < is false
+    bge t0, a0, endwhile_1395# gen_branch_false: jump when < is false
     la   t0, fat32_constants.GAME_CARD# gen_field: the address of fat32_constants.GAME_CARD
     lw   a0, 0(t0)          # gen_field: load fat32_constants.GAME_CARD
     sw   a0, 8(sp)          # gen_call: keep input 1
-    la   a0, str_1147       # gen_wide_value: the address of the string
+    la   a0, str_1396       # gen_wide_value: the address of the string
     li   a1, 5              # gen_wide_value: how many letters it has
     sw   a0, 12(sp)         # gen_call: keep the low half of input 2
     sw   a1, 16(sp)         # gen_call: keep the high half of input 2
@@ -20631,11 +24903,11 @@ while_1145:
     mv   s1, a0             # gen_declare: result lives in this register
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
-    beq s1, a0, next_1149   # gen_branch_false: jump when != is false
-    j    endwhile_1146      # gen_break: leave the loop
-    j    endif_1148         # gen_if: done so skip the other branches
-next_1149:
-endif_1148:
+    beq s1, a0, next_1398   # gen_branch_false: jump when != is false
+    j    endwhile_1395      # gen_break: leave the loop
+    j    endif_1397         # gen_if: done so skip the other branches
+next_1398:
+endif_1397:
     la   a0, game_list.game_count# gen_value: the address of game_count
     lw   a0, 0(a0)          # gen_value: load game_count
     sw   a0, 56(sp)         # gen_call: keep input 1
@@ -20679,16 +24951,16 @@ endif_1148:
     add  a0, t0, a0         # gen_binary: left + right
     la   t0, game_list.game_count# gen_assign: the address of game_count
     sw   a0, 0(t0)          # gen_assign: store it in game_count
-    j    while_1145         # gen_while: go check again
-endwhile_1146:
+    j    while_1394         # gen_while: go check again
+endwhile_1395:
     la   a0, game_list.game_count# gen_value: the address of game_count
     lw   a0, 0(a0)          # gen_value: load game_count
     sw   a0, 88(sp)         # gen_binary: keep the left side of ==
     la   t0, kernel_constants.MAX_GAMES# gen_field: the address of kernel_constants.MAX_GAMES
     lw   a0, 0(t0)          # gen_field: load kernel_constants.MAX_GAMES
     lw   t0, 88(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1151   # gen_branch_false: jump when == is false
-    la   a0, str_1152       # gen_wide_value: the address of the string
+    bne t0, a0, next_1400   # gen_branch_false: jump when == is false
+    la   a0, str_1401       # gen_wide_value: the address of the string
     li   a1, 42             # gen_wide_value: how many letters it has
     sw   a0, 92(sp)         # gen_call: keep the low half of input 1
     sw   a1, 96(sp)         # gen_call: keep the high half of input 1
@@ -20696,9 +24968,9 @@ endwhile_1146:
     lw   a1, 96(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
-    j    endif_1150         # gen_if: done so skip the other branches
-next_1151:
-endif_1150:
+    j    endif_1399         # gen_if: done so skip the other branches
+next_1400:
+endif_1399:
 game_list.find_games_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   ra, 204(sp)        # gen_function: load the return address back
@@ -20784,7 +25056,7 @@ game_list.print_games:
     addi sp, sp, -176       # gen_function: take the stack chunk
     sw   ra, 172(sp)        # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
-    la   a0, str_1153       # gen_wide_value: the address of the string
+    la   a0, str_1402       # gen_wide_value: the address of the string
     li   a1, 8              # gen_wide_value: how many letters it has
     sw   a0, 4(sp)          # gen_call: keep the low half of input 1
     sw   a1, 8(sp)          # gen_call: keep the high half of input 1
@@ -20796,7 +25068,7 @@ game_list.print_games:
     sw   a0, 12(sp)         # gen_call: keep input 1
     lw   a0, 12(sp)         # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_1154       # gen_wide_value: the address of the string
+    la   a0, str_1403       # gen_wide_value: the address of the string
     li   a1, 6              # gen_wide_value: how many letters it has
     sw   a0, 16(sp)         # gen_call: keep the low half of input 1
     sw   a1, 20(sp)         # gen_call: keep the high half of input 1
@@ -20806,11 +25078,11 @@ game_list.print_games:
     call print.nl           # gen_call: the answer comes back in a0
     li   a0, 0              # gen_value: the number 0
     mv   s1, a0             # gen_declare: n lives in this register
-for_1155:
+for_1404:
     la   a0, game_list.game_count# gen_value: the address of game_count
     lw   a0, 0(a0)          # gen_value: load game_count
-    bge s1, a0, endfor_1156 # gen_branch_false: jump when < is false
-    la   a0, str_1158       # gen_wide_value: the address of the string
+    bge s1, a0, endfor_1405 # gen_branch_false: jump when < is false
+    la   a0, str_1407       # gen_wide_value: the address of the string
     li   a1, 2              # gen_wide_value: how many letters it has
     sw   a0, 28(sp)         # gen_call: keep the low half of input 1
     sw   a1, 32(sp)         # gen_call: keep the high half of input 1
@@ -20826,7 +25098,7 @@ for_1155:
     lw   a0, 40(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 44(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    la   a0, str_1159       # gen_wide_value: the address of the string
+    la   a0, str_1408       # gen_wide_value: the address of the string
     li   a1, 2              # gen_wide_value: how many letters it has
     sw   a0, 48(sp)         # gen_call: keep the low half of input 1
     sw   a1, 52(sp)         # gen_call: keep the high half of input 1
@@ -20842,7 +25114,7 @@ for_1155:
     lw   a0, 60(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 64(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    la   a0, str_1160       # gen_wide_value: the address of the string
+    la   a0, str_1409       # gen_wide_value: the address of the string
     li   a1, 1              # gen_wide_value: how many letters it has
     sw   a0, 68(sp)         # gen_call: keep the low half of input 1
     sw   a1, 72(sp)         # gen_call: keep the high half of input 1
@@ -20850,10 +25122,10 @@ for_1155:
     lw   a1, 72(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
-step_1157:
+step_1406:
     addi s1, s1, 1          # gen_register_addi: add straight from the register
-    j    for_1155           # gen_for: go check again
-endfor_1156:
+    j    for_1404           # gen_for: go check again
+endfor_1405:
 game_list.print_games_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   ra, 172(sp)        # gen_function: load the return address back
@@ -20876,7 +25148,6 @@ info.path_room:
 .globl info.find_info
 info.find_info:
     addi sp, sp, -400       # gen_function: take the stack chunk
-    sw   ra, 396(sp)        # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -20894,8 +25165,8 @@ info.find_info:
     mv   s2, a5             # gen_function: the input room lives in this register
     li   a0, 0              # gen_value: the number 0
     mv   s3, a0             # gen_declare: at lives in this register
-while_1161:
-    bge s3, s1, endwhile_1162# gen_branch_false: jump when < is false
+while_1410:
+    bge s3, s1, endwhile_1411# gen_branch_false: jump when < is false
     lw   a0, 48(sp)         # gen_wide_value: load the low half of key
     lw   a1, 52(sp)         # gen_wide_value: load the high half of key
     mv   a0, a1             # gen_len: the length half
@@ -20904,15 +25175,15 @@ while_1161:
     sb   a0, 68(sp)         # gen_declare: store it in matches
     li   a0, 0              # gen_value: the number 0
     mv   s4, a0             # gen_declare: i lives in this register
-for_1163:
+for_1412:
     lw   a0, 48(sp)         # gen_wide_value: load the low half of key
     lw   a1, 52(sp)         # gen_wide_value: load the high half of key
     mv   a0, a1             # gen_len: the length half
     slt  a0, s4, a0         # gen_binary: 1 if left < right
-    beqz a0, skip_1166      # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1415      # gen_binary: left is false so the right side of and is skipped
     lb   a0, 68(sp)         # gen_value: load matches
-skip_1166:
-    beqz a0, endfor_1164    # gen_branch_false: false so jump
+skip_1415:
+    beqz a0, endfor_1413    # gen_branch_false: false so jump
     lw   a0, 36(sp)         # gen_value: load text
     sw   a0, 76(sp)         # gen_address: keep where item 0 is
     add  a0, s3, s4         # gen_binary: left + right
@@ -20928,18 +25199,18 @@ skip_1166:
     add  a0, a0, t0         # gen_address: the address of the item
     lb   a0, 0(a0)          # gen_index: load the item
     lw   t0, 80(sp)         # gen_binary: get the left side of != back
-    beq t0, a0, next_1168   # gen_branch_false: jump when != is false
+    beq t0, a0, next_1417   # gen_branch_false: jump when != is false
     li   a0, 0              # gen_value: false
     sb   a0, 68(sp)         # gen_assign: store it in matches
-    j    endif_1167         # gen_if: done so skip the other branches
-next_1168:
-endif_1167:
-step_1165:
+    j    endif_1416         # gen_if: done so skip the other branches
+next_1417:
+endif_1416:
+step_1414:
     addi s4, s4, 1          # gen_register_addi: add straight from the register
-    j    for_1163           # gen_for: go check again
-endfor_1164:
+    j    for_1412           # gen_for: go check again
+endfor_1413:
     lb   a0, 68(sp)         # gen_value: load matches
-    beqz a0, skip_1171      # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1420      # gen_binary: left is false so the right side of and is skipped
     lw   a0, 36(sp)         # gen_value: load text
     sw   a0, 88(sp)         # gen_address: keep where item 0 is
     lw   a0, 48(sp)         # gen_wide_value: load the low half of key
@@ -20955,8 +25226,8 @@ endfor_1164:
     lw   t0, 92(sp)         # gen_binary: get the left side of == back
     sub  a0, t0, a0         # gen_binary: left - right
     seqz a0, a0             # gen_binary: 1 if that was 0 so left == right
-skip_1171:
-    beqz a0, next_1170      # gen_branch_false: false so jump
+skip_1420:
+    beqz a0, next_1419      # gen_branch_false: false so jump
     lw   a0, 48(sp)         # gen_wide_value: load the low half of key
     lw   a1, 52(sp)         # gen_wide_value: load the high half of key
     mv   a0, a1             # gen_len: the length half
@@ -20966,9 +25237,9 @@ skip_1171:
     add  s4, t0, a0         # gen_binary: left + right
     mv   a0, s4             # gen_value: start from its register
     mv   s5, a0             # gen_declare: end lives in this register
-while_1172:
+while_1421:
     slt  a0, s5, s1         # gen_binary: 1 if left < right
-    beqz a0, skip_1174      # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1423      # gen_binary: left is false so the right side of and is skipped
     lw   a0, 36(sp)         # gen_value: load text
     sw   a0, 104(sp)        # gen_address: keep where item 0 is
     mv   a0, s5             # gen_value: end from its register
@@ -20981,26 +25252,26 @@ while_1172:
     lw   t0, 108(sp)        # gen_binary: get the left side of != back
     sub  a0, t0, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
-skip_1174:
-    beqz a0, endwhile_1173  # gen_branch_false: false so jump
+skip_1423:
+    beqz a0, endwhile_1422  # gen_branch_false: false so jump
     addi s5, s5, 1          # gen_register_addi: add straight from the register
-    j    while_1172         # gen_while: go check again
-endwhile_1173:
-    bne s5, s1, next_1176   # gen_branch_false: jump when == is false
+    j    while_1421         # gen_while: go check again
+endwhile_1422:
+    bne s5, s1, next_1425   # gen_branch_false: jump when == is false
     li   a0, 0              # gen_value: the number 0
     j    info.find_info_end # gen_return: go to the end of the function
-    j    endif_1175         # gen_if: done so skip the other branches
-next_1176:
-endif_1175:
+    j    endif_1424         # gen_if: done so skip the other branches
+next_1425:
+endif_1424:
     li   a0, 0              # gen_value: the number 0
     mv   s6, a0             # gen_declare: length lives in this register
-while_1177:
+while_1426:
     add  a0, s4, s6         # gen_binary: left + right
     slt  a0, a0, s5         # gen_binary: 1 if left < right
-    beqz a0, skip_1179      # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1428      # gen_binary: left is false so the right side of and is skipped
     slt  a0, s6, s2         # gen_binary: 1 if left < right
-skip_1179:
-    beqz a0, endwhile_1178  # gen_branch_false: false so jump
+skip_1428:
+    beqz a0, endwhile_1427  # gen_branch_false: false so jump
     lw   a0, 56(sp)         # gen_value: load out
     sw   a0, 116(sp)        # gen_address: keep where item 0 is
     mv   a0, s6             # gen_value: length from its register
@@ -21018,16 +25289,16 @@ skip_1179:
     lw   t0, 120(sp)        # gen_assign_index: the address back into t0
     sb   a0, 0(t0)          # gen_assign_index: store it in the item
     addi s6, s6, 1          # gen_register_addi: add straight from the register
-    j    while_1177         # gen_while: go check again
-endwhile_1178:
+    j    while_1426         # gen_while: go check again
+endwhile_1427:
     mv   a0, s6             # gen_value: length from its register
     j    info.find_info_end # gen_return: go to the end of the function
-    j    endif_1169         # gen_if: done so skip the other branches
-next_1170:
-endif_1169:
-while_1180:
+    j    endif_1418         # gen_if: done so skip the other branches
+next_1419:
+endif_1418:
+while_1429:
     slt  a0, s3, s1         # gen_binary: 1 if left < right
-    beqz a0, skip_1182      # gen_binary: left is false so the right side of and is skipped
+    beqz a0, skip_1431      # gen_binary: left is false so the right side of and is skipped
     lw   a0, 36(sp)         # gen_value: load text
     sw   a0, 128(sp)        # gen_address: keep where item 0 is
     mv   a0, s3             # gen_value: at from its register
@@ -21040,14 +25311,14 @@ while_1180:
     lw   t0, 132(sp)        # gen_binary: get the left side of != back
     sub  a0, t0, a0         # gen_binary: left - right
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
-skip_1182:
-    beqz a0, endwhile_1181  # gen_branch_false: false so jump
+skip_1431:
+    beqz a0, endwhile_1430  # gen_branch_false: false so jump
     addi s3, s3, 1          # gen_register_addi: add straight from the register
-    j    while_1180         # gen_while: go check again
-endwhile_1181:
+    j    while_1429         # gen_while: go check again
+endwhile_1430:
     addi s3, s3, 1          # gen_register_addi: add straight from the register
-    j    while_1161         # gen_while: go check again
-endwhile_1162:
+    j    while_1410         # gen_while: go check again
+endwhile_1411:
     li   a0, 0              # gen_value: the number 0
     j    info.find_info_end # gen_return: go to the end of the function
 info.find_info_end:
@@ -21060,7 +25331,6 @@ info.find_info_end:
     lw   s7, 24(sp)         # gen_function: give the caller s7 back
     lw   s8, 28(sp)         # gen_function: give the caller s8 back
     lw   s9, 32(sp)         # gen_function: give the caller s9 back
-    lw   ra, 396(sp)        # gen_function: load the return address back
     addi sp, sp, 400        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -21080,7 +25350,7 @@ info.read_info:
     sw   a0, 24(sp)         # gen_call: keep input 1
     li   a0, 16             # gen_value: the number 16
     sw   a0, 28(sp)         # gen_call: keep input 2
-    la   a0, str_1183       # gen_wide_value: the address of the string
+    la   a0, str_1432       # gen_wide_value: the address of the string
     li   a1, 6              # gen_wide_value: how many letters it has
     sw   a0, 32(sp)         # gen_call: keep the low half of input 3
     sw   a1, 36(sp)         # gen_call: keep the high half of input 3
@@ -21107,7 +25377,7 @@ info.read_info:
     lw   a1, 52(sp)         # gen_wide_value: load the high half of front
     sw   a0, 64(sp)         # gen_call: keep the low half of input 3
     sw   a1, 68(sp)         # gen_call: keep the high half of input 3
-    la   a0, str_1184       # gen_wide_value: the address of the string
+    la   a0, str_1433       # gen_wide_value: the address of the string
     li   a1, 9              # gen_wide_value: how many letters it has
     sw   a0, 72(sp)         # gen_call: keep the low half of input 4
     sw   a1, 76(sp)         # gen_call: keep the high half of input 4
@@ -21147,7 +25417,7 @@ info.read_info:
     mv   s1, a0             # gen_declare: result lives in this register
     la   t0, card_constants.OK# gen_field: the address of card_constants.OK
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
-    bne s1, a0, next_1186   # gen_branch_false: jump when == is false
+    bne s1, a0, next_1435   # gen_branch_false: jump when == is false
     lw   a0, 20(sp)         # gen_value: load title_length
     sw   a0, 120(sp)        # gen_assign_follow: keep the address
     la   t0, info.info_room # gen_quick_item: where item 0 is
@@ -21156,7 +25426,7 @@ info.read_info:
     sw   a0, 124(sp)        # gen_call: keep input 1
     lw   a0, 88(sp)         # gen_value: load size
     sw   a0, 128(sp)        # gen_call: keep input 2
-    la   a0, str_1187       # gen_wide_value: the address of the string
+    la   a0, str_1436       # gen_wide_value: the address of the string
     li   a1, 4              # gen_wide_value: how many letters it has
     sw   a0, 132(sp)        # gen_call: keep the low half of input 3
     sw   a1, 136(sp)        # gen_call: keep the high half of input 3
@@ -21178,12 +25448,12 @@ info.read_info:
     lw   a0, 0(a0)          # gen_follow: load what the address points to
     mv   t0, a0             # gen_binary: keep the left side of > in t0
     li   a0, 0              # gen_value: the number 0
-    bge a0, t0, next_1189   # gen_branch_false: jump when > is false
+    bge a0, t0, next_1438   # gen_branch_false: jump when > is false
     j    info.read_info_end # gen_return: go to the end of the function
-    j    endif_1188         # gen_if: done so skip the other branches
-next_1189:
-endif_1188:
-    la   a0, str_1190       # gen_wide_value: the address of the string
+    j    endif_1437         # gen_if: done so skip the other branches
+next_1438:
+endif_1437:
+    la   a0, str_1439       # gen_wide_value: the address of the string
     li   a1, 8              # gen_wide_value: how many letters it has
     sw   a0, 148(sp)        # gen_call: keep the low half of input 1
     sw   a1, 152(sp)        # gen_call: keep the high half of input 1
@@ -21197,16 +25467,16 @@ endif_1188:
     lw   a0, 156(sp)        # gen_call: the low half of input 1 into a0
     lw   a1, 160(sp)        # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    la   a0, str_1191       # gen_wide_value: the address of the string
+    la   a0, str_1440       # gen_wide_value: the address of the string
     li   a1, 48             # gen_wide_value: how many letters it has
     sw   a0, 164(sp)        # gen_call: keep the low half of input 1
     sw   a1, 168(sp)        # gen_call: keep the high half of input 1
     lw   a0, 164(sp)        # gen_call: the low half of input 1 into a0
     lw   a1, 168(sp)        # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    j    endif_1185         # gen_if: done so skip the other branches
-next_1186:
-    la   a0, str_1192       # gen_wide_value: the address of the string
+    j    endif_1434         # gen_if: done so skip the other branches
+next_1435:
+    la   a0, str_1441       # gen_wide_value: the address of the string
     li   a1, 8              # gen_wide_value: how many letters it has
     sw   a0, 172(sp)        # gen_call: keep the low half of input 1
     sw   a1, 176(sp)        # gen_call: keep the high half of input 1
@@ -21220,7 +25490,7 @@ next_1186:
     lw   a0, 180(sp)        # gen_call: the low half of input 1 into a0
     lw   a1, 184(sp)        # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    la   a0, str_1193       # gen_wide_value: the address of the string
+    la   a0, str_1442       # gen_wide_value: the address of the string
     li   a1, 24             # gen_wide_value: how many letters it has
     sw   a0, 188(sp)        # gen_call: keep the low half of input 1
     sw   a1, 192(sp)        # gen_call: keep the high half of input 1
@@ -21231,22 +25501,22 @@ next_1186:
     sw   a0, 196(sp)        # gen_call: keep input 1
     lw   a0, 196(sp)        # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_1194       # gen_wide_value: the address of the string
+    la   a0, str_1443       # gen_wide_value: the address of the string
     li   a1, 23             # gen_wide_value: how many letters it has
     sw   a0, 200(sp)        # gen_call: keep the low half of input 1
     sw   a1, 204(sp)        # gen_call: keep the high half of input 1
     lw   a0, 200(sp)        # gen_call: the low half of input 1 into a0
     lw   a1, 204(sp)        # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-endif_1185:
+endif_1434:
     call print.nl           # gen_call: the answer comes back in a0
     li   a0, 0              # gen_value: the number 0
     mv   s2, a0             # gen_declare: i lives in this register
-for_1195:
+for_1444:
     lw   a0, 8(sp)          # gen_wide_value: load the low half of folder
     lw   a1, 12(sp)         # gen_wide_value: load the high half of folder
     mv   a0, a1             # gen_len: the length half
-    bge s2, a0, endfor_1196 # gen_branch_false: jump when < is false
+    bge s2, a0, endfor_1445 # gen_branch_false: jump when < is false
     lw   a0, 16(sp)         # gen_value: load title
     sw   a0, 212(sp)        # gen_address: keep where item 0 is
     mv   a0, s2             # gen_value: i from its register
@@ -21262,10 +25532,10 @@ for_1195:
     lb   a0, 0(a0)          # gen_index: load the item
     lw   t0, 216(sp)        # gen_assign_index: the address back into t0
     sb   a0, 0(t0)          # gen_assign_index: store it in the item
-step_1197:
+step_1446:
     addi s2, s2, 1          # gen_register_addi: add straight from the register
-    j    for_1195           # gen_for: go check again
-endfor_1196:
+    j    for_1444           # gen_for: go check again
+endfor_1445:
     lw   a0, 20(sp)         # gen_value: load title_length
     sw   a0, 224(sp)        # gen_assign_follow: keep the address
     lw   a0, 8(sp)          # gen_wide_value: load the low half of folder
@@ -21289,7 +25559,7 @@ home.arrive:
     addi sp, sp, -32        # gen_function: take the stack chunk
     sw   ra, 28(sp)         # gen_function: save the return address
     call pc_link.listen     # gen_call: the answer comes back in a0
-    la   a0, str_1198       # gen_wide_value: the address of the string
+    la   a0, str_1447       # gen_wide_value: the address of the string
     li   a1, 12             # gen_wide_value: how many letters it has
     sw   a0, 0(sp)          # gen_call: keep the low half of input 1
     sw   a1, 4(sp)          # gen_call: keep the high half of input 1
@@ -21308,9 +25578,9 @@ home.show_keys:
     sw   s1, 0(sp)          # gen_function: save the callers s1
     call exchange.next_key  # gen_call: the answer comes back in a0
     mv   s1, a0             # gen_declare: key lives in this register
-while_1199:
+while_1448:
     li   a0, 0              # gen_value: the number 0
-    blt s1, a0, endwhile_1200# gen_branch_false: jump when >= is false
+    blt s1, a0, endwhile_1449# gen_branch_false: jump when >= is false
     mv   a0, s1             # gen_value: key from its register
     slli a0, a0, 24         # gen_cast: push the bottom 8 bits to the top
     srai a0, a0, 24         # gen_cast: bring them back and fill with the sign
@@ -21319,8 +25589,8 @@ while_1199:
     call print.putc         # gen_call: the answer comes back in a0
     call exchange.next_key  # gen_call: the answer comes back in a0
     mv   s1, a0             # gen_assign: keep it in key
-    j    while_1199         # gen_while: go check again
-endwhile_1200:
+    j    while_1448         # gen_while: go check again
+endwhile_1449:
 home.show_keys_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   ra, 60(sp)         # gen_function: load the return address back
@@ -21332,21 +25602,21 @@ home.run:
     addi sp, sp, -48        # gen_function: take the stack chunk
     sw   ra, 44(sp)         # gen_function: save the return address
     call home.arrive        # gen_call: the answer comes back in a0
-while_1201:
+while_1450:
     li   a0, 1              # gen_value: true
-    beqz a0, endwhile_1202  # gen_branch_false: false so jump
+    beqz a0, endwhile_1451  # gen_branch_false: false so jump
     call home.show_keys     # gen_call: the answer comes back in a0
     call pc_link.check_time # gen_call: the answer comes back in a0
     call pc_link.finished   # gen_call: the answer comes back in a0
-    beqz a0, next_1204      # gen_branch_false: false so jump
+    beqz a0, next_1453      # gen_branch_false: false so jump
     call uploads.handle     # gen_call: the answer comes back in a0
     call home.arrive        # gen_call: the answer comes back in a0
-    j    endif_1203         # gen_if: done so skip the other branches
-next_1204:
-endif_1203:
+    j    endif_1452         # gen_if: done so skip the other branches
+next_1453:
+endif_1452:
     call cpu.wait           # gen_call: the answer comes back in a0
-    j    while_1201         # gen_while: go check again
-endwhile_1202:
+    j    while_1450         # gen_while: go check again
+endwhile_1451:
 home.run_end:
     lw   ra, 44(sp)         # gen_function: load the return address back
     addi sp, sp, 48         # gen_function: give the stack chunk back
@@ -21370,7 +25640,7 @@ uploads.report_failure:
     addi sp, sp, -144       # gen_function: take the stack chunk
     sw   ra, 140(sp)        # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input why
-    la   a0, str_1205       # gen_wide_value: the address of the string
+    la   a0, str_1454       # gen_wide_value: the address of the string
     li   a1, 23             # gen_wide_value: how many letters it has
     sw   a0, 4(sp)          # gen_call: keep the low half of input 1
     sw   a1, 8(sp)          # gen_call: keep the high half of input 1
@@ -21382,81 +25652,81 @@ uploads.report_failure:
     la   t0, pc_link_constants.BAD_NAME# gen_field: the address of pc_link_constants.BAD_NAME
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.BAD_NAME
     lw   t0, 12(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1207   # gen_branch_false: jump when == is false
-    la   a0, str_1208       # gen_wide_value: the address of the string
+    bne t0, a0, next_1456   # gen_branch_false: jump when == is false
+    la   a0, str_1457       # gen_wide_value: the address of the string
     li   a1, 8              # gen_wide_value: how many letters it has
     sw   a0, 16(sp)         # gen_call: keep the low half of input 1
     sw   a1, 20(sp)         # gen_call: keep the high half of input 1
     lw   a0, 16(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 20(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    j    endif_1206         # gen_if: done so skip the other branches
-next_1207:
+    j    endif_1455         # gen_if: done so skip the other branches
+next_1456:
     lw   a0, 0(sp)          # gen_value: load why
     sw   a0, 24(sp)         # gen_binary: keep the left side of ==
     la   t0, pc_link_constants.BAD_LENGTH# gen_field: the address of pc_link_constants.BAD_LENGTH
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.BAD_LENGTH
     lw   t0, 24(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1209   # gen_branch_false: jump when == is false
-    la   a0, str_1210       # gen_wide_value: the address of the string
+    bne t0, a0, next_1458   # gen_branch_false: jump when == is false
+    la   a0, str_1459       # gen_wide_value: the address of the string
     li   a1, 10             # gen_wide_value: how many letters it has
     sw   a0, 28(sp)         # gen_call: keep the low half of input 1
     sw   a1, 32(sp)         # gen_call: keep the high half of input 1
     lw   a0, 28(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 32(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    j    endif_1206         # gen_if: done so skip the other branches
-next_1209:
+    j    endif_1455         # gen_if: done so skip the other branches
+next_1458:
     lw   a0, 0(sp)          # gen_value: load why
     sw   a0, 36(sp)         # gen_binary: keep the left side of ==
     la   t0, pc_link_constants.TOO_SLOW# gen_field: the address of pc_link_constants.TOO_SLOW
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.TOO_SLOW
     lw   t0, 36(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1211   # gen_branch_false: jump when == is false
-    la   a0, str_1212       # gen_wide_value: the address of the string
+    bne t0, a0, next_1460   # gen_branch_false: jump when == is false
+    la   a0, str_1461       # gen_wide_value: the address of the string
     li   a1, 23             # gen_wide_value: how many letters it has
     sw   a0, 40(sp)         # gen_call: keep the low half of input 1
     sw   a1, 44(sp)         # gen_call: keep the high half of input 1
     lw   a0, 40(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 44(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    j    endif_1206         # gen_if: done so skip the other branches
-next_1211:
+    j    endif_1455         # gen_if: done so skip the other branches
+next_1460:
     lw   a0, 0(sp)          # gen_value: load why
     sw   a0, 48(sp)         # gen_binary: keep the left side of ==
     la   t0, pc_link_constants.DMA_FAILED# gen_field: the address of pc_link_constants.DMA_FAILED
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.DMA_FAILED
     lw   t0, 48(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1213   # gen_branch_false: jump when == is false
-    la   a0, str_1214       # gen_wide_value: the address of the string
+    bne t0, a0, next_1462   # gen_branch_false: jump when == is false
+    la   a0, str_1463       # gen_wide_value: the address of the string
     li   a1, 14             # gen_wide_value: how many letters it has
     sw   a0, 52(sp)         # gen_call: keep the low half of input 1
     sw   a1, 56(sp)         # gen_call: keep the high half of input 1
     lw   a0, 52(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 56(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    j    endif_1206         # gen_if: done so skip the other branches
-next_1213:
+    j    endif_1455         # gen_if: done so skip the other branches
+next_1462:
     lw   a0, 0(sp)          # gen_value: load why
     sw   a0, 60(sp)         # gen_binary: keep the left side of ==
     la   t0, pc_link_constants.BAD_CHECKSUM# gen_field: the address of pc_link_constants.BAD_CHECKSUM
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.BAD_CHECKSUM
     lw   t0, 60(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1215   # gen_branch_false: jump when == is false
-    la   a0, str_1216       # gen_wide_value: the address of the string
+    bne t0, a0, next_1464   # gen_branch_false: jump when == is false
+    la   a0, str_1465       # gen_wide_value: the address of the string
     li   a1, 31             # gen_wide_value: how many letters it has
     sw   a0, 64(sp)         # gen_call: keep the low half of input 1
     sw   a1, 68(sp)         # gen_call: keep the high half of input 1
     lw   a0, 64(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 68(sp)         # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    j    endif_1206         # gen_if: done so skip the other branches
-next_1215:
+    j    endif_1455         # gen_if: done so skip the other branches
+next_1464:
     lw   a0, 0(sp)          # gen_value: load why
     sw   a0, 72(sp)         # gen_call: keep input 1
     lw   a0, 72(sp)         # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-endif_1206:
+endif_1455:
     call print.nl           # gen_call: the answer comes back in a0
 uploads.report_failure_end:
     lw   ra, 140(sp)        # gen_function: load the return address back
@@ -21475,7 +25745,7 @@ uploads.make_folder_path:
     sw   a0, 8(sp)          # gen_call: keep input 1
     li   a0, 24             # gen_value: the number 24
     sw   a0, 12(sp)         # gen_call: keep input 2
-    la   a0, str_1217       # gen_wide_value: the address of the string
+    la   a0, str_1466       # gen_wide_value: the address of the string
     li   a1, 6              # gen_wide_value: how many letters it has
     sw   a0, 16(sp)         # gen_call: keep the low half of input 3
     sw   a1, 20(sp)         # gen_call: keep the high half of input 3
@@ -21505,7 +25775,7 @@ uploads.make_folder_path:
     call fat32.folder_exists# gen_call: the answer comes back in a0
     mv   t0, a0             # gen_binary: keep the left side of == in t0
     li   a0, 0              # gen_value: false
-    bne t0, a0, next_1219   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1468   # gen_branch_false: jump when == is false
     la   t0, fat32_constants.GAME_CARD# gen_field: the address of fat32_constants.GAME_CARD
     lw   a0, 0(t0)          # gen_field: load fat32_constants.GAME_CARD
     sw   a0, 52(sp)         # gen_call: keep input 1
@@ -21517,9 +25787,9 @@ uploads.make_folder_path:
     lw   a2, 56(sp)         # gen_call: the low half of input 2 into a2
     lw   a3, 60(sp)         # gen_call: the high half of input 2 into a3
     call fat32.make_folder  # gen_call: the answer comes back in a0
-    j    endif_1218         # gen_if: done so skip the other branches
-next_1219:
-endif_1218:
+    j    endif_1467         # gen_if: done so skip the other branches
+next_1468:
+endif_1467:
     lw   a0, 32(sp)         # gen_wide_value: load the low half of path
     lw   a1, 36(sp)         # gen_wide_value: load the high half of path
     j    uploads.make_folder_path_end# gen_return: go to the end of the function
@@ -21550,7 +25820,7 @@ uploads.write_file:
     lw   a1, 12(sp)         # gen_wide_value: load the high half of folder_path
     sw   a0, 24(sp)         # gen_call: keep the low half of input 3
     sw   a1, 28(sp)         # gen_call: keep the high half of input 3
-    la   a0, str_1220       # gen_wide_value: the address of the string
+    la   a0, str_1469       # gen_wide_value: the address of the string
     li   a1, 1              # gen_wide_value: how many letters it has
     sw   a0, 32(sp)         # gen_call: keep the low half of input 4
     sw   a1, 36(sp)         # gen_call: keep the high half of input 4
@@ -21606,8 +25876,8 @@ uploads.write_file:
     lw   a0, 100(sp)        # gen_value: load written
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, next_1222   # gen_branch_false: jump when != is false
-    la   a0, str_1223       # gen_wide_value: the address of the string
+    beq t0, a0, next_1471   # gen_branch_false: jump when != is false
+    la   a0, str_1472       # gen_wide_value: the address of the string
     li   a1, 43             # gen_wide_value: how many letters it has
     sw   a0, 104(sp)        # gen_call: keep the low half of input 1
     sw   a1, 108(sp)        # gen_call: keep the high half of input 1
@@ -21620,10 +25890,10 @@ uploads.write_file:
     call print.num          # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
     j    uploads.write_file_end# gen_return: go to the end of the function
-    j    endif_1221         # gen_if: done so skip the other branches
-next_1222:
-endif_1221:
-    la   a0, str_1224       # gen_wide_value: the address of the string
+    j    endif_1470         # gen_if: done so skip the other branches
+next_1471:
+endif_1470:
+    la   a0, str_1473       # gen_wide_value: the address of the string
     li   a1, 21             # gen_wide_value: how many letters it has
     sw   a0, 116(sp)        # gen_call: keep the low half of input 1
     sw   a1, 120(sp)        # gen_call: keep the high half of input 1
@@ -21637,7 +25907,7 @@ endif_1221:
     lw   a0, 124(sp)        # gen_call: the low half of input 1 into a0
     lw   a1, 128(sp)        # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    la   a0, str_1225       # gen_wide_value: the address of the string
+    la   a0, str_1474       # gen_wide_value: the address of the string
     li   a1, 2              # gen_wide_value: how many letters it has
     sw   a0, 132(sp)        # gen_call: keep the low half of input 1
     sw   a1, 136(sp)        # gen_call: keep the high half of input 1
@@ -21648,7 +25918,7 @@ endif_1221:
     sw   a0, 140(sp)        # gen_call: keep input 1
     lw   a0, 140(sp)        # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_1226       # gen_wide_value: the address of the string
+    la   a0, str_1475       # gen_wide_value: the address of the string
     li   a1, 7              # gen_wide_value: how many letters it has
     sw   a0, 144(sp)        # gen_call: keep the low half of input 1
     sw   a1, 148(sp)        # gen_call: keep the high half of input 1
@@ -21670,7 +25940,7 @@ uploads.delete_it:
     sw   a0, 0(sp)          # gen_call: keep input 1
     li   a0, 24             # gen_value: the number 24
     sw   a0, 4(sp)          # gen_call: keep input 2
-    la   a0, str_1227       # gen_wide_value: the address of the string
+    la   a0, str_1476       # gen_wide_value: the address of the string
     li   a1, 6              # gen_wide_value: how many letters it has
     sw   a0, 8(sp)          # gen_call: keep the low half of input 3
     sw   a1, 12(sp)         # gen_call: keep the high half of input 3
@@ -21690,7 +25960,7 @@ uploads.delete_it:
     mv   a0, a1             # gen_len: the length half
     mv   t0, a0             # gen_binary: keep the left side of > in t0
     li   a0, 0              # gen_value: the number 0
-    bge a0, t0, next_1229   # gen_branch_false: jump when > is false
+    bge a0, t0, next_1478   # gen_branch_false: jump when > is false
     la   t0, uploads.middle_room# gen_quick_item: where item 0 is
     li   a0, 0              # gen_quick_item: how far in the item is
     add  a0, t0, a0         # gen_quick_item: the address of the item
@@ -21701,7 +25971,7 @@ uploads.delete_it:
     lw   a1, 28(sp)         # gen_wide_value: load the high half of path
     sw   a0, 40(sp)         # gen_call: keep the low half of input 3
     sw   a1, 44(sp)         # gen_call: keep the high half of input 3
-    la   a0, str_1230       # gen_wide_value: the address of the string
+    la   a0, str_1479       # gen_wide_value: the address of the string
     li   a1, 1              # gen_wide_value: how many letters it has
     sw   a0, 48(sp)         # gen_call: keep the low half of input 4
     sw   a1, 52(sp)         # gen_call: keep the high half of input 4
@@ -21736,9 +26006,9 @@ uploads.delete_it:
     call string.join        # gen_call: the answer comes back in a0
     sw   a0, 24(sp)         # gen_assign: store the low half of path
     sw   a1, 28(sp)         # gen_assign: store the high half of path
-    j    endif_1228         # gen_if: done so skip the other branches
-next_1229:
-endif_1228:
+    j    endif_1477         # gen_if: done so skip the other branches
+next_1478:
+endif_1477:
     la   t0, fat32_constants.GAME_CARD# gen_field: the address of fat32_constants.GAME_CARD
     lw   a0, 0(t0)          # gen_field: load fat32_constants.GAME_CARD
     sw   a0, 88(sp)         # gen_call: keep input 1
@@ -21754,8 +26024,8 @@ endif_1228:
     lw   a0, 100(sp)        # gen_value: load gone
     mv   t0, a0             # gen_binary: keep the left side of != in t0
     li   a0, 0              # gen_value: the number 0
-    beq t0, a0, next_1232   # gen_branch_false: jump when != is false
-    la   a0, str_1233       # gen_wide_value: the address of the string
+    beq t0, a0, next_1481   # gen_branch_false: jump when != is false
+    la   a0, str_1482       # gen_wide_value: the address of the string
     li   a1, 26             # gen_wide_value: how many letters it has
     sw   a0, 104(sp)        # gen_call: keep the low half of input 1
     sw   a1, 108(sp)        # gen_call: keep the high half of input 1
@@ -21769,7 +26039,7 @@ endif_1228:
     lw   a0, 112(sp)        # gen_call: the low half of input 1 into a0
     lw   a1, 116(sp)        # gen_call: the high half of input 1 into a1
     call print.print        # gen_call: the answer comes back in a0
-    la   a0, str_1234       # gen_wide_value: the address of the string
+    la   a0, str_1483       # gen_wide_value: the address of the string
     li   a1, 8              # gen_wide_value: how many letters it has
     sw   a0, 120(sp)        # gen_call: keep the low half of input 1
     sw   a1, 124(sp)        # gen_call: keep the high half of input 1
@@ -21782,10 +26052,10 @@ endif_1228:
     call print.num          # gen_call: the answer comes back in a0
     call print.nl           # gen_call: the answer comes back in a0
     j    uploads.delete_it_end# gen_return: go to the end of the function
-    j    endif_1231         # gen_if: done so skip the other branches
-next_1232:
-endif_1231:
-    la   a0, str_1235       # gen_wide_value: the address of the string
+    j    endif_1480         # gen_if: done so skip the other branches
+next_1481:
+endif_1480:
+    la   a0, str_1484       # gen_wide_value: the address of the string
     li   a1, 16             # gen_wide_value: how many letters it has
     sw   a0, 132(sp)        # gen_call: keep the low half of input 1
     sw   a1, 136(sp)        # gen_call: keep the high half of input 1
@@ -21817,15 +26087,15 @@ uploads.handle:
     la   t0, pc_link_constants.OK# gen_field: the address of pc_link_constants.OK
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.OK
     lw   t0, 4(sp)          # gen_binary: get the left side of != back
-    beq t0, a0, next_1237   # gen_branch_false: jump when != is false
+    beq t0, a0, next_1486   # gen_branch_false: jump when != is false
     lw   a0, 0(sp)          # gen_value: load why
     sw   a0, 8(sp)          # gen_call: keep input 1
     lw   a0, 8(sp)          # gen_call: input 1 into a0
     call uploads.report_failure# gen_call: the answer comes back in a0
     j    uploads.handle_end # gen_return: go to the end of the function
-    j    endif_1236         # gen_if: done so skip the other branches
-next_1237:
-endif_1236:
+    j    endif_1485         # gen_if: done so skip the other branches
+next_1486:
+endif_1485:
     call pc_link.what       # gen_call: the answer comes back in a0
     sw   a0, 12(sp)         # gen_declare: store it in kind
     lw   a0, 12(sp)         # gen_value: load kind
@@ -21833,8 +26103,8 @@ endif_1236:
     la   t0, pc_link_constants.TEST# gen_field: the address of pc_link_constants.TEST
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.TEST
     lw   t0, 16(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1239   # gen_branch_false: jump when == is false
-    la   a0, str_1240       # gen_wide_value: the address of the string
+    bne t0, a0, next_1488   # gen_branch_false: jump when == is false
+    la   a0, str_1489       # gen_wide_value: the address of the string
     li   a1, 31             # gen_wide_value: how many letters it has
     sw   a0, 20(sp)         # gen_call: keep the low half of input 1
     sw   a1, 24(sp)         # gen_call: keep the high half of input 1
@@ -21845,7 +26115,7 @@ endif_1236:
     sw   a0, 28(sp)         # gen_call: keep input 1
     lw   a0, 28(sp)         # gen_call: input 1 into a0
     call print.num          # gen_call: the answer comes back in a0
-    la   a0, str_1241       # gen_wide_value: the address of the string
+    la   a0, str_1490       # gen_wide_value: the address of the string
     li   a1, 7              # gen_wide_value: how many letters it has
     sw   a0, 32(sp)         # gen_call: keep the low half of input 1
     sw   a1, 36(sp)         # gen_call: keep the high half of input 1
@@ -21868,33 +26138,33 @@ endif_1236:
     sw   a0, 56(sp)         # gen_call: keep input 1
     lw   a0, 56(sp)         # gen_call: input 1 into a0
     call launcher.run_loaded# gen_call: the answer comes back in a0
-    j    endif_1238         # gen_if: done so skip the other branches
-next_1239:
+    j    endif_1487         # gen_if: done so skip the other branches
+next_1488:
     lw   a0, 12(sp)         # gen_value: load kind
     sw   a0, 60(sp)         # gen_binary: keep the left side of ==
     la   t0, pc_link_constants.FILE# gen_field: the address of pc_link_constants.FILE
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.FILE
     lw   t0, 60(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1242   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1491   # gen_branch_false: jump when == is false
     call uploads.write_file # gen_call: the answer comes back in a0
-    j    endif_1238         # gen_if: done so skip the other branches
-next_1242:
+    j    endif_1487         # gen_if: done so skip the other branches
+next_1491:
     lw   a0, 12(sp)         # gen_value: load kind
     sw   a0, 64(sp)         # gen_binary: keep the left side of ==
     la   t0, pc_link_constants.DELETE# gen_field: the address of pc_link_constants.DELETE
     lw   a0, 0(t0)          # gen_field: load pc_link_constants.DELETE
     lw   t0, 64(sp)         # gen_binary: get the left side of == back
-    bne t0, a0, next_1243   # gen_branch_false: jump when == is false
+    bne t0, a0, next_1492   # gen_branch_false: jump when == is false
     call uploads.delete_it  # gen_call: the answer comes back in a0
-    j    endif_1238         # gen_if: done so skip the other branches
-next_1243:
+    j    endif_1487         # gen_if: done so skip the other branches
+next_1492:
     call pc_link.folder     # gen_call: the answer comes back in a0
     sw   a0, 68(sp)         # gen_call: keep the low half of input 1
     sw   a1, 72(sp)         # gen_call: keep the high half of input 1
     lw   a0, 68(sp)         # gen_call: the low half of input 1 into a0
     lw   a1, 72(sp)         # gen_call: the high half of input 1 into a1
     call launcher.launch_game# gen_call: the answer comes back in a0
-endif_1238:
+endif_1487:
 uploads.handle_end:
     lw   ra, 188(sp)        # gen_function: load the return address back
     addi sp, sp, 192        # gen_function: give the stack chunk back
@@ -21927,207 +26197,217 @@ str_426:
     .ascii "kernel: unknown trap "
 str_427:
     .ascii " at "
-str_497:
+str_448:
+    .ascii "kernel: stream over, halves with nothing to play "
+str_454:
+    .ascii "kernel: sound off, halves "
+str_455:
+    .ascii ", slowest refill us "
+str_456:
+    .ascii ", most voices "
+str_457:
+    .ascii ", halves played silent "
+str_527:
     .ascii "controllers: a second controller claims number "
-str_505:
-    .ascii "controllers: controller "
-str_506:
-    .ascii " is player "
-str_532:
-    .ascii "controllers: HOME from player "
 str_535:
     .ascii "controllers: controller "
 str_536:
+    .ascii " is player "
+str_562:
+    .ascii "controllers: HOME from player "
+str_565:
+    .ascii "controllers: controller "
+str_566:
     .ascii " said goodbye, player "
-str_537:
+str_567:
     .ascii " free"
-str_554:
+str_584:
     .ascii "controllers: controller "
-str_555:
+str_585:
     .ascii " back"
-str_573:
+str_603:
     .ascii "controllers: controller "
-str_574:
+str_604:
     .ascii " gone, player "
-str_575:
+str_605:
     .ascii " free"
-str_579:
+str_609:
     .ascii "controllers: controller "
-str_580:
+str_610:
     .ascii " lost, player "
-str_581:
+str_611:
     .ascii " kept"
-str_709:
-    .ascii "kernel: unknown device interrupt "
-str_822:
-    .ascii "UPLOAD READY\n"
-str_829:
-    .ascii "GO FAST\n"
-str_873:
-    .ascii "kernel: upload: the PC went quiet\n"
-str_913:
-    .ascii "fake sd: not a whole word at "
-str_935:
-    .ascii "fake sd: fast clock\n"
-str_939:
-    .ascii "fake sd: 4 wires\n"
-str_948:
-    .ascii "fake sd: not ready yet\n"
-str_951:
-    .ascii "fake sd: my address is 0x1234\n"
-str_956:
-    .ascii "fake sd: selected\n"
-str_972:
-    .ascii "kernel: game exited with code "
-str_975:
-    .ascii "kernel: save_game, "
 str_976:
-    .ascii " bytes"
-str_977:
-    .ascii "kernel: load_game, room for "
-str_978:
-    .ascii " bytes"
-str_1000:
-    .ascii ".SAV"
-str_1012:
-    .ascii ""
-str_1013:
-    .ascii "GAMES/"
-str_1014:
-    .ascii "/"
-str_1017:
-    .ascii "kernel: back from the game, it crashed"
+    .ascii "kernel: unknown device interrupt "
+str_1011:
+    .ascii "UPLOAD READY\n"
 str_1018:
-    .ascii "kernel: back from the game, exit code "
-str_1019:
-    .ascii "GAME.BIN"
-str_1022:
-    .ascii "kernel: cant load "
-str_1023:
-    .ascii ", error "
-str_1024:
-    .ascii "kernel: running "
-str_1025:
-    .ascii ", "
-str_1026:
-    .ascii " bytes"
-str_1027:
-    .ascii "kernel: the game crashed, cause "
-str_1028:
-    .ascii " at "
-str_1029:
-    .ascii ", value "
-str_1051:
-    .ascii "kernel: frame refused, list "
-str_1054:
-    .ascii "kernel: frame "
-str_1055:
-    .ascii " sent, list "
-str_1058:
-    .ascii "."
-str_1061:
-    .ascii "0"
+    .ascii "GO FAST\n"
 str_1062:
-    .ascii " "
-str_1063:
-    .ascii " "
-str_1064:
-    .ascii "gpu: "
-str_1065:
-    .ascii " fps, ms:"
-str_1066:
-    .ascii "back"
-str_1067:
-    .ascii "front"
-str_1068:
-    .ascii "tile"
-str_1069:
-    .ascii "shelf"
-str_1070:
-    .ascii "raster"
-str_1071:
-    .ascii "nocard"
-str_1072:
-    .ascii "wo"
-str_1073:
-    .ascii "period"
-str_1074:
-    .ascii " errors "
-str_1095:
-    .ascii "kernel: gpu setting refused, which "
-str_1110:
-    .ascii "kernel: texture refused, slot "
-str_1114:
-    .ascii "kernel: gpu stats refused\n"
-str_1147:
-    .ascii "GAMES"
-str_1152:
-    .ascii "kernel: only the first 64 games are listed"
-str_1153:
-    .ascii "kernel: "
-str_1154:
-    .ascii " games"
-str_1158:
-    .ascii "  "
-str_1159:
-    .ascii " ("
-str_1160:
-    .ascii ")"
-str_1183:
-    .ascii "GAMES/"
-str_1184:
-    .ascii "/INFO.TXT"
-str_1187:
-    .ascii "name"
-str_1190:
-    .ascii "kernel: "
-str_1191:
-    .ascii " INFO.TXT has no name=...; using the folder name"
-str_1192:
-    .ascii "kernel: "
-str_1193:
-    .ascii " has no INFO.TXT (error "
-str_1194:
-    .ascii ") using the folder name"
-str_1198:
-    .ascii "home: ready\n"
-str_1205:
-    .ascii "kernel: upload failed, "
+    .ascii "kernel: upload: the PC went quiet\n"
+str_1102:
+    .ascii "fake sd: not a whole word at "
+str_1124:
+    .ascii "fake sd: fast clock\n"
+str_1128:
+    .ascii "fake sd: 4 wires\n"
+str_1137:
+    .ascii "fake sd: not ready yet\n"
+str_1140:
+    .ascii "fake sd: my address is 0x1234\n"
+str_1145:
+    .ascii "fake sd: selected\n"
+str_1161:
+    .ascii "kernel: game exited with code "
+str_1164:
+    .ascii "kernel: save_game, "
+str_1165:
+    .ascii " bytes"
+str_1166:
+    .ascii "kernel: load_game, room for "
+str_1167:
+    .ascii " bytes"
+str_1195:
+    .ascii ".SAV"
+str_1207:
+    .ascii ""
 str_1208:
-    .ascii "bad name"
-str_1210:
-    .ascii "bad length"
+    .ascii "GAMES/"
+str_1209:
+    .ascii "/"
 str_1212:
-    .ascii "the data stopped coming"
+    .ascii "kernel: back from the game, it crashed"
+str_1213:
+    .ascii "kernel: back from the game, exit code "
 str_1214:
-    .ascii "the dma failed"
-str_1216:
-    .ascii "checksum wrong, nothing written"
+    .ascii "GAME.BIN"
 str_1217:
-    .ascii "GAMES/"
-str_1220:
-    .ascii "/"
-str_1223:
-    .ascii "kernel: upload failed, the card write gave "
-str_1224:
-    .ascii "kernel: file written "
-str_1225:
-    .ascii ", "
-str_1226:
-    .ascii " bytes\n"
-str_1227:
-    .ascii "GAMES/"
-str_1230:
-    .ascii "/"
-str_1233:
-    .ascii "kernel: delete failed for "
-str_1234:
+    .ascii "kernel: cant load "
+str_1218:
     .ascii ", error "
-str_1235:
+str_1219:
+    .ascii "kernel: running "
+str_1220:
+    .ascii ", "
+str_1221:
+    .ascii " bytes"
+str_1222:
+    .ascii "kernel: the game crashed, cause "
+str_1223:
+    .ascii " at "
+str_1224:
+    .ascii ", value "
+str_1246:
+    .ascii "kernel: frame refused, list "
+str_1249:
+    .ascii "kernel: frame "
+str_1250:
+    .ascii " sent, list "
+str_1253:
+    .ascii "."
+str_1256:
+    .ascii "0"
+str_1257:
+    .ascii " "
+str_1258:
+    .ascii " "
+str_1259:
+    .ascii "gpu: "
+str_1260:
+    .ascii " fps, ms:"
+str_1261:
+    .ascii "back"
+str_1262:
+    .ascii "front"
+str_1263:
+    .ascii "tile"
+str_1264:
+    .ascii "shelf"
+str_1265:
+    .ascii "raster"
+str_1266:
+    .ascii "nocard"
+str_1267:
+    .ascii "wo"
+str_1268:
+    .ascii "period"
+str_1269:
+    .ascii " errors "
+str_1290:
+    .ascii "kernel: gpu setting refused, which "
+str_1305:
+    .ascii "kernel: texture refused, slot "
+str_1309:
+    .ascii "kernel: gpu stats refused\n"
+str_1396:
+    .ascii "GAMES"
+str_1401:
+    .ascii "kernel: only the first 64 games are listed"
+str_1402:
+    .ascii "kernel: "
+str_1403:
+    .ascii " games"
+str_1407:
+    .ascii "  "
+str_1408:
+    .ascii " ("
+str_1409:
+    .ascii ")"
+str_1432:
+    .ascii "GAMES/"
+str_1433:
+    .ascii "/INFO.TXT"
+str_1436:
+    .ascii "name"
+str_1439:
+    .ascii "kernel: "
+str_1440:
+    .ascii " INFO.TXT has no name=...; using the folder name"
+str_1441:
+    .ascii "kernel: "
+str_1442:
+    .ascii " has no INFO.TXT (error "
+str_1443:
+    .ascii ") using the folder name"
+str_1447:
+    .ascii "home: ready\n"
+str_1454:
+    .ascii "kernel: upload failed, "
+str_1457:
+    .ascii "bad name"
+str_1459:
+    .ascii "bad length"
+str_1461:
+    .ascii "the data stopped coming"
+str_1463:
+    .ascii "the dma failed"
+str_1465:
+    .ascii "checksum wrong, nothing written"
+str_1466:
+    .ascii "GAMES/"
+str_1469:
+    .ascii "/"
+str_1472:
+    .ascii "kernel: upload failed, the card write gave "
+str_1473:
+    .ascii "kernel: file written "
+str_1474:
+    .ascii ", "
+str_1475:
+    .ascii " bytes\n"
+str_1476:
+    .ascii "GAMES/"
+str_1479:
+    .ascii "/"
+str_1482:
+    .ascii "kernel: delete failed for "
+str_1483:
+    .ascii ", error "
+str_1484:
     .ascii "kernel: deleted "
-str_1240:
+str_1489:
     .ascii "kernel: running the test game, "
-str_1241:
+str_1490:
     .ascii " bytes\n"
 # link: libraries/asm/print.s
 # link: libraries/asm/trap.s

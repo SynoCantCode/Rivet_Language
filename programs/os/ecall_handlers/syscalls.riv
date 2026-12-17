@@ -17,8 +17,14 @@ include time_ms
 include load_file
 include load_start
 include load_done
+include sound_play
+include sound_stop
+include sound_volume
+include sound_fade
+include sound_pan
+include sound_stream
 
-//the syscalls, the same numbers as libraries/asm/os.s (SLEEP_SYSCALL, EXIT_SYSCALL, SAVE_GAME_SYSCALL, LOAD_GAME_SYSCALL, MOTION_SYSCALL, RUMBLE_SYSCALL, LOAD_COMMANDS_SYSCALL, GPU_SETTING_SYSCALL, TEXTURE_SLOT_SYSCALL, GPU_STATS_SYSCALL, TIME_MS_SYSCALL, LOAD_FILE_SYSCALL)
+//the syscalls, the same numbers as libraries/asm/os.s (SLEEP_SYSCALL, EXIT_SYSCALL, SAVE_GAME_SYSCALL, LOAD_GAME_SYSCALL, MOTION_SYSCALL, RUMBLE_SYSCALL, LOAD_COMMANDS_SYSCALL, GPU_SETTING_SYSCALL, TEXTURE_SLOT_SYSCALL, GPU_STATS_SYSCALL, TIME_MS_SYSCALL, LOAD_FILE_SYSCALL, LOAD_START_SYSCALL, LOAD_DONE_SYSCALL, SOUND_PLAY_SYSCALL, SOUND_STOP_SYSCALL, SOUND_VOLUME_SYSCALL, SOUND_FADE_SYSCALL, SOUND_PAN_SYSCALL, SOUND_STREAM_SYSCALL)
 enum Syscall
     Sleep
     Exit
@@ -34,6 +40,12 @@ enum Syscall
     LoadFile
     LoadStart
     LoadDone
+    SoundPlay
+    SoundStop
+    SoundVolume
+    SoundFade
+    SoundPan
+    SoundStream
 endenum
 
 //sleep syscall
@@ -121,6 +133,36 @@ fn int sys_load_done()
     return load_done.handler()
 endfn
 
+//sound_play syscall, gives back the voice or minus an error
+fn int sys_sound_play(int address, int volume, int looping)
+    return sound_play.handler(address as unsigned int, volume, looping)
+endfn
+
+//sound_stop syscall
+fn void sys_sound_stop(int voice)
+    sound_stop.handler(voice)
+endfn
+
+//sound_volume syscall
+fn void sys_sound_volume(int voice, int volume)
+    sound_volume.handler(voice, volume)
+endfn
+
+//sound_fade syscall
+fn void sys_sound_fade(int voice, int volume, int ms)
+    sound_fade.handler(voice, volume, ms)
+endfn
+
+//sound_pan syscall
+fn void sys_sound_pan(int voice, int pan)
+    sound_pan.handler(voice, pan)
+endfn
+
+//sound_stream syscall, gives back the voice or minus an error
+fn int sys_sound_stream(int name_address, int name_length, int volume)
+    return sound_stream.handler(name_address as unsigned int, name_length, volume)
+endfn
+
 //a game asked for something
 fn void handle_syscall(int address, int^ saved)
     //which syscall
@@ -165,6 +207,24 @@ fn void handle_syscall(int address, int^ saved)
         saved[kernel_constants.A0] = sys_load_start(saved[kernel_constants.A0], saved[kernel_constants.A1], saved[kernel_constants.A2], saved[kernel_constants.A3])
     elif (number == Syscall::LoadDone as int)
         saved[kernel_constants.A0] = sys_load_done()
+    elif (number == Syscall::SoundPlay as int)
+        //where the sound file is, its volume, 1 to loop, the voice or an error goes back in a0
+        saved[kernel_constants.A0] = sys_sound_play(saved[kernel_constants.A0], saved[kernel_constants.A1], saved[kernel_constants.A2])
+    elif (number == Syscall::SoundStop as int)
+        //which voice, minus 1 is all of them
+        sys_sound_stop(saved[kernel_constants.A0])
+    elif (number == Syscall::SoundVolume as int)
+        //which voice, its volume
+        sys_sound_volume(saved[kernel_constants.A0], saved[kernel_constants.A1])
+    elif (number == Syscall::SoundFade as int)
+        //which voice, minus 1 is the master, the volume to fade to, how many ms it takes
+        sys_sound_fade(saved[kernel_constants.A0], saved[kernel_constants.A1], saved[kernel_constants.A2])
+    elif (number == Syscall::SoundPan as int)
+        //which voice, its pan from minus 256 (left) to 256 (right)
+        sys_sound_pan(saved[kernel_constants.A0], saved[kernel_constants.A1])
+    elif (number == Syscall::SoundStream as int)
+        //the file's name (2 values), its volume, the voice or an error goes back in a0
+        saved[kernel_constants.A0] = sys_sound_stream(saved[kernel_constants.A0], saved[kernel_constants.A1], saved[kernel_constants.A2])
     endif
     //skip the ecall
     cpu.set_trap_address(address + 4)

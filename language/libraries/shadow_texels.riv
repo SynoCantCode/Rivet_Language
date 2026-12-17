@@ -1,0 +1,933 @@
+// AI generated
+// shadow_texels: shadows from the gpu's shadow texels, the PICTURE method (docs/GPU_shadow_texels_interface.md)
+//
+// NOT USED BY DEFAULT: the shadow library (planar, the gpu flattens the models) replaced this for everyday shadows, it was too slow for real outlines
+// (6 chips with 128 triangles each ran at 13 fps with the sun, 8 with a lamp, the cpu fills the picture)
+// what this one can do that shadow cannot: ovals for balls, soft edges, shadows on several surfaces with ranks, a lamp that grows the shadow near it
+// the old way to use it, with thing.draw_shadows from before the planar one: use the pieces below by hand
+//   thing.casts_shadow = true       turn it on for the things that need a shadow
+//   floor.receives_shadow = true    this thing is a flat rectangle, wide by deep units, that shadows fall on
+//   thing.draw_shadows(&things[0], count)     every frame, after the things are drawn
+// the picture size, the ranks and the memory (0x32000000 to 0x32018000, keep it free) are all worked out by itself
+// the shadows follow light.sun(0, ...) or light.lamp, see follow_lamp
+//
+// HOW IT WORKS: the program draws a small picture of what blocks the light, seen from above the ground,
+// then each receiver is drawn a second time and the gpu darkens every pixel where the picture says something blocks the light.
+// The functions further down are what draw_shadows is made of: prepare, note_caster, note_rectangle, fit_to_scene,
+// begin_picture, cast, begin_receivers, receive_rectangle, end_receivers. You only need them for something draw_shadows does not do.
+include gpu
+include fmath
+include camera
+include light
+
+// the 16 texture slots each picture is set in, a multiple of 16
+// the reflection picture uses slots 1 to 3 and models start at 4, so the top slots stay free
+// there are three pictures that take turns: the gpu is released to make the next frame while it still draws the last one
+// picture 0 uses slots 240 to 255, picture 1 uses 224 to 239 and picture 2 uses 208 to 223
+const int FIRST_SLOT = 240
+const int PICTURES = 3
+
+// the picture is 128 by 128 texels of 16 bits: 4 bits of coverage, 4 bits of rank, 8 bits of nothing
+const int PICTURE_LOG2 = 7
+const int PICTURE_SIZE = 128
+// groups of 32 by 32 texels across a side
+const int GROUPS_ACROSS = 4
+// 64 bursts of 32 bytes in every group
+const int PICTURE_BYTES = 32768
+
+// a thing that only receives shadows (the floor) has this rank, every caster needs a lower one
+const int RANK_FLOOR = 15
+
+// the receivers are pulled this much toward the camera so they win the depth test against the floor itself
+const float PULL = 0.002
+
+// where the pictures are in memory, each a multiple of 32
+unsigned int pictures[3]
+// which one this frame is making, 0 to 2
+int current = 0
+// where this frame's picture is
+unsigned int picture_at = 0
+
+// the direction toward the sun, length 1.0, its y always above 0.15
+float sun_x = 0.0
+float sun_y = 1.0
+float sun_z = 0.0
+// the direction along the ground the shadows are pushed, length 1.0 (or 0 0 when the sun is straight above)
+float side_x = 1.0
+float side_z = 0.0
+
+// false when the light that makes the shadows is off (color 0), then nothing casts a shadow
+bool lit = true
+
+// which light makes the shadows: the sun, or a lamp (a point with rays going out from it)
+const int SOURCE_SUN = 0
+const int SOURCE_LAMP = 1
+int source = 0
+int lamp_number = 0
+// where the lamp is when the lamp makes the shadows
+float lamp_x = 0.0
+float lamp_y = 10.0
+float lamp_z = 0.0
+// a chip has to be at least this far below the lamp to have a shadow on the ground
+const float LAMP_CLEARANCE = 0.3
+
+// the square of ground the picture covers: its corner with the lowest x and z, and how many world units across
+float map_x = 0.0 - 6.0
+float map_z = 0.0 - 6.0
+float map_size = 12.0
+
+// the range of depths in the scene, for rank_of: depth is how near the light a point is along the light's rays
+// the sun: x * sun_x + y * sun_y + z * sun_z in world units, a lamp: minus the distance from the lamp
+float depth_low = 0.0 - 10.0
+float depth_high = 10.0
+
+// where the pictures go
+const unsigned int DEFAULT_PICTURE_AT = 0x32000000
+
+// how dark a shadow is, the alpha of the darkening (0 to 255)
+int strength = 153
+
+// ---- setting up ----
+
+// point the pictures at memory, a multiple of 32 with room for 98304 bytes (three pictures of 32768), and clear them
+fn void use_picture(unsigned int address)
+    for (int k = 0; k < PICTURES; k = k + 1)
+        pictures[k] = address + (k * PICTURE_BYTES) as unsigned int
+        picture_at = pictures[k]
+        clear_picture()
+    endfor
+    current = 0
+    picture_at = pictures[0]
+endfn
+
+// the first texture slot of this frame's picture
+fn int slot_base()
+    return FIRST_SLOT - 16 * current
+endfn
+
+// tell the gpu the pictures are shadow texels, picture k in the 16 slots from FIRST_SLOT - 16 * k
+// every slot of a picture is the same picture, the slot number is the rank a receiver has
+fn void set_slots()
+    int settings = gpu.texture_size(PICTURE_LOG2, PICTURE_LOG2) OR gpu.SHADOW_TEXELS OR gpu.BILINEAR OR gpu.CLAMP_U OR gpu.CLAMP_V
+    for (int k = 0; k < PICTURES; k = k + 1)
+        for (int j = 0; j < 16; j = j + 1)
+            gpu.set_texture(FIRST_SLOT - 16 * k + j, pictures[k], settings)
+        endfor
+    endfor
+endfn
+
+// everything the picture needs, once before the first frame
+fn void start(unsigned int address)
+    use_picture(address)
+    set_slots()
+endfn
+
+// take the direction of light sun 0 (set with light.sun) and aim the shadows away from it
+// a sun lower than about 9 degrees is lifted, the shadows would be endless
+// a light with no sun set leaves the direction as it was
+fn void take_light_sun()
+    float x = light.sun_toward(0, 0)
+    float y = light.sun_toward(0, 1)
+    float z = light.sun_toward(0, 2)
+    aim(x, y, z)
+endfn
+
+// the shadows follow light sun 0 from now on
+fn void follow_sun()
+    source = SOURCE_SUN
+endfn
+
+// the shadows follow light lamp 0 or 1 from now on, it has to be set with light.lamp and above the things that cast
+fn void follow_lamp(int which)
+    source = SOURCE_LAMP
+    lamp_number = which
+endfn
+
+// take the place of the lamp that makes the shadows
+fn void take_light_lamp()
+    aim_lamp(light.lamp_at(lamp_number, 0), light.lamp_at(lamp_number, 1), light.lamp_at(lamp_number, 2))
+endfn
+
+// aim the shadows away from a lamp at x y z, in world units
+fn void aim_lamp(float x, float y, float z)
+    lamp_x = x
+    lamp_y = y
+    lamp_z = z
+endfn
+
+// aim the shadows away from a sun in direction x y z toward it, any length
+fn void aim(float x, float y, float z)
+    float length = fmath.length_3d(x, y, z)
+    if (length < 0.0001)
+        return
+    endif
+    sun_x = x / length
+    sun_y = y / length
+    sun_z = z / length
+    if (sun_y < 0.15)
+        // keep the sideways part pointing the same way but make room for the lift
+        float sideways = fmath.length_2d(sun_x, sun_z)
+        sun_y = 0.15
+        if (sideways > 0.0001)
+            float flat = 0.98869
+            sun_x = sun_x / sideways * flat
+            sun_z = sun_z / sideways * flat
+        endif
+    endif
+    float across = fmath.length_2d(sun_x, sun_z)
+    if (across > 0.0001)
+        side_x = sun_x / across
+        side_z = sun_z / across
+    else
+        side_x = 1.0
+        side_z = 0.0
+    endif
+endfn
+
+// the square of ground the picture covers, centered on x z, size world units across
+// anything outside it has no shadow
+fn void set_map(float center_x, float center_z, float size)
+    map_x = center_x - size * 0.5
+    map_z = center_z - size * 0.5
+    map_size = size
+endfn
+
+// how dark shadows are, 0 is none and 255 is black
+fn void set_strength(int alpha)
+    strength = fmath.clamp(alpha as float, 0.0, 255.0) as int
+endfn
+
+// ---- the picture ----
+
+// look at the light that makes the shadows: where it is or which way it points, and whether it is on
+fn void take_light()
+    if (source == SOURCE_LAMP)
+        take_light_lamp()
+        lit = light.lamp_color(lamp_number) != 0
+    else
+        take_light_sun()
+        lit = light.sun_color(0) != 0
+    endif
+endfn
+
+// start of every frame: the next picture, empty, and the shadows aimed away from the light that makes them
+// a sun or lamp with color 0 (off) makes no shadows, so fading the light out with light.scaled fades the shadows too
+// the gpu may still be drawing from the pictures of the last two frames, so this frame gets the third
+fn void begin_picture()
+    take_light()
+    current = current + 1
+    if (current == PICTURES)
+        current = 0
+    endif
+    picture_at = pictures[current]
+    clear_picture()
+endfn
+
+// where the useful byte of texel x y is, the byte that holds coverage and rank
+// texels sit in 4 by 4 blocks of 32 bytes, 8 by 8 blocks make a group of 64 bursts, the groups go along each row
+fn char^ texel_byte(int x, int y)
+    int block_x = x SHR 2
+    int block_y = y SHR 2
+    int burst = 64 * ((block_y SHR 3) * GROUPS_ACROSS + (block_x SHR 3)) + 8 * (block_y AND 7) + (block_x AND 7)
+    int inside = 2 * ((y AND 3) * 4 + (x AND 3))
+    // the texel is 16 bits, the low byte is always 0 so the byte after it holds coverage on top and rank below
+    unsigned int at = picture_at + (burst * 32 + inside + 1) as unsigned int
+    return at as char^
+endfn
+
+// make the whole picture empty: nothing blocks the sun
+fn void clear_picture()
+    unsigned int^ words = picture_at as unsigned int^
+    for (int i = 0; i < PICTURE_BYTES / 4; i = i + 1)
+        words[i] = 0
+    endfor
+endfn
+
+// the coverage already in texel x y, 0 to 15
+fn int coverage_at(int x, int y)
+    char^ spot = texel_byte(x, y)
+    return ((spot[0] as int) SHR 4) AND 15
+endfn
+
+// the rank already in texel x y, 0 to 15
+fn int rank_at(int x, int y)
+    char^ spot = texel_byte(x, y)
+    return (spot[0] as int) AND 15
+endfn
+
+// put coverage and rank in texel x y, unless it already has more coverage
+fn void put_texel(int x, int y, int coverage, int rank)
+    if (coverage <= coverage_at(x, y))
+        return
+    endif
+    char^ spot = texel_byte(x, y)
+    spot[0] = ((coverage SHL 4) OR rank) as char
+endfn
+
+// where a point lands on the ground when it is pushed along the light's ray, in world units
+// the sun's rays are parallel, a lamp's rays go out from the lamp so a point meets the ground further away the lower it is
+fn float ground_x(float x, float y)
+    if (source == SOURCE_LAMP)
+        return lamp_x + (x - lamp_x) * lamp_stretch(y)
+    endif
+    return x - sun_x * y / sun_y
+endfn
+
+fn float ground_z(float z, float y)
+    if (source == SOURCE_LAMP)
+        return lamp_z + (z - lamp_z) * lamp_stretch(y)
+    endif
+    return z - sun_z * y / sun_y
+endfn
+
+// how much further from under the lamp a point at height y lands on the ground: 1.0 on the ground, 2.0 half way up to the lamp
+fn float lamp_stretch(float y)
+    float below = lamp_y - y
+    if (below < 0.05)
+        below = 0.05
+    endif
+    return lamp_y / below
+endfn
+
+// where a point is on the map, in texels
+fn float map_texel_x(float x, float y)
+    return (ground_x(x, y) - map_x) / map_size * (PICTURE_SIZE as float)
+endfn
+
+fn float map_texel_z(float z, float y)
+    return (ground_z(z, y) - map_z) / map_size * (PICTURE_SIZE as float)
+endfn
+
+// how much of a texel an oval covers, 0 to 15
+// d is how far the texel's center is from the oval's center, measured so the oval is a circle, size is its radius in texels
+// a texel on the edge gets about half, one a texel inside is full
+fn int oval_coverage(float d, float size)
+    float coverage = (size + 0.5 - d) * 15.0
+    if (coverage < 0.5)
+        return 0
+    endif
+    if (coverage > 14.5)
+        return 15
+    endif
+    return (coverage + 0.5) as int
+endfn
+
+// something that blocks the light, a ball at x y z with a radius, drawn into the picture
+// its shadow is the ball's spot slid along the light's ray down to the ground, an oval stretched along the way the light comes from
+// a lamp makes it bigger the closer the ball is to the lamp, and a ball at or above the lamp has no shadow
+// rank 1 to 14: the things below it in the light's line have higher ranks
+fn void cast(float x, float y, float z, float radius, int rank)
+    if (lit == false)
+        return
+    endif
+    float center_x = map_texel_x(x, y)
+    float center_z = map_texel_z(z, y)
+    // the light as this ball sees it: how high above it, which way along the ground it comes from, how much the shadow grows
+    float lean = sun_y
+    float way_x = side_x
+    float way_z = side_z
+    float grow = 1.0
+    if (source == SOURCE_LAMP)
+        if (lamp_y - y < LAMP_CLEARANCE)
+            return
+        endif
+        float to_x = lamp_x - x
+        float to_y = lamp_y - y
+        float to_z = lamp_z - z
+        lean = to_y / fmath.length_3d(to_x, to_y, to_z)
+        if (lean < 0.15)
+            lean = 0.15
+        endif
+        float flat = fmath.length_2d(to_x, to_z)
+        if (flat > 0.0001)
+            way_x = to_x / flat
+            way_z = to_z / flat
+        endif
+        grow = lamp_stretch(y)
+    endif
+    float size = radius * grow / map_size * (PICTURE_SIZE as float)
+    // the long side of the oval
+    float reach = size / lean
+    // the outer texels stay empty so the edge of the picture is always clear
+    int first_x = fmath.floor(center_x - reach - 1.0) as int
+    int last_x = fmath.ceil(center_x + reach + 1.0) as int
+    int first_z = fmath.floor(center_z - reach - 1.0) as int
+    int last_z = fmath.ceil(center_z + reach + 1.0) as int
+    first_x = fit_inside(first_x)
+    last_x = fit_inside(last_x)
+    first_z = fit_inside(first_z)
+    last_z = fit_inside(last_z)
+    for (int tz = first_z; tz <= last_z; tz = tz + 1)
+        for (int tx = first_x; tx <= last_x; tx = tx + 1)
+            float dx = (tx as float) + 0.5 - center_x
+            float dz = (tz as float) + 0.5 - center_z
+            // along the light's way the oval is stretched, so squash that part
+            float along = (dx * way_x + dz * way_z) * lean
+            float across = dz * way_x - dx * way_z
+            float d = fmath.sqrt(along * along + across * across)
+            int coverage = oval_coverage(d, size)
+            if (coverage > 0)
+                put_texel(tx, tz, coverage, rank)
+            endif
+        endfor
+    endfor
+endfn
+
+// keep a texel number off the outer edge of the picture
+fn int fit_inside(int n)
+    if (n < 1)
+        return 1
+    endif
+    if (n > PICTURE_SIZE - 2)
+        return PICTURE_SIZE - 2
+    endif
+    return n
+endfn
+
+// ---- the receivers ----
+
+// the next triangles are receivers of this rank: their world corners, pulled a little toward the camera, darkened by the picture
+fn void begin_receivers(int rank)
+    float r[12]
+    for (int i = 0; i < 12; i = i + 1)
+        r[i] = 0.0
+    endfor
+    r[0] = 1.0
+    r[5] = 1.0
+    r[10] = 1.0
+    r[3] = 0.0 - camera.eye_x
+    r[7] = 0.0 - camera.eye_y
+    r[11] = 0.0 - camera.eye_z
+    if (camera.looking)
+        camera.turn_world(&r[0])
+    endif
+    int m[12]
+    for (int i = 0; i < 12; i = i + 1)
+        m[i] = (r[i] * (1.0 - PULL) * 65536.0) as int
+    endfor
+    gpu.send_matrix(&m[0])
+    gpu.send_texture(slot_base() + rank)
+endfn
+
+// back to plain colors after the receivers
+fn void end_receivers()
+    gpu.send_no_texture()
+endfn
+
+// one receiver triangle, its corners in world units
+// the corner's u and v are its spot in the picture, 256 to a texel
+fn void receive_triangle(float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz)
+    gpu.TriangleStruct t
+    t.corners[0] = (ax * 65536.0) as int
+    t.corners[1] = (ay * 65536.0) as int
+    t.corners[2] = (az * 65536.0) as int
+    t.corners[3] = (bx * 65536.0) as int
+    t.corners[4] = (by * 65536.0) as int
+    t.corners[5] = (bz * 65536.0) as int
+    t.corners[6] = (cx * 65536.0) as int
+    t.corners[7] = (cy * 65536.0) as int
+    t.corners[8] = (cz * 65536.0) as int
+    // black, only the alpha matters for darkening
+    unsigned int color = (strength SHL 24) as unsigned int
+    t.colors[0] = color
+    t.colors[1] = color
+    t.colors[2] = color
+    for (int i = 0; i < 9; i = i + 1)
+        t.normals[i] = 0
+    endfor
+    t.switches = gpu.DEPTH_TEST OR gpu.COLOR_WRITE OR gpu.HAS_UV
+    t.blend = gpu.BLEND_DARKEN
+    t.uv[0] = (map_texel_x(ax, ay) * 256.0) as int
+    t.uv[1] = (map_texel_z(az, ay) * 256.0) as int
+    t.uv[2] = (map_texel_x(bx, by) * 256.0) as int
+    t.uv[3] = (map_texel_z(bz, by) * 256.0) as int
+    t.uv[4] = (map_texel_x(cx, cy) * 256.0) as int
+    t.uv[5] = (map_texel_z(cz, cy) * 256.0) as int
+    gpu.send_triangle(&t)
+endfn
+
+// the shadows on a flat floor in one call: its corners, its height and the cell size it is drawn in
+// call it after the floor and the things are drawn
+fn void on_floor(float x0, float z0, float x1, float z1, float y, float cell)
+    begin_receivers(RANK_FLOOR)
+    receive_floor(x0, z0, x1, z1, y, cell)
+    end_receivers()
+endfn
+
+// a flat floor at height y from x0 z0 to x1 z1, as receiver triangles in cells of cell by cell units
+// the cells must be exactly the ones the floor itself is drawn in, with the same corners and the same diagonal
+// a receiver as big as the whole floor gets slightly different depths than the small floor triangles under it, and the shadow is lost in patches
+fn void receive_floor(float x0, float z0, float x1, float z1, float y, float cell)
+    int columns = ((x1 - x0) / cell + 0.5) as int
+    int rows = ((z1 - z0) / cell + 0.5) as int
+    for (int row = 0; row < rows; row = row + 1)
+        for (int column = 0; column < columns; column = column + 1)
+            float left = x0 + (column as float) * cell
+            float front = z0 + (row as float) * cell
+            float right = left + cell
+            float back = front + cell
+            receive_triangle(left, y, front, right, y, front, right, y, back)
+            receive_triangle(left, y, front, right, y, back, left, y, back)
+        endfor
+    endfor
+endfn
+
+// ---- walls and ranks ----
+
+// how near the light a point is along the light's rays, bigger is nearer
+// the sun: how far toward the sun the point is, a lamp: minus its distance from the lamp
+fn float depth_of(float x, float y, float z)
+    if (source == SOURCE_LAMP)
+        return 0.0 - fmath.length_3d(x - lamp_x, y - lamp_y, z - lamp_z)
+    endif
+    return x * sun_x + y * sun_y + z * sun_z
+endfn
+
+// the lowest and highest depth of anything in the scene, depth_of gives the numbers
+fn void set_depth_range(float low, float high)
+    depth_low = low
+    depth_high = high
+endfn
+
+// a rank from 1 to 14 for a point: 1 for the nearest to the light, 14 for the farthest
+// a thing only shadows things with a higher rank, so use this for the casters and for the walls and ceiling that receive
+fn int rank_of(float x, float y, float z)
+    float span = depth_high - depth_low
+    if (span < 0.001)
+        return 1
+    endif
+    float steps = (depth_high - depth_of(x, y, z)) / span * 13.0
+    int rank = 1 + steps as int
+    if (steps < 0.0)
+        rank = 1
+    endif
+    if (rank > 14)
+        rank = 14
+    endif
+    return rank
+endfn
+
+// a vertical wall from x0 z0 to x1 z1, from height y0 up to y1, as receiver cells of cell by cell units
+// call begin_receivers first, each cell then takes its own rank from rank_of its middle
+// the cells must be the ones the wall is drawn in, like receive_floor
+fn void receive_wall(float x0, float z0, float x1, float z1, float y0, float y1, float cell)
+    float run = fmath.length_2d(x1 - x0, z1 - z0)
+    int columns = (run / cell + 0.5) as int
+    int rows = ((y1 - y0) / cell + 0.5) as int
+    for (int row = 0; row < rows; row = row + 1)
+        float bottom = y0 + (y1 - y0) * (row as float) / (rows as float)
+        float top = y0 + (y1 - y0) * ((row + 1) as float) / (rows as float)
+        for (int column = 0; column < columns; column = column + 1)
+            float ax = x0 + (x1 - x0) * (column as float) / (columns as float)
+            float az = z0 + (z1 - z0) * (column as float) / (columns as float)
+            float bx = x0 + (x1 - x0) * ((column + 1) as float) / (columns as float)
+            float bz = z0 + (z1 - z0) * ((column + 1) as float) / (columns as float)
+            int rank = rank_of((ax + bx) * 0.5, (bottom + top) * 0.5, (az + bz) * 0.5)
+            gpu.send_texture(slot_base() + rank)
+            receive_triangle(ax, bottom, az, bx, bottom, bz, bx, top, bz)
+            receive_triangle(ax, bottom, az, bx, top, bz, ax, top, az)
+        endfor
+    endfor
+endfn
+
+// ---- what draw_shadows is made of ----
+
+// the ground the receivers cover and how near or far from the light everything is, found by note_caster and note_rectangle
+float extent_x0 = 0.0
+float extent_x1 = 0.0
+float extent_z0 = 0.0
+float extent_z1 = 0.0
+float depth_min = 0.0
+float depth_max = 0.0
+bool noted_depth = false
+bool noted_ground = false
+// the two directions along a receiver's edges in the world, from axes_of: x y z of the first then of the second
+float axes[6]
+
+// first call of a frame: set the pictures up the first time, look at the light and forget the last frame's scene
+fn void prepare()
+    if (pictures[0] == 0 as unsigned int)
+        start(DEFAULT_PICTURE_AT)
+    endif
+    take_light()
+    noted_depth = false
+    noted_ground = false
+endfn
+
+// remember how near the light a point is, so the ranks can use the whole range of the scene
+fn void note_depth(float x, float y, float z)
+    float d = depth_of(x, y, z)
+    if (noted_depth == false)
+        depth_min = d
+        depth_max = d
+        noted_depth = true
+        return
+    endif
+    if (d < depth_min)
+        depth_min = d
+    endif
+    if (d > depth_max)
+        depth_max = d
+    endif
+endfn
+
+// a thing that will cast a shadow is at x y z
+fn void note_caster(float x, float y, float z)
+    note_depth(x, y, z)
+endfn
+
+// a point of a receiver: remember its depth and where it lands on the ground, the picture has to cover that
+fn void note_receiver_point(float x, float y, float z)
+    note_depth(x, y, z)
+    float gx = ground_x(x, y)
+    float gz = ground_z(z, y)
+    if (noted_ground == false)
+        extent_x0 = gx
+        extent_x1 = gx
+        extent_z0 = gz
+        extent_z1 = gz
+        noted_ground = true
+        return
+    endif
+    if (gx < extent_x0)
+        extent_x0 = gx
+    endif
+    if (gx > extent_x1)
+        extent_x1 = gx
+    endif
+    if (gz < extent_z0)
+        extent_z0 = gz
+    endif
+    if (gz > extent_z1)
+        extent_z1 = gz
+    endif
+endfn
+
+// the directions along a flat rectangle's two edges when it is turned by yaw pitch roll the way place turns things
+// its width runs along the first and its depth along the second, with no turn that is x and z
+fn void axes_of(float yaw, float pitch, float roll)
+    float cy = fmath.cos(yaw)
+    float sy = fmath.sin(yaw)
+    float cp = fmath.cos(pitch)
+    float sp = fmath.sin(pitch)
+    float cr = fmath.cos(roll)
+    float sr = fmath.sin(roll)
+    axes[0] = cy * cr + sy * sp * sr
+    axes[1] = cp * sr
+    axes[2] = cy * sp * sr - sy * cr
+    axes[3] = sy * cp
+    axes[4] = 0.0 - sp
+    axes[5] = cy * cp
+endfn
+
+// a receiver: a flat rectangle wide by deep units centered at x y z and turned by yaw pitch roll
+// note its four corners
+fn void note_rectangle(float x, float y, float z, float yaw, float pitch, float roll, float wide, float deep)
+    axes_of(yaw, pitch, roll)
+    for (int corner = 0; corner < 4; corner = corner + 1)
+        float a = wide * 0.5
+        float b = deep * 0.5
+        if (corner == 1 or corner == 2)
+            a = 0.0 - a
+        endif
+        if (corner >= 2)
+            b = 0.0 - b
+        endif
+        note_receiver_point(x + axes[0] * a + axes[3] * b, y + axes[1] * a + axes[4] * b, z + axes[2] * a + axes[5] * b)
+    endfor
+endfn
+
+// after everything is noted: the picture covers the receivers and the ranks use the range of the scene
+fn void fit_to_scene()
+    if (noted_ground == false)
+        return
+    endif
+    // a little wider so the picture's empty edge ring is outside the receivers
+    float width = fmath.max(extent_x1 - extent_x0, extent_z1 - extent_z0) * 1.1
+    if (width < 1.0)
+        width = 1.0
+    endif
+    set_map((extent_x0 + extent_x1) * 0.5, (extent_z0 + extent_z1) * 0.5, width)
+    set_depth_range(depth_min - 0.05, depth_max + 0.05)
+endfn
+
+// the rank of a receiver at a point: one more than a caster would have there, so a caster above it always shadows it
+fn int receiver_rank(float x, float y, float z)
+    int rank = rank_of(x, y, z) + 1
+    if (rank > 15)
+        rank = 15
+    endif
+    return rank
+endfn
+
+// a receiver drawn a second time: a flat rectangle wide by deep units centered at x y z and turned by yaw pitch roll
+// cut into cells, 12 across the long side, each with its own rank
+// call begin_receivers first and end_receivers after
+fn void receive_rectangle(float x, float y, float z, float yaw, float pitch, float roll, float wide, float deep)
+    axes_of(yaw, pitch, roll)
+    float cell = fmath.max(wide, deep) / 12.0
+    int columns = (wide / cell + 0.5) as int
+    int rows = (deep / cell + 0.5) as int
+    if (columns < 1)
+        columns = 1
+    endif
+    if (rows < 1)
+        rows = 1
+    endif
+    for (int row = 0; row < rows; row = row + 1)
+        float b0 = deep * ((row as float) / (rows as float) - 0.5)
+        float b1 = deep * (((row + 1) as float) / (rows as float) - 0.5)
+        for (int column = 0; column < columns; column = column + 1)
+            float a0 = wide * ((column as float) / (columns as float) - 0.5)
+            float a1 = wide * (((column + 1) as float) / (columns as float) - 0.5)
+            float p0x = x + axes[0] * a0 + axes[3] * b0
+            float p0y = y + axes[1] * a0 + axes[4] * b0
+            float p0z = z + axes[2] * a0 + axes[5] * b0
+            float p1x = x + axes[0] * a1 + axes[3] * b0
+            float p1y = y + axes[1] * a1 + axes[4] * b0
+            float p1z = z + axes[2] * a1 + axes[5] * b0
+            float p2x = x + axes[0] * a1 + axes[3] * b1
+            float p2y = y + axes[1] * a1 + axes[4] * b1
+            float p2z = z + axes[2] * a1 + axes[5] * b1
+            float p3x = x + axes[0] * a0 + axes[3] * b1
+            float p3y = y + axes[1] * a0 + axes[4] * b1
+            float p3z = z + axes[2] * a0 + axes[5] * b1
+            gpu.send_texture(slot_base() + receiver_rank((p0x + p2x) * 0.5, (p0y + p2y) * 0.5, (p0z + p2z) * 0.5))
+            receive_triangle(p0x, p0y, p0z, p1x, p1y, p1z, p2x, p2y, p2z)
+            receive_triangle(p0x, p0y, p0z, p2x, p2y, p2z, p3x, p3y, p3z)
+        endfor
+    endfor
+endfn
+
+// one number of an axis axes_of worked out, for the tests
+fn float axis_value(int i)
+    return axes[i]
+endfn
+
+// ---- real outlines: a model's own triangles flattened into the picture ----
+
+// a model with more triangles than this casts an oval, the outline would take too long every frame
+const int MAX_OUTLINE_TRIANGLES = 256
+
+// the four sample spots in a texel are 0.25 and 0.75 across and down, a texel's coverage is how many of the four a triangle holds
+// samples that are covered by any triangle of the model are kept here until the model is done, so a seam between two triangles does not show
+// nothing is left in it between models
+char sample_masks[16384]
+// the texels the model touched, so only those are cleared and read
+int touched_x0 = 0
+int touched_x1 = 0
+int touched_z0 = 0
+int touched_z1 = 0
+bool touched_any = false
+// the 3 by 3 turn and stretch of the thing being cast, row by row, and its place
+float turn[9]
+float place_of[3]
+// where the last point went in the world
+float spot[3]
+
+// the lowest detail level of a model: where its commands are and how many
+unsigned int level_list = 0
+int level_commands = 0
+
+fn void pick_lowest_level(gpu.Model^ model)
+    if (model.levels > 2)
+        level_list = model.list2
+        level_commands = model.commands2
+        return
+    endif
+    if (model.levels > 1)
+        level_list = model.list1
+        level_commands = model.commands1
+        return
+    endif
+    level_list = model.list
+    level_commands = model.commands
+endfn
+
+// how many triangles the lowest level of a model draws, the DRAW commands say
+fn int outline_triangles(gpu.Model^ model)
+    pick_lowest_level(model)
+    int total = 0
+    for (int i = 0; i < level_commands; i = i + 1)
+        unsigned int^ command = (level_list + (i * gpu.COMMAND_BYTES) as unsigned int) as unsigned int^
+        if ((command[15] SHR 28) == gpu.KIND_DRAW as unsigned int)
+            total = total + command[1] as int
+        endif
+    endfor
+    return total
+endfn
+
+// the turn and stretch place.full gives a thing: the columns of its matrix, each stretched by its size
+fn void turn_of(float yaw, float pitch, float roll, float wide, float tall, float deep)
+    float cy = fmath.cos(yaw)
+    float sy = fmath.sin(yaw)
+    float cp = fmath.cos(pitch)
+    float sp = fmath.sin(pitch)
+    float cr = fmath.cos(roll)
+    float sr = fmath.sin(roll)
+    turn[0] = (cy * cr + sy * sp * sr) * wide
+    turn[1] = (sy * sp * cr - cy * sr) * tall
+    turn[2] = (sy * cp) * deep
+    turn[3] = (cp * sr) * wide
+    turn[4] = (cp * cr) * tall
+    turn[5] = (0.0 - sp) * deep
+    turn[6] = (cy * sp * sr - sy * cr) * wide
+    turn[7] = (sy * sr + cy * sp * cr) * tall
+    turn[8] = (cy * cp) * deep
+endfn
+
+// a point of the model, x y z in the model's own numbers, to the world: turned, stretched and moved to the thing's place
+fn void to_world(float x, float y, float z)
+    spot[0] = turn[0] * x + turn[1] * y + turn[2] * z + place_of[0]
+    spot[1] = turn[3] * x + turn[4] * y + turn[5] * z + place_of[1]
+    spot[2] = turn[6] * x + turn[7] * y + turn[8] * z + place_of[2]
+endfn
+
+// how many of 4 samples are set in a mask
+fn int samples_in(int mask)
+    return (mask AND 1) + ((mask SHR 1) AND 1) + ((mask SHR 2) AND 1) + ((mask SHR 3) AND 1)
+endfn
+
+// which of a texel's 4 samples lie inside the triangle a b c (texel numbers), as 4 bits
+fn int triangle_samples(int tx, int tz, float ax, float az, float bx, float bz, float cx, float cz, float area)
+    int mask = 0
+    for (int sample = 0; sample < 4; sample = sample + 1)
+        float px = (tx as float) + 0.25 + 0.5 * ((sample AND 1) as float)
+        float pz = (tz as float) + 0.25 + 0.5 * ((sample SHR 1) as float)
+        float e0 = (bx - ax) * (pz - az) - (bz - az) * (px - ax)
+        float e1 = (cx - bx) * (pz - bz) - (cz - bz) * (px - bx)
+        float e2 = (ax - cx) * (pz - cz) - (az - cz) * (px - cx)
+        bool inside = false
+        if (area > 0.0)
+            inside = e0 >= 0.0 and e1 >= 0.0 and e2 >= 0.0
+        else
+            inside = e0 <= 0.0 and e1 <= 0.0 and e2 <= 0.0
+        endif
+        if (inside)
+            mask = mask OR (1 SHL sample)
+        endif
+    endfor
+    return mask
+endfn
+
+// remember the samples one triangle holds, a b c are its corners in texel numbers
+fn void mark_triangle(float ax, float az, float bx, float bz, float cx, float cz)
+    float area = (bx - ax) * (cz - az) - (bz - az) * (cx - ax)
+    if (fmath.abs(area) < 0.0001)
+        return
+    endif
+    int x0 = fit_inside(fmath.floor(fmath.min(ax, fmath.min(bx, cx))) as int)
+    int x1 = fit_inside(fmath.ceil(fmath.max(ax, fmath.max(bx, cx))) as int)
+    int z0 = fit_inside(fmath.floor(fmath.min(az, fmath.min(bz, cz))) as int)
+    int z1 = fit_inside(fmath.ceil(fmath.max(az, fmath.max(bz, cz))) as int)
+    for (int tz = z0; tz <= z1; tz = tz + 1)
+        for (int tx = x0; tx <= x1; tx = tx + 1)
+            int hit = triangle_samples(tx, tz, ax, az, bx, bz, cx, cz, area)
+            if (hit != 0)
+                int at = tz * PICTURE_SIZE + tx
+                sample_masks[at] = ((sample_masks[at] as int) OR hit) as char
+            endif
+        endfor
+    endfor
+    if (touched_any == false)
+        touched_x0 = x0
+        touched_x1 = x1
+        touched_z0 = z0
+        touched_z1 = z1
+        touched_any = true
+        return
+    endif
+    if (x0 < touched_x0)
+        touched_x0 = x0
+    endif
+    if (x1 > touched_x1)
+        touched_x1 = x1
+    endif
+    if (z0 < touched_z0)
+        touched_z0 = z0
+    endif
+    if (z1 > touched_z1)
+        touched_z1 = z1
+    endif
+endfn
+
+// the model's triangles are marked, now put the coverage in the picture and empty the marks
+fn void flush_marks(int rank)
+    if (touched_any == false)
+        return
+    endif
+    for (int tz = touched_z0; tz <= touched_z1; tz = tz + 1)
+        for (int tx = touched_x0; tx <= touched_x1; tx = tx + 1)
+            int at = tz * PICTURE_SIZE + tx
+            int held = samples_in(sample_masks[at] as int)
+            if (held > 0)
+                put_texel(tx, tz, (held * 15 + 2) / 4, rank)
+                sample_masks[at] = 0 as char
+            endif
+        endfor
+    endfor
+    touched_any = false
+endfn
+
+// a model's roughest level cast as its real outline: every triangle goes to the ground along the light and is filled into the picture
+// x y z yaw pitch roll wide tall deep is how the thing is placed, the same numbers place.full takes
+// gives back false when it did nothing and the thing should cast an oval: no model, nothing to draw, a light that is off, or more than MAX_OUTLINE_TRIANGLES
+fn bool cast_model(gpu.Model^ model, float x, float y, float z, float yaw, float pitch, float roll, float wide, float tall, float deep, int rank)
+    if (lit == false)
+        return true
+    endif
+    int triangles = outline_triangles(model)
+    if (triangles < 1 or triangles > MAX_OUTLINE_TRIANGLES)
+        return false
+    endif
+    turn_of(yaw, pitch, roll, wide, tall, deep)
+    place_of[0] = x
+    place_of[1] = y
+    place_of[2] = z
+    touched_any = false
+    for (int i = 0; i < level_commands; i = i + 1)
+        unsigned int^ command = (level_list + (i * gpu.COMMAND_BYTES) as unsigned int) as unsigned int^
+        if ((command[15] SHR 28) == gpu.KIND_DRAW as unsigned int)
+            unsigned int first = command[0] SHL 5
+            int count = command[1] as int
+            // which 64 byte record of the stored triangles is next
+            int next = 0
+            for (int t = 0; t < count; t = t + 1)
+                unsigned int^ record = (first + (next * gpu.COMMAND_BYTES) as unsigned int) as unsigned int^
+                float tx0 = 0.0
+                float tz0 = 0.0
+                float tx1 = 0.0
+                float tz1 = 0.0
+                float tx2 = 0.0
+                float tz2 = 0.0
+                for (int corner = 0; corner < 3; corner = corner + 1)
+                    float lx = ((record[3 * corner] as int) as float) / 65536.0
+                    float ly = ((record[3 * corner + 1] as int) as float) / 65536.0
+                    float lz = ((record[3 * corner + 2] as int) as float) / 65536.0
+                    to_world(lx, ly, lz)
+                    float u = map_texel_x(spot[0], spot[1])
+                    float v = map_texel_z(spot[2], spot[1])
+                    if (corner == 0)
+                        tx0 = u
+                        tz0 = v
+                    elif (corner == 1)
+                        tx1 = u
+                        tz1 = v
+                    else
+                        tx2 = u
+                        tz2 = v
+                    endif
+                endfor
+                mark_triangle(tx0, tz0, tx1, tz1, tx2, tz2)
+                // a textured triangle has a uv record after it
+                if ((record[12] AND (gpu.HAS_UV as unsigned int)) != 0 as unsigned int)
+                    next = next + 2
+                else
+                    next = next + 1
+                endif
+            endfor
+        endif
+    endfor
+    flush_marks(rank)
+    return true
+endfn

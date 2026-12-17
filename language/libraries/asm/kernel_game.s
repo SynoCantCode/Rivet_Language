@@ -3,6 +3,8 @@
 # kernel_game.leave loads them again, so to the kernel it looks like kernel_game.enter just returned.
 
 .equ MPP_BITS, 0x1800
+# mstatus bit 3, MIE: while it is 1 the cpu takes interrupts in machine mode
+.equ MIE_BIT, 0x8
 .equ GAME_START_RULE, 0x04000000
 .equ GAME_END_RULE, 0x10000000
 .equ UART2_RULE, 0x3C0C1FFF
@@ -22,11 +24,14 @@
 # a0 = the address of the game's first instruction
 # gives back a0 = the result kernel_game.leave was given
 # step 1: save ra, sp and s0 to s11, the registers a caller expects unchanged after a call, and mstatus
-# step 2: mstatus bits 12 and 11 (MPP, 0x1800) say which mode mret goes to, 00 = user mode
-# step 3: mepc says where mret goes, the game's first instruction
-# step 4: fence.i, the game's code was just copied in as data
-# step 5: a clean float state, round to nearest and no flags
-# step 6: mret, into the game
+# step 2: interrupts off (mstatus MIE, bit 3): an interrupt taken between writing mepc and mret writes its own address into mepc,
+#         and then mret would jump to that address in user mode, inside the kernel: a crash (found 12-17, 3 launches in 40)
+#         the saved mstatus has MIE as it was, kernel_game.leave puts it back
+# step 3: mstatus bits 12 and 11 (MPP, 0x1800) say which mode mret goes to, 00 = user mode
+# step 4: mepc says where mret goes, the game's first instruction
+# step 5: fence.i, the game's code was just copied in as data
+# step 6: a clean float state, round to nearest and no flags
+# step 7: mret, into the game, interrupts are taken again in user mode
 
 kernel_game.enter:
     la   t0, kernel_saved
@@ -47,6 +52,8 @@ kernel_game.enter:
     csrr t1, mstatus
     sw   t1, 56(t0)
 
+    li   t1, MIE_BIT
+    csrc mstatus, t1
     li   t1, MPP_BITS
     csrc mstatus, t1
     csrw mepc, a0

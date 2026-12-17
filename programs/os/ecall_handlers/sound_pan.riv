@@ -1,0 +1,8 @@
+//the sound_pan syscall: move a voice between the left and the right speaker
+include mixer
+
+//voice is what sound_play gave back, pan goes from minus 256 (all left) through 0 (the middle) to 256 (all right)
+//a mono sound panned to the middle is the same on both sides, a stereo sound keeps its left on the left and its right on the right and only the balance moves
+fn void handler(int voice, int pan)
+    mixer.set_voice_pan(voice, pan)
+endfn

@@ -1,0 +1,16 @@
+//the sound_stop syscall: end one voice, or every voice
+include mixer
+include background_load
+
+//voice is what sound_play gave back, minus 1 ends them all
+//ending a stream lets the game card go, so os.load_file works again
+fn void handler(int voice)
+    if (voice < 0)
+        mixer.stop_all()
+    else
+        mixer.stop_voice(voice)
+    endif
+    if (mixer.take_stream_over())
+        background_load.cancel()
+    endif
+endfn

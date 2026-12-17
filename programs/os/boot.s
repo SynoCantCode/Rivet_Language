@@ -405,7 +405,6 @@ card_constants.IRQ_BLOCK_READY:
 .globl card.wait_idle
 card.wait_idle:
     addi sp, sp, -80        # gen_function: take the stack chunk
-    sw   ra, 76(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -433,14 +432,12 @@ card.wait_idle_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl card.wait_card_free
 card.wait_card_free:
     addi sp, sp, -80        # gen_function: take the stack chunk
-    sw   ra, 76(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -468,7 +465,6 @@ card.wait_card_free_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -528,7 +524,6 @@ card.run_end:
 .globl card.check_status
 card.check_status:
     addi sp, sp, -96        # gen_function: take the stack chunk
-    sw   ra, 92(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input status
     lw   a0, 0(sp)          # gen_value: load status
     sw   a0, 4(sp)          # gen_binary: keep the left side of AND
@@ -605,7 +600,6 @@ endif_22:
     lw   a0, 0(t0)          # gen_field: load card_constants.OK
     j    card.check_status_end# gen_return: go to the end of the function
 card.check_status_end:
-    lw   ra, 92(sp)         # gen_function: load the return address back
     addi sp, sp, 96         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -1589,7 +1583,6 @@ time.wait_ms_end:
 .globl dma.copy_words
 dma.copy_words:
     addi sp, sp, -176       # gen_function: take the stack chunk
-    sw   ra, 172(sp)        # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input source
     sw   a1, 4(sp)          # gen_function: store the input dest
     sw   a2, 8(sp)          # gen_function: store the input count
@@ -1712,14 +1705,12 @@ next_83:
     sw   a0, 0(t0)          # gen_store: store it at the address
 endif_82:
 dma.copy_words_end:
-    lw   ra, 172(sp)        # gen_function: load the return address back
     addi sp, sp, 176        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl dma.wait_done
 dma.wait_done:
     addi sp, sp, -96        # gen_function: take the stack chunk
-    sw   ra, 92(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     la   t0, dma_constants.DMA_BASE# gen_field: the address of dma_constants.DMA_BASE
@@ -1770,7 +1761,6 @@ endif_86:
 dma.wait_done_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
-    lw   ra, 92(sp)         # gen_function: load the return address back
     addi sp, sp, 96         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -2086,7 +2076,6 @@ fat32.wanted:
 .globl fat32.read16
 fat32.read16:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input at
     la   a0, fat32.work     # gen_address: the address of work
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -2115,7 +2104,6 @@ fat32.read16:
     or   a0, t0, a0         # gen_binary: keep the bits that are 1 in either
     j    fat32.read16_end   # gen_return: go to the end of the function
 fat32.read16_end:
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -2150,7 +2138,6 @@ fat32.read32_end:
 .globl fat32.write16
 fat32.write16:
     addi sp, sp, -80        # gen_function: take the stack chunk
-    sw   ra, 76(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input at
     sw   a1, 4(sp)          # gen_function: store the input value
     la   a0, fat32.work     # gen_address: the address of work
@@ -2186,7 +2173,6 @@ fat32.write16:
     lw   t0, 20(sp)         # gen_assign_index: the address back into t0
     sb   a0, 0(t0)          # gen_assign_index: store it in the item
 fat32.write16_end:
-    lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -2230,7 +2216,6 @@ fat32.write32_end:
 .globl fat32.base_of
 fat32.base_of:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input which
     lw   a0, 0(sp)          # gen_value: load which
     sw   a0, 4(sp)          # gen_binary: keep the left side of ==
@@ -2248,7 +2233,6 @@ endif_88:
     lw   a0, 0(t0)          # gen_field: load card_constants.BREAKOUT_SD_BASE
     j    fat32.base_of_end  # gen_return: go to the end of the function
 fat32.base_of_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -2554,7 +2538,6 @@ fat32.start_end:
 .globl fat32.blocks_per_cluster
 fat32.blocks_per_cluster:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input which
     la   a0, fat32.blocks_per_cluster_per_card# gen_address: the address of blocks_per_cluster_per_card
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -2565,14 +2548,12 @@ fat32.blocks_per_cluster:
     lw   a0, 0(a0)          # gen_index: load the item
     j    fat32.blocks_per_cluster_end# gen_return: go to the end of the function
 fat32.blocks_per_cluster_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl fat32.cluster_block
 fat32.cluster_block:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input which
     sw   a1, 4(sp)          # gen_function: store the input cluster
     lw   a0, 4(sp)          # gen_value: load cluster
@@ -2605,7 +2586,6 @@ fat32.cluster_block:
     add  a0, t0, a0         # gen_binary: left + right
     j    fat32.cluster_block_end# gen_return: go to the end of the function
 fat32.cluster_block_end:
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -2775,7 +2755,6 @@ fat32.next_cluster_end:
 .globl fat32.root_folder
 fat32.root_folder:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input which
     la   a0, fat32.root_cluster_per_card# gen_address: the address of root_cluster_per_card
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -2786,14 +2765,12 @@ fat32.root_folder:
     lw   a0, 0(a0)          # gen_index: load the item
     j    fat32.root_folder_end# gen_return: go to the end of the function
 fat32.root_folder_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl fat32.name_matches
 fat32.name_matches:
     addi sp, sp, -80        # gen_function: take the stack chunk
-    sw   ra, 76(sp)         # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -2835,7 +2812,6 @@ fat32.name_matches_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 76(sp)         # gen_function: load the return address back
     addi sp, sp, 80         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -3067,7 +3043,6 @@ fat32.find_end:
 .globl fat32.is_real_folder
 fat32.is_real_folder:
     addi sp, sp, -96        # gen_function: take the stack chunk
-    sw   ra, 92(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input at
     la   a0, fat32.work     # gen_address: the address of work
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -3133,14 +3108,12 @@ endif_131:
     snez a0, a0             # gen_binary: 1 if that was not 0 so left != right
     j    fat32.is_real_folder_end# gen_return: go to the end of the function
 fat32.is_real_folder_end:
-    lw   ra, 92(sp)         # gen_function: load the return address back
     addi sp, sp, 96         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
 .globl fat32.copy_name
 fat32.copy_name:
     addi sp, sp, -128       # gen_function: take the stack chunk
-    sw   ra, 124(sp)        # gen_function: save the return address
     sw   s1, 0(sp)          # gen_function: save the callers s1
     sw   s2, 4(sp)          # gen_function: save the callers s2
     sw   s3, 8(sp)          # gen_function: save the callers s3
@@ -3202,7 +3175,6 @@ fat32.copy_name_end:
     lw   s1, 0(sp)          # gen_function: give the caller s1 back
     lw   s2, 4(sp)          # gen_function: give the caller s2 back
     lw   s3, 8(sp)          # gen_function: give the caller s3 back
-    lw   ra, 124(sp)        # gen_function: load the return address back
     addi sp, sp, 128        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -3426,7 +3398,6 @@ fat32.nth_folder_end:
 .globl fat32.card_letter
 fat32.card_letter:
     addi sp, sp, -160       # gen_function: take the stack chunk
-    sw   ra, 156(sp)        # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input letter
     lw   a0, 0(sp)          # gen_value: load letter
     sw   a0, 4(sp)          # gen_binary: keep the left side of >=
@@ -3523,7 +3494,6 @@ endif_164:
     lw   a0, 0(t0)          # gen_field: load fat32_constants.NOT_ALLOWED
     j    fat32.card_letter_end# gen_return: go to the end of the function
 fat32.card_letter_end:
-    lw   ra, 156(sp)        # gen_function: load the return address back
     addi sp, sp, 160        # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -4091,7 +4061,6 @@ fat32.find_path_end:
 .globl fat32.clusters_left_to_map
 fat32.clusters_left_to_map:
     addi sp, sp, -64        # gen_function: take the stack chunk
-    sw   ra, 60(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input reader
     la   a0, fat32.blocks_per_cluster_per_card# gen_address: the address of blocks_per_cluster_per_card
     sw   a0, 4(sp)          # gen_address: keep where item 0 is
@@ -4128,7 +4097,6 @@ fat32.clusters_left_to_map:
     div  a0, t0, a0         # gen_binary: left / right
     j    fat32.clusters_left_to_map_end# gen_return: go to the end of the function
 fat32.clusters_left_to_map_end:
-    lw   ra, 60(sp)         # gen_function: load the return address back
     addi sp, sp, 64         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 
@@ -4388,7 +4356,6 @@ fat32.open_end:
 .globl fat32.finished
 fat32.finished:
     addi sp, sp, -32        # gen_function: take the stack chunk
-    sw   ra, 28(sp)         # gen_function: save the return address
     sw   a0, 0(sp)          # gen_function: store the input reader
     lw   a0, 0(sp)          # gen_value: load reader
     addi a0, a0, 8          # gen_address: the field done is 8 bytes in
@@ -4402,7 +4369,6 @@ fat32.finished:
     xori a0, a0, 1          # gen_binary: flip it so 1 if left >= right
     j    fat32.finished_end # gen_return: go to the end of the function
 fat32.finished_end:
-    lw   ra, 28(sp)         # gen_function: load the return address back
     addi sp, sp, 32         # gen_function: give the stack chunk back
     ret                     # gen_function: go back to the caller
 

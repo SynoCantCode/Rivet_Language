@@ -13,6 +13,14 @@
 #   9 = GpuStats
 #   10 = TimeMs
 #   11 = LoadFile
+#   12 = LoadStart
+#   13 = LoadDone
+#   14 = SoundPlay
+#   15 = SoundStop
+#   16 = SoundVolume
+#   17 = SoundFade
+#   18 = SoundPan
+#   19 = SoundStream
 # (runtime/game/start.s uses EXIT_SYSCALL too)
 
 .equ SLEEP_SYSCALL, 0
@@ -29,6 +37,12 @@
 .equ LOAD_FILE_SYSCALL, 11
 .equ LOAD_START_SYSCALL, 12
 .equ LOAD_DONE_SYSCALL, 13
+.equ SOUND_PLAY_SYSCALL, 14
+.equ SOUND_STOP_SYSCALL, 15
+.equ SOUND_VOLUME_SYSCALL, 16
+.equ SOUND_FADE_SYSCALL, 17
+.equ SOUND_PAN_SYSCALL, 18
+.equ SOUND_STREAM_SYSCALL, 19
 
     .text
 
@@ -46,6 +60,12 @@
 .globl os.load_start
 .globl os.load_done
 .globl os.load_game
+.globl os.sound_play
+.globl os.sound_stop
+.globl os.sound_volume
+.globl os.sound_fade
+.globl os.sound_pan
+.globl os.sound_stream
 
 # os.sleep: wait ms thousandths of a second
 # a0 = ms, already where the kernel looks for the first input
@@ -176,5 +196,61 @@ os.load_start:
 
 os.load_done:
     li a7, LOAD_DONE_SYSCALL
+    ecall
+    ret
+
+# os.sound_play: start a sound file (.MON mono or .STE stereo) that is in the game's memory
+# a0 = where the file is (a multiple of 4), a1 = the volume 0 to 256 (256 is the sound as it is), a2 = 1 to play it again and again, 0 to play it once
+# gives back a0 = the voice it plays on (0 to 7), or minus an error
+
+os.sound_play:
+    li a7, SOUND_PLAY_SYSCALL
+    ecall
+    ret
+
+# os.sound_stop: end a sound that plays
+# a0 = the voice sound_play gave back, or minus 1 to end all of them
+# gives back nothing
+
+os.sound_stop:
+    li a7, SOUND_STOP_SYSCALL
+    ecall
+    ret
+
+# os.sound_volume: change how loud a sound is while it plays
+# a0 = the voice sound_play gave back, or minus 1 for the master volume that the whole mix is multiplied by, a1 = the volume 0 to 256
+# gives back nothing
+
+os.sound_volume:
+    li a7, SOUND_VOLUME_SYSCALL
+    ecall
+    ret
+
+# os.sound_fade: fade how loud a voice is to a new volume
+# a0 = the voice sound_play gave back, or minus 1 for the master volume, a1 = the volume to fade to 0 to 256, a2 = how long it takes in thousandths of a second
+# a voice that fades to 0 ends when the fade is done
+# gives back nothing
+
+os.sound_fade:
+    li a7, SOUND_FADE_SYSCALL
+    ecall
+    ret
+
+# os.sound_pan: move a voice between the left and the right speaker
+# a0 = the voice sound_play gave back, a1 = the pan from minus 256 (all left) through 0 (the middle) to 256 (all right)
+# gives back nothing
+
+os.sound_pan:
+    li a7, SOUND_PAN_SYSCALL
+    ecall
+    ret
+
+# os.sound_stream: play a sound file (.MON or .STE) from the game's own folder on the game card without loading all of it
+# a0, a1 = the name (a str: where and how long, like "SONG.STE"), a2 = the volume 0 to 256
+# gives back a0 = the voice it plays on (0 to 7), or minus an error
+# the kernel reads the file a piece at a time while it plays, only one stream at a time, and while it plays os.load_file and os.load_start give error 21
+
+os.sound_stream:
+    li a7, SOUND_STREAM_SYSCALL
     ecall
     ret
